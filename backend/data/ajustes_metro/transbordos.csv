@@ -1,0 +1,51 @@
+# Tiempo de transbordo, en segundos, de cada estación con más de una línea:
+# lo que se tarda andando de un andén a otro, SIN la espera del tren, que el
+# planificador ya suma aparte (la mitad del intervalo de la línea a la que
+# se cambia).
+#
+# El GTFS de Metro no trae transfers.txt, así que las filas con "segundos"
+# vacío usan el valor por defecto (240 s, 4 min). Rellena las que conozcas,
+# sobre todo las grandes (Nuevos Ministerios, Avenida de América, Sol,
+# Príncipe Pío...), y ejecuta:
+#   python -m scripts.precalcular_grafo_metro
+#
+# "lineas" es solo informativa: el script no la lee.
+estacion,nombre,lineas,segundos
+est_90_4,Intercambiador de Avenida de América,4 6 7 9,
+est_4_57,Alonso Martinez,4 5 10,
+est_4_52,Argüelles,3 4 6,
+est_4_6,Cuatro Caminos,1 2 6,
+est_4_63,Diego de Leon,4 5 6,
+est_90_21,Intercambiador de Plaza de Castilla,1 9 10,
+est_90_18,Intercambiador de Príncipe Pío,6 R 10,
+est_90_71,Nuevos Ministerios,6 8 10,
+est_4_36,Opera,2 5 R,
+est_90_58,Puerta del Sol,1 2 3,
+est_4_9,Bilbao,1 4,
+est_4_49,Callao,3 5,
+est_4_41,Canal,2 7,
+est_4_103,Casa de Campo,5 10,
+est_4_156,Colombia,8 9,
+est_90_25,Chamartín,1 10,
+est_4_228,El Casar,3 12,
+est_4_30,Goya,2 4,
+est_4_11,Gran Via,1 5,
+est_4_142,Gregorio Marañon,7 10,
+est_4_122,Guzman El Bueno,6 7,
+est_90_14,Intercambiador de Moncloa,3 6,
+est_90_36,Intercambiador de Plaza Elíptica,6 11,
+est_4_43,Legazpi,3 6,
+est_4_29,Manuel Becerra,2 6,
+est_4_71,Mar de Cristal,4 8,
+est_4_83,Nuñez de Balboa,5 9,
+est_4_96,Oporto,5 6,
+est_4_18,Pacifico,1 6,
+est_4_263,Pinar de Chamartin,1 4,
+est_4_50,Plaza de España,3 10,
+est_4_31,Principe de Vergara,2 9,
+est_4_78,Pueblo Nuevo,5 7,
+est_4_205,Puerta del Sur,10 12,
+est_4_114,Sainz de Baranda,6 9,
+est_4_39,San Bernardo,2 4,
+est_4_10,Tribunal,1 10,
+est_4_28,Ventas,2 5,

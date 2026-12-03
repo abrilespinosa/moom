@@ -1,0 +1,40 @@
+# Línea 3 de Metro: recorrido y tiempos ESTIMADOS, revisables a mano.
+#
+# Por qué existe: el GTFS de Metro del CRTM (versión 20250527, la única
+# publicada; la del NAP es el mismo archivo) trae las estaciones de la L3 pero
+# ningún viaje, así que no dice cuánto se tarda entre ellas.
+#
+# De dónde sale cada columna (2026-12-03):
+# - orden y estaciones: itinerario 4__3____1__IT_1 de la API del CRTM
+#   (GetLineInformation), de El Casar a Moncloa. El Casar viene como andén
+#   4_349, que el GTFS no tiene; se resuelve por nombre a est_4_228.
+# - segundos_desde_anterior: distancia en línea recta entre estaciones
+#   (coordenadas de stops.txt) pasada por una recta ajustada a los
+#   516 tramos reales de las otras líneas: segundos = 52 + 74.9 x km.
+#   Error mediano de esa recta sobre los tramos reales: 13 s.
+# - intervalo_estimado: mediana del intervalo de las otras líneas entre las
+#   8:00 y las 20:00 de día laborable. Solo se lee la primera fila.
+#
+# Si conoces un tiempo real, cámbialo aquí y ejecuta:
+#   python -m scripts.precalcular_grafo_metro
+# Cuando el GTFS traiga viajes de la L3, el script lo avisará y este archivo sobra.
+orden,estacion,nombre,segundos_desde_anterior,intervalo_estimado
+1,est_4_228,El Casar,,322
+2,est_4_273,Villaverde Alto,241,
+3,est_4_272,San Cristobal,171,
+4,est_4_271,Villaverde Bajo Cruce,130,
+5,est_4_270,Ciudad De Los Angeles,124,
+6,est_4_269,San Fermin-Orcasur,138,
+7,est_4_268,Hospital 12 De Octubre,95,
+8,est_4_267,Almendrales,128,
+9,est_4_43,Legazpi,113,
+10,est_4_44,Delicias,125,
+11,est_4_45,Palos De La Frontera,78,
+12,est_4_46,Embajadores,108,
+13,est_4_47,Lavapies,82,
+14,est_90_58,Puerta Del Sol,123,
+15,est_4_49,Callao,83,
+16,est_4_50,Plaza De España,96,
+17,est_4_51,Ventura Rodriguez,85,
+18,est_4_52,Argüelles,86,
+19,est_90_14,Intercambiador De Moncloa,95,

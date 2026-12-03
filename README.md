@@ -127,6 +127,7 @@ vercel.json            # Reparto de rutas entre frontend estático y API
 | `GET /metro/parada/{cod_stop}/lineas` | Solo las líneas de una estación; la mitad barata del anterior, para el mapa |
 | `GET /metro/linea/{cod_line}/vehiculos` | Posición de los trenes de una línea. Acepta `?cod_stop=est_XXX` para obtener los cercanos a una estación concreta |
 | `GET /metro/lineas/colores` | Colores oficiales de las líneas de Metro; el frontend lo pide una vez al arrancar |
+| `GET /metro/ruta` | Ruta más rápida en Metro entre dos estaciones y hasta 3 alternativas (`?origen=&destino=`). Admite líneas cerradas, estaciones tachadas (`modo_tachadas=corte` o `paso`), tiempo de transbordo, espera inicial y `criterio=menos_transbordos`. Responde desde un grafo precalculado, sin llamar al CRTM |
 
 Cuando una API externa no responde, los endpoints que dependen de ella devuelven `503` con un mensaje, en vez de un error genérico.
 
