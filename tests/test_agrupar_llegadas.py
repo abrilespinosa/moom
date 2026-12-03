@@ -81,33 +81,6 @@ def test_acumula_los_tiempos_del_mismo_grupo_en_orden():
     ]
 
 
-def test_en_vivo_se_toma_de_la_primera_llegada_del_grupo():
-    """
-    El indicador de "en vivo" describe la llegada que se muestra en grande,
-    o sea la más próxima. Aquí la primera trae corrección en vivo (la hora
-    prevista no coincide con la programada del codIssue) y la segunda no;
-    debe mandar la primera.
-    """
-    grupos = agrupar_llegadas(
-        [
-            llegada(
-                "8__621___",
-                "MADRID",
-                "2026-08-17T13:17:00+02:00",
-                cod_issue="8__621____4_13:15:00_1_",
-            ),
-            llegada(
-                "8__621___",
-                "MADRID",
-                "2026-08-17T13:45:00+02:00",
-                cod_issue="8__621____4_13:45:00_1_",
-            ),
-        ]
-    )
-
-    assert grupos[0]["enVivo"] is True
-
-
 def test_sin_llegadas_devuelve_lista_vacia():
     """Una parada sin servicio a esta hora es normal, no un error."""
     assert agrupar_llegadas([]) == []

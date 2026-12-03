@@ -37,8 +37,9 @@ sistema de identificadores de parada.
 Dos cosas que no son habituales:
 
 - **Llegadas en vivo del interurbano.** No estaba documentado que la API del
-  CRTM las diera; se descubrió probándola. Además se distingue una llegada con
-  corrección en tiempo real de una que solo sale del horario teórico.
+  CRTM las diera; se descubrió probándola. Lo que la API no permite es
+  distinguir cuáles son en vivo y cuáles horario teórico (se intentó y se
+  retiró el 2026-12-03), así que no se afirma ni una cosa ni otra.
 - **Posición real de los trenes de Metro** sobre el mapa, no solo los tiempos.
 
 Sin instalar nada y sin cuenta.
@@ -106,7 +107,7 @@ obliga a regenerarla.
 
 **Vocabulario del dominio** (importa, porque los tres orígenes no coinciden):
 parada / estación / **andén** (`codAnden`, el único código que entiende la API
-del CRTM), línea, sentido, y **llegada en vivo frente a horario teórico**.
+del CRTM), línea y sentido.
 
 **Decisión abierta — persistencia.** El estado actual (sin cuentas, sin base de
 datos, favoritos solo en el navegador) es **interino**, no un fin. La intención
@@ -161,7 +162,8 @@ ni acuerdos con la EMT o el CRTM. El proyecto nunca se ha promocionado.
 4. **Nada de la persona sale de su dispositivo** mientras ella no decida lo
    contrario.
 5. **No aparentar más precisión de la que da el origen.** Si las posiciones
-   están congeladas, no se pintan; si una llegada es horario teórico, se dice.
+   están congeladas, no se pintan; si no se sabe si una llegada es en vivo, no
+   se afirma.
 6. **Nada se pone por delante del dato.** Cada función nueva es correcta por
    separado y aun así empuja hacia abajo el número por el que se abrió la
    aplicación. Medido el 2026-09-02: cinco funciones desplegadas en un día

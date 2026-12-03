@@ -17,8 +17,16 @@ para el interurbano.
 Cuidado con una diferencia importante entre modos, medida contra la API:
 
 - Metro: tiempos de espera y posición de los trenes, ambos en vivo.
-- Interurbano: los tiempos SÍ traen corrección en tiempo real (ver
-  llegada_en_vivo más abajo), pero las posiciones de GetLineLocation están
+- Interurbano: hay tiempos de llegada, pero NO se puede saber cuáles son
+  en vivo y cuáles horario teórico. codIssue lleva una hora dentro y se
+  llegó a comparar con "time" para distinguirlo, pero esa hora es la SALIDA
+  DE CABECERA del viaje, no la de esta parada (comprobado el 2026-12-03
+  contra stop_times.txt: el 510 de las 20:30 pasa por 8_08917 a las 20:56:31
+  y la API daba 20:54:22; la comparación decía "+24 min" y "en vivo").
+  Emparejar codIssue con su viaje del GTFS (el trip_id lo contiene) solo
+  casó 37 de 86 llegadas con el volcado de julio, y ni así las teóricas
+  salían a diferencia 0. codVehicle viene vacío siempre. Así que no se
+  afirma ni una cosa ni otra. Las posiciones de GetLineLocation están
   congeladas — se comprobó que 19 autobuses de 5 líneas no se movían ni un
   metro en varios minutos, y que tres de ellos daban coordenadas idénticas
   hasta el quinto decimal 15 minutos después. Por eso el mapa solo pinta
@@ -95,46 +103,6 @@ _sesion.mount("https://", HTTPAdapter(max_retries=_reintentos))
 # servidor lento. El de conexión es corto porque ahí no hay ambigüedad: si
 # no llegamos a saludar, no vamos a llegar.
 TIMEOUT_SEGUNDOS = (5, 10)
-
-# Dentro de codIssue viene incrustada la hora PROGRAMADA de ese viaje, entre
-# guiones bajos: "8__621____4_13:15:00_1_-__20_8__621___" -> "13:15:00".
-_HORA_EN_CODISSUE = re.compile(r"_(\d{2}:\d{2}:\d{2})_")
-
-
-def llegada_en_vivo(llegada):
-    """
-    Dice si una llegada trae dato en tiempo real o es solo el horario teórico.
-
-    Cómo se distingue (descubierto comparando campos contra la API real):
-    el campo "time" es la hora PREVISTA y "codIssue" lleva incrustada la hora
-    PROGRAMADA del viaje. Si difieren, alguien ha corregido la previsión con
-    información real del autobús; si coinciden al segundo, lo más probable es
-    que solo estemos viendo la tabla de horarios.
-
-    Devuelve:
-        True   -> hay corrección en vivo
-        False  -> la hora prevista coincide con la programada
-        None   -> no se puede saber, porque esta llegada no trae codIssue
-
-    Los trenes de Metro caen siempre en None: su codIssue viene vacío. No es
-    un problema, porque sus tiempos ya son en tiempo real de por sí; el que
-    necesita esta distinción es el interurbano, donde conviven ambas cosas.
-
-    OJO: cuando devuelve False no está garantizado que no haya dato en vivo.
-    Un autobús que pase exactamente a su hora daría prevista == programada y
-    sería indistinguible. Es decir, sirve para avisar de lo que casi seguro
-    es teórico, no para afirmar que algo NO se está siguiendo.
-    """
-    cod_issue = llegada.get("codIssue") or ""
-    encontrada = _HORA_EN_CODISSUE.search(cod_issue)
-
-    if not encontrada:
-        return None
-
-    hora_programada = encontrada.group(1)
-    hora_prevista = llegada["time"][11:19]  # "2026-08-10T13:15:43+02:00" -> "13:15:43"
-
-    return hora_prevista != hora_programada
 
 # --- Caché en memoria ---
 # Mismo patrón que en emt_client.py: variables a nivel de módulo, que viven

@@ -41,7 +41,6 @@ from backend.metro_client import (
     obtener_info_linea,
     obtener_tiempos_espera,
     obtener_posicion_trenes,
-    llegada_en_vivo,
 )
 
 # Esta variable "app" es el corazón de FastAPI: representa nuestro servidor.
@@ -264,12 +263,6 @@ def agrupar_llegadas(llegadas):
     Agrupar solo por destino no bastaría: en una estación de trasbordo el
     destino no dice de qué línea es cada vehículo, y esa es justo la
     información que necesita el distintivo de color de cada tarjeta.
-
-    Cada grupo lleva un "enVivo" que dice si su llegada más próxima (la que
-    se muestra en grande) trae dato en tiempo real, es horario teórico, o no
-    se puede saber. Se toma de la PRIMERA llegada del grupo porque la API ya
-    las devuelve ordenadas por hora (pedimos orderBy=2), así que la primera
-    que llega aquí es la más cercana.
     """
     grupos = {}
 
@@ -284,7 +277,6 @@ def agrupar_llegadas(llegadas):
                 "linea": llegada["line"]["shortDescription"],
                 "destino": presentar_nombre(destino),
                 "tiempos": [],
-                "enVivo": llegada_en_vivo(llegada),
             }
 
         grupos[clave]["tiempos"].append(llegada["time"])
@@ -868,9 +860,9 @@ def llegadas_parada(stop_id: str):
     Durante mucho tiempo aquí se respondía que el interurbano no tenía
     tiempo real. Resultó que sí lo tiene: la API del CRTM funciona por modo
     de transporte y el "8" del id es precisamente el del interurbano, solo
-    que nunca se había probado contra ella. Ver llegada_en_vivo() en
-    metro_client.py para el matiz de qué llegadas son en vivo y cuáles son
-    horario teórico.
+    que nunca se había probado contra ella. Lo que NO se puede saber es
+    qué llegadas son en vivo y cuáles horario teórico: ver la cabecera de
+    metro_client.py.
     """
     # Solo se aceptan ids que existan en el GTFS cargado. Además de dar un
     # 404 honesto en vez de un error de la API remota, esto cierra una vía
@@ -1054,10 +1046,6 @@ def tiempos_estacion_metro(cod_stop: str):
     # diferencia de codLines (que en Sol incluye Cercanías), los trenes que
     # devuelve GetStopsTimes para un andén de Metro son siempre de Metro;
     # comprobado en Sol y en Alonso Martínez.
-    #
-    # El "enVivo" de cada grupo saldrá siempre a None en Metro, porque sus
-    # trenes no traen codIssue. No pasa nada: los tiempos de Metro ya son en
-    # tiempo real, así que el panel no tiene nada que advertir.
     grupos_llegadas = agrupar_llegadas(trenes)
 
     return {

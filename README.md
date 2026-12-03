@@ -44,8 +44,6 @@ datos:
 - **Interurbano: tiempos sí, posiciones no.** La API del CRTM devuelve
   coordenadas de esos autobuses, pero están congeladas —verificado: cero metros
   en varios minutos—, así que no se pintan en el mapa.
-- **Llegada en vivo frente a horario teórico.** En el interurbano se distingue
-  una de otra y se dice cuál es cuál.
 - **Horarios: cada red publica una cosa distinta.** El CRTM da horas de paso
   reales. La EMT y el Metro solo publican **frecuencias**, así que se muestran
   las franjas («de 6:00 a 9:00, cada 5 min»): decir «pasa a las 7:03» sería
