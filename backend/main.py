@@ -294,10 +294,14 @@ def listar_paradas(respuesta: Response):
     respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
     return PARADAS
 
-# Cuántas paradas devuelve /paradas/cerca si no se pide otra cosa. Cuarenta
-# cubre de sobra lo que hay alrededor de una parada en Madrid, y pesa unos
-# pocos KB frente a los 254 de la lista completa.
-PARADAS_CERCANAS_POR_DEFECTO = 40
+# Cuántas paradas devuelve /paradas/cerca si no se pide otra cosa. El
+# frontend no manda la posición exacta sino el centro de una celda de ~1 km
+# (ver dibujarParadasCercanas en app.js), así que el círculo tiene que ser lo
+# bastante ancho para contener las paradas de cualquier punto de la celda.
+# Medido: con 100, la más cercana y las 10 primeras coinciden con las de la
+# posición exacta en 400 de 400 casos; con 40 fallaban 8 y 60. Siguen siendo
+# unos KB frente a los 254 de la lista completa.
+PARADAS_CERCANAS_POR_DEFECTO = 100
 MAXIMO_PARADAS_CERCANAS = 200
 
 
@@ -352,7 +356,8 @@ def paradas_cerca(respuesta: Response, lat: float, lon: float, limite: int = PAR
 
     # Misma caché que el resto del volcado GTFS: son datos estáticos. Cambia
     # con las coordenadas, pero la URL las lleva, así que cada punto tiene su
-    # propia entrada de caché.
+    # propia entrada de caché. Como el frontend las manda redondeadas a una
+    # celda de ~1 km, son pocas entradas y la caché del CDN acierta de verdad.
     respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
 
     return cercanas

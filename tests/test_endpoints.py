@@ -151,7 +151,7 @@ def test_las_paradas_cercanas_llegan_ordenadas_y_son_pocas():
     cercanas = respuesta.json()
 
     assert respuesta.status_code == 200
-    assert len(cercanas) == 40
+    assert len(cercanas) == 100
     assert "Sol" in cercanas[0]["nombre"] or "Sol" in cercanas[0]["id"]
 
     # Y de verdad ordenadas: cada una, más lejos que la anterior.

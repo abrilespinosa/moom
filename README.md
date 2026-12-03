@@ -117,7 +117,7 @@ vercel.json            # Reparto de rutas entre frontend estático y API
 | Endpoint | Descripción |
 |---|---|
 | `GET /paradas` | Las 13.533 paradas de las tres redes con id, nombre, coordenadas y fuente |
-| `GET /paradas/cerca` | Las más próximas a un punto (`?lat=&lon=`). Unos 4 KB frente a los 254 de la lista completa, para poder empezar a usar la aplicación antes de que llegue |
+| `GET /paradas/cerca` | Las 100 más próximas a un punto (`?lat=&lon=`). Unos KB frente a los 254 de la lista completa, para poder empezar a usar la aplicación antes de que llegue. El frontend manda el punto redondeado a 2 decimales y reordena él con la posición exacta |
 | `GET /parada/{stop_id}` | Próximas llegadas de autobús. Para EMT devuelve el JSON de su API; para ids `par_` (interurbano) devuelve las llegadas agrupadas por línea y destino |
 | `GET /lineas` | Las 603 líneas de las tres redes, sin recorrido, para el buscador |
 | `GET /linea/{id}` | Una línea con sus paradas en orden, separadas por sentido (ej. `EMT-027`) |
@@ -225,7 +225,7 @@ Y <http://localhost:5500>.
 
 No hay cuentas, ni base de datos, ni analítica, ni cookies. **Moom no recoge ningún dato personal.**
 
-Al compartir tu ubicación, las coordenadas se usan solo dentro de tu navegador para ordenar las paradas por cercanía: **no se envían al servidor ni a ningún tercero**, y no se guardan. Los favoritos y el ancho del panel viven en `localStorage`, en tu equipo.
+Al compartir tu ubicación, la posición exacta se usa solo dentro de tu navegador para ordenar las paradas por cercanía: **no se envía al servidor ni a ningún tercero**, y no se guarda. Lo único que sale es una zona de ~1 km (coordenadas redondeadas a 2 decimales), y solo si la lista completa de paradas aún no ha llegado, para pedir las de alrededor. Los favoritos y el ancho del panel viven en `localStorage`, en tu equipo.
 
 La tipografía **se sirve desde el propio dominio** y no desde Google Fonts, para que abrir el mapa no transmita la IP de cada visitante a Google. **CARTO es el único tercero** al que el navegador pide algo, y solo por las imágenes del mapa: Leaflet también se sirve desde el propio dominio. Está declarado en [`frontend/privacidad.html`](frontend/privacidad.html), junto con las condiciones de uso y las atribuciones.
 
