@@ -132,8 +132,8 @@ lo único que habría que cambiar.
   CRTM. La atribución a «EMT Madrid MobilityLabs» es exigida por sus
   condiciones de uso.
 - **Hay una página de privacidad publicada que afirma cosas verificables**:
-  que no se recoge ningún dato personal, que la ubicación nunca sale del
-  dispositivo, y la lista **completa** de terceros a los que el navegador pide
+  que no se recoge ningún dato personal, que la posición exacta nunca sale
+  del dispositivo (solo una zona de ~1 km para el arranque rápido), y la lista **completa** de terceros a los que el navegador pide
   algo. Cualquier trabajo futuro que añada un tercero tiene que actualizarla;
   hay un test que lo vigila.
 

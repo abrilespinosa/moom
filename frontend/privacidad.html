@@ -163,7 +163,7 @@
       <p style="margin: 0">
         <strong>Moom no recoge, guarda ni envía a ningún sitio datos personales
         tuyos.</strong> No hay cuentas, no hay base de datos y no hay analítica.
-        Si compartes tu ubicación, esa ubicación
+        Si compartes tu ubicación, tu posición exacta
         <strong>no sale de tu dispositivo</strong>.
       </p>
     </div>
@@ -171,11 +171,23 @@
     <h3>Tu ubicación</h3>
     <p>
       Al pulsar el botón de ubicación, el navegador te pide permiso y le pasa a
-      la página tus coordenadas. Se usan solo dentro de tu propio navegador,
-      para centrar el mapa y calcular a qué distancia tienes cada parada.
-      <strong>No se envían al servidor de Moom ni a ningún tercero</strong>, y
-      no se guardan: al cerrar la pestaña desaparecen. Si no das el permiso,
-      todo lo demás funciona igual.
+      la página tus coordenadas. Se usan dentro de tu propio navegador para
+      centrar el mapa y calcular a qué distancia tienes cada parada.
+      <strong>Tu posición exacta no se envía al servidor de Moom ni a ningún
+      tercero</strong>, y no se guarda: al cerrar la pestaña desaparece. Si no
+      das el permiso, todo lo demás funciona igual.
+    </p>
+    <p>
+      Hay una excepción, y es deliberadamente imprecisa: si das el permiso
+      mientras la lista completa de paradas todavía se está descargando, el
+      navegador pide al servidor de Moom las paradas de tu
+      <strong>zona aproximada</strong>, para que puedas empezar antes. Esa
+      zona son tus coordenadas redondeadas a dos decimales, una cuadrícula de
+      aproximadamente 1 km de lado que no permite saber en qué calle ni en
+      qué portal estás. Moom no la guarda, aunque, como cualquier dirección
+      web que se pide, puede quedar en los registros técnicos del proveedor
+      de alojamiento. El orden exacto de las paradas se calcula después en tu
+      navegador.
     </p>
 
     <h3>Lo que se guarda en tu navegador</h3>

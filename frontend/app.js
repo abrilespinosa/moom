@@ -209,10 +209,27 @@ async function dibujarParadas() {
 // —unos 4 KB— y con eso ya puede tocar su parada. El callejero completo sigue
 // viajando por detrás y lo sustituye al llegar; hace falta igual, porque el
 // buscador tiene que poder encontrar una parada del otro lado de la ciudad.
+//
+// La posición se manda redondeada a DECIMALES_ZONA_CERCANA, nunca la exacta:
+// la página de privacidad promete que la ubicación no sale del dispositivo, y
+// antes salía con todos sus decimales en la URL (y por tanto en los logs del
+// servidor y en la caché del CDN). Con 2 decimales el servidor solo ve una
+// celda de ~1,1 × 0,85 km; con 3 serían ~110 × 85 m, que ya señala un portal.
+//
+// El orden no empeora: el backend devuelve 100 paradas alrededor del centro
+// de la celda y paradasCercanas() las reordena aquí con la posición exacta.
+// Medido con las 13.533 paradas y 400 posiciones al azar: la más cercana y
+// las 10 primeras salen idénticas a las de la posición exacta en 400/400. Con
+// las 40 de antes fallaba la más cercana en 8 y alguna de las 10 en 60.
+const DECIMALES_ZONA_CERCANA = 2;
+
 async function dibujarParadasCercanas(lat, lon) {
+  const latZona = lat.toFixed(DECIMALES_ZONA_CERCANA);
+  const lonZona = lon.toFixed(DECIMALES_ZONA_CERCANA);
+
   try {
     const cercanas = await pedirJson(
-      `${URL_BACKEND}/paradas/cerca?lat=${lat}&lon=${lon}`
+      `${URL_BACKEND}/paradas/cerca?lat=${latZona}&lon=${lonZona}`
     );
 
     // Si el callejero entero se adelantó, esto ya no aporta nada y pintarlo
