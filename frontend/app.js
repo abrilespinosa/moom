@@ -309,7 +309,9 @@ function actualizarVisibilidadParadas() {
     // Se reutiliza la del buscador en vez de repetir la comparación aquí:
     // eran dos copias de la misma regla y al añadir el filtro de accesibles
     // habría quedado el mapa enseñando paradas que la lista ya no enseñaba.
-    const pasaElFiltro = pasaElFiltroDeModo(marcador.parada);
+    const pasaElFiltro =
+      pasaElFiltroDeModo(marcador.parada) &&
+      (!planificadorVisible || marcador.parada.fuente === "METRO");
 
     const debeVerse = zoomSuficiente && dentroDeVista && pasaElFiltro;
 
@@ -379,6 +381,18 @@ const vistaBusqueda = document.getElementById("vista-busqueda");
 const vistaLlegadas = document.getElementById("vista-llegadas");
 const vistaIncidencias = document.getElementById("vista-incidencias");
 const vistaInformacion = document.getElementById("vista-informacion");
+const vistaRutaMetro = document.getElementById("vista-ruta-metro");
+const botonIrDesde = document.getElementById("boton-ir-desde");
+
+// Las líneas dibujadas de la ruta de Metro que se está viendo. Se declara
+// aquí arriba y no con el resto del planificador porque mostrarVista() las
+// borra al salir de la vista, y se la llama al arrancar, mucho antes de que
+// el intérprete llegue a esa sección.
+let capasRutaMetro = [];
+
+// Con el planificador delante el mapa solo enseña estaciones de Metro: con
+// zoom, los cientos de marcadores de autobús tapaban la ruta dibujada.
+let planificadorVisible = false;
 const nombreParadaActual = document.getElementById("nombre-parada-actual");
 const codigoParadaActual = document.getElementById("codigo-parada-actual");
 const iconoParadaActual = document.getElementById("icono-parada-actual");
@@ -1101,6 +1115,17 @@ function mostrarVista(nombre) {
   vistaLlegadas.style.display = nombre === "llegadas" ? "flex" : "none";
   vistaIncidencias.style.display = nombre === "incidencias" ? "flex" : "none";
   vistaInformacion.style.display = nombre === "informacion" ? "flex" : "none";
+  vistaRutaMetro.style.display = nombre === "rutaMetro" ? "flex" : "none";
+
+  // La ruta dibujada solo tiene sentido con su panel delante: sin él, son
+  // rayas de colores sobre el mapa que nadie sabe de dónde salen.
+  if (nombre !== "rutaMetro") {
+    limpiarRutaEnMapa();
+  }
+  if (planificadorVisible !== (nombre === "rutaMetro")) {
+    planificadorVisible = nombre === "rutaMetro";
+    actualizarVisibilidadParadas();
+  }
 }
 
 // Desde dónde se llegó al panel de llegadas. Sirve para que "Volver"
@@ -1527,22 +1552,31 @@ function pintarChipsLineas(codLines) {
   chipsLineas.innerHTML = "";
 
   codLines.forEach((codLinea) => {
-    const linea = COLORES_LINEAS_METRO[codLinea];
-    if (!linea) {
-      return;
+    const chip = crearChipLinea(codLinea);
+    if (chip) {
+      chipsLineas.appendChild(chip);
     }
-
-    const chip = document.createElement("span");
-    chip.className = "chip-linea";
-    chip.textContent = linea.numero;
-    chip.title = `Línea ${linea.numero}`;
-    // Inline y no por clase CSS: los colores salen del GTFS, así que no
-    // queremos una regla de estilo por cada línea.
-    chip.style.backgroundColor = `#${linea.color}`;
-    chip.style.color = `#${linea.color_texto}`;
-
-    chipsLineas.appendChild(chip);
   });
+}
+
+// El distintivo de una línea de Metro, o null si no se conoce su color.
+// `etiqueta` es "span" para enseñar y "button" para los que se pulsan (las
+// líneas que se cierran en el planificador).
+function crearChipLinea(codLinea, etiqueta = "span") {
+  const linea = COLORES_LINEAS_METRO[codLinea];
+  if (!linea) {
+    return null;
+  }
+
+  const chip = document.createElement(etiqueta);
+  chip.className = "chip-linea";
+  chip.textContent = linea.numero;
+  chip.title = `Línea ${linea.numero}`;
+  // Inline y no por clase CSS: los colores salen del GTFS, así que no
+  // queremos una regla de estilo por cada línea.
+  chip.style.backgroundColor = `#${linea.color}`;
+  chip.style.color = `#${linea.color_texto}`;
+  return chip;
 }
 
 // Los chips pertenecen a la estación seleccionada, así que hay que
@@ -1698,6 +1732,8 @@ function pintarCabeceraParada(parada) {
   if (accesibilidad) {
     codigoParadaActual.appendChild(accesibilidad);
   }
+
+  botonIrDesde.hidden = parada.fuente !== "METRO";
 
   // NO se pone aquí lo que se sabe de las paradas de la EMT —flota con rampa
   // y código NaviLens— aunque sea cierto y esté verificado. Es idéntico en
@@ -2919,6 +2955,7 @@ function vistaVisibleAhora() {
   if (getComputedStyle(vistaLinea).display !== "none") return "linea";
   if (getComputedStyle(vistaIncidencias).display !== "none") return "incidencias";
   if (getComputedStyle(vistaInformacion).display !== "none") return "informacion";
+  if (getComputedStyle(vistaRutaMetro).display !== "none") return "rutaMetro";
   return "busqueda";
 }
 
@@ -3274,6 +3311,459 @@ botonVolverInformacion.addEventListener("click", () => {
       : subtituloHeader.textContent;
 });
 
+// --- PLANIFICADOR DE METRO ---
+//
+// "Cómo llegar en Metro": de una estación a otra, con la ruta más rápida y
+// hasta tres más, y la posibilidad de cerrar líneas o tachar estaciones
+// (obras, huelgas, una estación cerrada). Todo lo calcula /metro/ruta sobre
+// un grafo precalculado; aquí solo se recogen los datos y se pinta.
+//
+// Se entra por el pie y por la ficha de una estación de Metro, nunca desde
+// arriba del panel: es algo que se consulta antes de salir, como los planos,
+// y no puede empujar hacia abajo los tiempos de llegada (PRODUCT.md, 6).
+//
+// LOS TIEMPOS SON MEDIOS, y se dice en pantalla. Metro solo publica
+// frecuencias, así que no hay "el tren de las 8:04": hay lo que tarda de
+// media un día laborable, con la espera como la mitad del intervalo. Y la
+// L3 no está en los datos oficiales: sus tiempos son estimados, y también se
+// dice, cada vez que una ruta la usa.
+
+const inputRutaOrigen = document.getElementById("ruta-origen");
+const inputRutaDestino = document.getElementById("ruta-destino");
+const listaEstacionesRuta = document.getElementById("ruta-estaciones");
+const botonIntercambiar = document.getElementById("ruta-intercambiar");
+const grupoCriterio = document.getElementById("ruta-criterio");
+const ajustesRuta = document.getElementById("ruta-ajustes");
+const grupoLineasRuta = document.getElementById("ruta-lineas");
+const inputTachar = document.getElementById("ruta-tachar");
+const botonTachar = document.getElementById("ruta-boton-tachar");
+const listaTachadas = document.getElementById("ruta-tachadas");
+const casillaPaso = document.getElementById("ruta-paso");
+const deslizadorTransbordo = document.getElementById("ruta-transbordo");
+const valorTransbordo = document.getElementById("ruta-valor-transbordo");
+const selectorEspera = document.getElementById("ruta-espera");
+const resultadoRuta = document.getElementById("ruta-resultado");
+const botonVolverRuta = document.getElementById("boton-volver-ruta");
+const botonRutaMetro = document.getElementById("boton-ruta-metro");
+
+const estadoRuta = {
+  cerradas: new Set(),
+  tachadas: new Set(),
+  criterio: "rapida",
+  rutas: [],
+  elegida: 0,
+};
+
+// A dónde devuelve "Volver". Si se entró desde la ficha de una estación se
+// vuelve a abrirla, porque al entrar aquí se suelta (si no, sus llegadas se
+// seguirían pidiendo cada diez segundos con nadie mirándolas).
+let vistaAntesDeRuta = "busqueda";
+let paradaAntesDeRuta = null;
+
+// Cada cálculo lleva un número, y solo se pinta la respuesta del último. Al
+// mover el deslizador salen varias peticiones seguidas y no tienen por qué
+// volver en orden: sin esto, una respuesta vieja podía pisar a la buena.
+let ultimoCalculoRuta = 0;
+
+function estacionesDeMetro() {
+  return TODAS_LAS_PARADAS.filter((parada) => parada.fuente === "METRO");
+}
+
+// El campo guarda el nombre tal como se lee; aquí se traduce a la estación.
+// <datalist> es el autocompletado del propio navegador: sin código propio de
+// lista desplegable, y accesible de serie.
+function estacionPorNombre(texto) {
+  const buscado = texto.trim().toLowerCase();
+  if (!buscado) {
+    return null;
+  }
+  return estacionesDeMetro().find((parada) => parada.nombre.toLowerCase() === buscado) ?? null;
+}
+
+function rellenarEstacionesRuta() {
+  if (listaEstacionesRuta.options.length > 0) {
+    return;
+  }
+  estacionesDeMetro()
+    .map((parada) => parada.nombre)
+    .sort((a, b) => a.localeCompare(b, "es"))
+    .forEach((nombre) => {
+      const opcion = document.createElement("option");
+      opcion.value = nombre;
+      listaEstacionesRuta.appendChild(opcion);
+    });
+}
+
+function pintarLineasCerrables() {
+  grupoLineasRuta.innerHTML = "";
+
+  Object.keys(COLORES_LINEAS_METRO)
+    .sort((a, b) => {
+      // Por número, y la R (Ramal) al final.
+      const na = parseInt(COLORES_LINEAS_METRO[a].numero, 10);
+      const nb = parseInt(COLORES_LINEAS_METRO[b].numero, 10);
+      return (isNaN(na) ? 99 : na) - (isNaN(nb) ? 99 : nb);
+    })
+    .forEach((codLinea) => {
+      const chip = crearChipLinea(codLinea, "button");
+      const cerrada = estadoRuta.cerradas.has(codLinea);
+      chip.type = "button";
+      chip.classList.add("chip-cerrable");
+      chip.classList.toggle("cerrada", cerrada);
+      chip.setAttribute("aria-pressed", String(cerrada));
+      chip.title = `${cerrada ? "Reabrir" : "Cerrar"} la línea ${COLORES_LINEAS_METRO[codLinea].numero}`;
+      chip.addEventListener("click", () => {
+        cerrada ? estadoRuta.cerradas.delete(codLinea) : estadoRuta.cerradas.add(codLinea);
+        pintarLineasCerrables();
+        calcularRutaMetro();
+      });
+      grupoLineasRuta.appendChild(chip);
+    });
+}
+
+function pintarTachadas() {
+  listaTachadas.innerHTML = "";
+
+  estadoRuta.tachadas.forEach((id) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "ruta-tachada";
+    boton.textContent = `${PARADAS_POR_ID.get(id)?.nombre ?? id} ✕`;
+    boton.title = "Reabrir esta estación";
+    boton.addEventListener("click", () => {
+      estadoRuta.tachadas.delete(id);
+      pintarTachadas();
+      calcularRutaMetro();
+    });
+    listaTachadas.appendChild(boton);
+  });
+
+  // Con los ajustes plegados no se ve que haya algo cortado, y una ruta rara
+  // sin explicación parece un fallo. El resumen lo cuenta.
+  const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
+  ajustesRuta.querySelector("summary").textContent =
+    cortes > 0 ? `Cortes y ajustes (${cortes} activos)` : "Cortes y ajustes";
+}
+
+async function calcularRutaMetro() {
+  pintarTachadas();
+
+  const origen = estacionPorNombre(inputRutaOrigen.value);
+  const destino = estacionPorNombre(inputRutaDestino.value);
+
+  if (!origen || !destino) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta("Elige el origen y el destino entre las estaciones de Metro.");
+    return;
+  }
+  if (origen.id === destino.id) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta("El origen y el destino son la misma estación.");
+    return;
+  }
+
+  escribirRuta(RUTAS.rutaMetro(origen.id, destino.id));
+
+  const parametros = new URLSearchParams({
+    origen: origen.id,
+    destino: destino.id,
+    criterio: estadoRuta.criterio,
+    modo_tachadas: casillaPaso.checked ? "paso" : "corte",
+    transbordo: String(Math.round(Number(deslizadorTransbordo.value) * 60)),
+  });
+  if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
+  if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
+  if (selectorEspera.value !== "") parametros.set("espera", selectorEspera.value);
+
+  const numero = ++ultimoCalculoRuta;
+  let datos;
+
+  try {
+    datos = await pedirJson(`${URL_BACKEND}/metro/ruta?${parametros}`);
+  } catch (error) {
+    if (numero !== ultimoCalculoRuta) return;
+    console.error("No se pudo calcular la ruta de Metro:", error);
+    limpiarRutaEnMapa();
+    pintarMensajeRuta("No se ha podido calcular la ruta. Comprueba la conexión y vuelve a intentarlo.");
+    return;
+  }
+
+  if (numero !== ultimoCalculoRuta) return;
+
+  estadoRuta.rutas = datos.rutas;
+  estadoRuta.elegida = 0;
+  pintarRutaElegida();
+}
+
+function pintarMensajeRuta(texto) {
+  resultadoRuta.innerHTML = "";
+  const parrafo = document.createElement("p");
+  parrafo.className = "ruta-mensaje";
+  parrafo.textContent = texto;
+  resultadoRuta.appendChild(parrafo);
+}
+
+function minutos(segundos) {
+  return Math.max(1, Math.round(segundos / 60));
+}
+
+// Un elemento con clase y texto. textContent y nunca innerHTML con datos:
+// los nombres vienen del volcado y de la API, y no se inyectan como HTML.
+function elemento(etiqueta, clase, texto) {
+  const nodo = document.createElement(etiqueta);
+  if (clase) nodo.className = clase;
+  if (texto !== undefined) nodo.textContent = texto;
+  return nodo;
+}
+
+function pintarRutaElegida() {
+  const rutas = estadoRuta.rutas;
+
+  if (rutas.length === 0) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta(
+      estadoRuta.cerradas.size || estadoRuta.tachadas.size
+        ? "Con estos cortes no hay forma de llegar en Metro. Reabre alguna línea o estación."
+        : "No hay forma de llegar en Metro entre estas dos estaciones."
+    );
+    return;
+  }
+
+  const ruta = rutas[estadoRuta.elegida];
+  resultadoRuta.innerHTML = "";
+
+  const paradas = ruta.tramos.reduce((suma, tramo) => suma + tramo.paradas.length - 1, 0);
+  const transbordos = ruta.transbordos.length;
+
+  const total = elemento("div", "ruta-total");
+  total.appendChild(elemento("span", "ruta-minutos", String(minutos(ruta.segundos))));
+  total.appendChild(elemento("span", "ruta-unidad", "min"));
+  total.appendChild(
+    elemento(
+      "span",
+      "ruta-resumen",
+      `${transbordos === 0 ? "sin transbordos" : `${transbordos} ${transbordos === 1 ? "transbordo" : "transbordos"}`} · ${paradas} ${paradas === 1 ? "parada" : "paradas"}`
+    )
+  );
+  resultadoRuta.appendChild(total);
+
+  const pasos = elemento("ol", "ruta-pasos");
+
+  ruta.tramos.forEach((tramo, i) => {
+    if (i > 0) {
+      const transbordo = ruta.transbordos[i - 1];
+      const fila = elemento("li", "ruta-transbordo");
+      fila.appendChild(elemento("span", "", `Transbordo en ${transbordo.nombre}`));
+      fila.appendChild(elemento("span", "ruta-paso-min", `${minutos(transbordo.segundos)} min`));
+      pasos.appendChild(fila);
+    }
+
+    const fila = elemento("li", "ruta-paso");
+    fila.appendChild(crearChipLinea(tramo.linea) ?? elemento("span", "chip-linea", "?"));
+
+    const texto = elemento("div", "ruta-paso-texto");
+    const primera = tramo.paradas[0].nombre;
+    const ultima = tramo.paradas[tramo.paradas.length - 1].nombre;
+    texto.appendChild(elemento("strong", "", `${primera} → ${ultima}`));
+    const n = tramo.paradas.length - 1;
+    const detalle = [
+      `${n} ${n === 1 ? "parada" : "paradas"}`,
+      tramo.hacia ? `dirección ${tramo.hacia}` : "línea circular",
+    ];
+    if (tramo.estimado) detalle.push("tiempo estimado");
+    texto.appendChild(elemento("small", "", detalle.join(" · ")));
+    fila.appendChild(texto);
+
+    fila.appendChild(elemento("span", "ruta-paso-min", `${minutos(tramo.segundos)} min`));
+    pasos.appendChild(fila);
+  });
+  resultadoRuta.appendChild(pasos);
+
+  resultadoRuta.appendChild(
+    elemento(
+      "p",
+      "ruta-nota",
+      `Incluye ${minutos(ruta.esperaInicial)} min de espera al subir. Son tiempos medios de un día laborable: Metro publica frecuencias, no horarios.`
+    )
+  );
+  if (ruta.estimada) {
+    resultadoRuta.appendChild(
+      elemento(
+        "p",
+        "ruta-nota ruta-nota-aviso",
+        "La línea 3 no está en los datos oficiales del Consorcio: sus tiempos son una estimación a partir de la distancia entre estaciones."
+      )
+    );
+  }
+
+  if (rutas.length > 1) {
+    resultadoRuta.appendChild(elemento("p", "ruta-ajuste-titulo", "Rutas posibles"));
+    const lista = elemento("ul", "ruta-alternativas");
+
+    rutas.forEach((alternativa, i) => {
+      const boton = elemento("button", "ruta-alternativa");
+      boton.type = "button";
+      boton.setAttribute("aria-pressed", String(i === estadoRuta.elegida));
+
+      const lineas = elemento("span", "ruta-alternativa-lineas");
+      alternativa.tramos.forEach((tramo) => {
+        const chip = crearChipLinea(tramo.linea);
+        if (chip) lineas.appendChild(chip);
+      });
+      boton.appendChild(lineas);
+
+      const diferencia = minutos(alternativa.segundos) - minutos(rutas[0].segundos);
+      boton.appendChild(
+        elemento("span", "ruta-alternativa-diferencia", i === 0 ? "La más rápida" : diferencia > 0 ? `+${diferencia} min` : "Igual de rápida")
+      );
+      boton.appendChild(elemento("strong", "", `${minutos(alternativa.segundos)} min`));
+
+      boton.addEventListener("click", () => {
+        estadoRuta.elegida = i;
+        pintarRutaElegida();
+      });
+
+      const item = document.createElement("li");
+      item.appendChild(boton);
+      lista.appendChild(item);
+    });
+    resultadoRuta.appendChild(lista);
+  }
+
+  dibujarRutaEnMapa(ruta);
+}
+
+function dibujarRutaEnMapa(ruta) {
+  limpiarRutaEnMapa();
+  const puntos = [];
+
+  ruta.tramos.forEach((tramo) => {
+    const coordenadas = tramo.paradas
+      .map((p) => PARADAS_POR_ID.get(p.id))
+      .filter(Boolean)
+      .map((parada) => [parada.lat, parada.lon]);
+    const color = COLORES_LINEAS_METRO[tramo.linea]?.color ?? "888888";
+
+    capasRutaMetro.push(
+      L.polyline(coordenadas, { color: `#${color}`, weight: 7, opacity: 0.9 }).addTo(mapa)
+    );
+    puntos.push(...coordenadas);
+  });
+
+  if (puntos.length > 1) {
+    mapa.fitBounds(puntos, { padding: [40, 40] });
+  }
+}
+
+function limpiarRutaEnMapa() {
+  capasRutaMetro.forEach((capa) => mapa.removeLayer(capa));
+  capasRutaMetro = [];
+}
+
+async function abrirRutaMetro({ origen = null, destino = null } = {}) {
+  const actual = vistaVisibleAhora();
+  if (actual !== "rutaMetro") {
+    vistaAntesDeRuta = actual;
+  }
+
+  // Se suelta la parada que se estuviera mirando (y se recuerda para el
+  // Volver): sus llegadas dejarían de verse pero se seguirían pidiendo.
+  if (STOP_ID || STOP_ID_METRO) {
+    paradaAntesDeRuta = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO) ?? null;
+    soltarLaParadaYVolver("rutaMetro");
+  } else {
+    // Sin parada delante, el Volver no puede apuntar a una de otra visita.
+    if (actual !== "rutaMetro") paradaAntesDeRuta = null;
+    mostrarVista("rutaMetro");
+  }
+  subtituloHeader.textContent = "Cómo llegar en Metro";
+
+  // La dirección se escribe ya, aunque falte el destino. Si no, se quedaba
+  // la de la estación de la que se venía, y recargar (o el gesto de atrás)
+  // devolvía a esa estación en vez de al planificador.
+  escribirRuta(RUTAS.rutaMetro(origen?.id, destino?.id));
+
+  await esperarAQueCarguenLasParadas();
+  rellenarEstacionesRuta();
+  pintarLineasCerrables();
+
+  if (origen) inputRutaOrigen.value = origen.nombre;
+  if (destino) inputRutaDestino.value = destino.nombre;
+
+  // El foco va al campo que falta por rellenar: es lo siguiente que se va a
+  // hacer, y con teclado o lector de pantalla no hay que ir a buscarlo.
+  (inputRutaOrigen.value ? inputRutaDestino : inputRutaOrigen).focus();
+
+  calcularRutaMetro();
+}
+
+botonRutaMetro.addEventListener("click", () => abrirRutaMetro());
+
+botonIrDesde.addEventListener("click", () => {
+  const estacion = PARADAS_POR_ID.get(STOP_ID_METRO);
+  inputRutaDestino.value = "";
+  abrirRutaMetro({ origen: estacion });
+});
+
+botonVolverRuta.addEventListener("click", () => {
+  // La ruta del mapa la borra mostrarVista() al salir, sea cual sea el camino.
+  if (paradaAntesDeRuta) {
+    const parada = paradaAntesDeRuta;
+    paradaAntesDeRuta = null;
+    seleccionarParada(parada);
+    return;
+  }
+
+  escribirRuta(RUTAS.busqueda());
+  mostrarVista(vistaAntesDeRuta);
+  subtituloHeader.textContent =
+    vistaAntesDeRuta === "linea" ? "Recorrido de la línea" : "Busca una parada o una línea";
+});
+
+// "input" y no "change": "change" no salta en Chrome al elegir una opción del
+// datalist hasta que el campo pierde el foco, y la ruta tardaba en salir.
+// Mientras se escribe a medias no casa con ninguna estación y no se calcula.
+[inputRutaOrigen, inputRutaDestino].forEach((campo) =>
+  campo.addEventListener("input", () => {
+    if (estacionPorNombre(campo.value)) calcularRutaMetro();
+  })
+);
+
+botonIntercambiar.addEventListener("click", () => {
+  [inputRutaOrigen.value, inputRutaDestino.value] = [inputRutaDestino.value, inputRutaOrigen.value];
+  calcularRutaMetro();
+});
+
+grupoCriterio.addEventListener("click", (evento) => {
+  const boton = evento.target.closest("[data-criterio]");
+  if (!boton) return;
+  estadoRuta.criterio = boton.dataset.criterio;
+  grupoCriterio.querySelectorAll("[data-criterio]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b === boton))
+  );
+  calcularRutaMetro();
+});
+
+function tacharEstacion() {
+  const estacion = estacionPorNombre(inputTachar.value);
+  if (!estacion) return;
+  estadoRuta.tachadas.add(estacion.id);
+  inputTachar.value = "";
+  calcularRutaMetro();
+}
+
+botonTachar.addEventListener("click", tacharEstacion);
+inputTachar.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") tacharEstacion();
+});
+
+casillaPaso.addEventListener("change", calcularRutaMetro);
+selectorEspera.addEventListener("change", calcularRutaMetro);
+deslizadorTransbordo.addEventListener("input", () => {
+  valorTransbordo.textContent = `${deslizadorTransbordo.value.replace(".", ",")} min`;
+  calcularRutaMetro();
+});
+
 // --- LA DIRECCIÓN DE CADA VISTA ---
 //
 // Hasta ahora la barra de direcciones decía lo mismo estuvieras donde
@@ -3292,6 +3782,11 @@ const RUTAS = {
   linea: (id) => `#/linea/${encodeURIComponent(id)}`,
   avisos: () => "#/avisos",
   planos: () => "#/planos",
+  // Con origen y destino cuando ya los hay; sin ellos, la vista vacía.
+  rutaMetro: (origen, destino) =>
+    origen && destino
+      ? `#/como-llegar/${encodeURIComponent(origen)}/${encodeURIComponent(destino)}`
+      : "#/como-llegar",
   busqueda: () => "#/",
 };
 
@@ -3316,11 +3811,16 @@ function escribirRuta(ruta) {
 
 function leerRuta() {
   const partes = location.hash.replace(/^#\/?/, "").split("/");
-  return { tipo: partes[0] ?? "", id: partes[1] ? decodeURIComponent(partes[1]) : null };
+  return {
+    tipo: partes[0] ?? "",
+    id: partes[1] ? decodeURIComponent(partes[1]) : null,
+    // Solo la usa como-llegar, que lleva origen y destino.
+    otroId: partes[2] ? decodeURIComponent(partes[2]) : null,
+  };
 }
 
 async function irADondeDigaLaRuta() {
-  const { tipo, id } = leerRuta();
+  const { tipo, id, otroId } = leerRuta();
 
   if (tipo === "parada" && id) {
     // Hay que esperar a que estén las paradas: PARADAS_POR_ID se rellena de
@@ -3354,6 +3854,12 @@ async function irADondeDigaLaRuta() {
     pintarIncidencias(incidenciasCargadas);
     mostrarVista("incidencias");
     subtituloHeader.textContent = "Avisos de servicio de la EMT";
+    return;
+  }
+
+  if (tipo === "como-llegar") {
+    await esperarAQueCarguenLasParadas();
+    abrirRutaMetro({ origen: PARADAS_POR_ID.get(id), destino: PARADAS_POR_ID.get(otroId) });
     return;
   }
 

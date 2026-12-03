@@ -1102,6 +1102,7 @@ def ruta_metro(
     for ruta in rutas:
         for tramo in ruta["tramos"]:
             tramo["paradas"] = [{"id": p, "nombre": nombre(p)} for p in tramo["paradas"]]
+            tramo["hacia"] = tramo["hacia"] and nombre(tramo["hacia"])
         for paso in ruta["transbordos"]:
             paso["nombre"] = nombre(paso["estacion"])
 

@@ -209,6 +209,36 @@ def _yen(red, origen, destino, criterio, espera_inicial):
         yield siguiente
 
 
+@lru_cache(maxsize=None)
+def _siguientes(servicio):
+    """{estación: {estaciones a las que se llega en un tramo}} de un servicio."""
+    siguientes = {}
+    for a, b, _ in cargar_grafo()["servicios"][servicio]["tramos"]:
+        siguientes.setdefault(a, set()).add(b)
+    return siguientes
+
+
+def _hacia(servicio, penultima, ultima):
+    """
+    La cabecera hacia la que va el tren, que es lo que pone en el andén
+    («dirección Valdecarros»). Se sigue el servicio en el sentido de la
+    marcha hasta que no hay más estación; None en las circulares (L6, L12),
+    que no tienen cabecera y vuelven a pasar por donde se empezó.
+    """
+    siguientes = _siguientes(servicio)
+    anterior, actual = penultima, ultima
+    vistas = {penultima}
+    while True:
+        adelante = siguientes.get(actual, set()) - {anterior}
+        if not adelante:
+            return actual
+        siguiente = adelante.pop()
+        if siguiente in vistas:
+            return None
+        vistas.add(actual)
+        anterior, actual = actual, siguiente
+
+
 def _a_ruta(camino):
     """De la lista de aristas a algo presentable: tramos por servicio y transbordos."""
     grafo = cargar_grafo()
@@ -240,6 +270,7 @@ def _a_ruta(camino):
     for tramo in tramos:
         servicio = grafo["servicios"][tramo["servicio"]]
         tramo["linea"] = servicio["linea"]
+        tramo["hacia"] = _hacia(tramo["servicio"], *tramo["paradas"][-2:])
         tramo["estimado"] = servicio["estimada"]
         tramo["segundos"] = round(tramo["segundos"])
 

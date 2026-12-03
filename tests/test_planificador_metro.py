@@ -146,3 +146,18 @@ def test_el_endpoint_resuelve_nombres_y_valida():
     assert cliente.get(f"/metro/ruta?origen=est_x&destino={MONCLOA}").status_code == 404
     assert cliente.get(f"/metro/ruta?origen={SOL}&destino={MONCLOA}&cerradas=4__99___").status_code == 404
     assert cliente.get(f"/metro/ruta?origen={SOL}&destino={MONCLOA}&modo_tachadas=x").status_code == 422
+
+
+def test_cada_tramo_dice_hacia_donde_va_el_tren():
+    """
+    Lo que se lee en el andén. De Gran Vía a Tirso por la L1 se va hacia
+    Valdecarros; por la circular L6 no hay cabecera y tiene que salir None,
+    no la última estación que se ha visitado al dar la vuelta.
+    """
+    from backend.main import PARADAS_POR_ID
+
+    tramo = calcular_rutas(GRAN_VIA, TIRSO_DE_MOLINA)[0]["tramos"][0]
+    assert "valdecarros" in PARADAS_POR_ID[tramo["hacia"]]["nombre"].lower()
+
+    circular = [t for r in calcular_rutas(PLAZA_DE_CASTILLA, MONCLOA) for t in r["tramos"] if t["linea"] == "4__6___"]
+    assert circular and all(t["hacia"] is None for t in circular)
