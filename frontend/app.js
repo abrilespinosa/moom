@@ -670,6 +670,20 @@ function alternarFavorito(tipo, id) {
 // controla nadie de fuera; esto es para que siga siendo verdad si mañana
 // cambia la procedencia. Ante cualquier cosa rara devuelve null, y quien
 // llama ya sabe caer al color por defecto.
+// Texto que viene de fuera (las APIs de EMT y CRTM, o el volcado GTFS) y que
+// se mete en una plantilla que acaba en innerHTML. Sin escapar, un «<» en un
+// destino o en un nombre de parada se interpretaría como marcado: hoy no
+// pasa, pero no depende de nosotros que no pase. Lo que se pueda construir
+// con textContent, mejor así; esto es para las plantillas que ya existen.
+function escaparHTML(texto) {
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function colorSeguro(valor) {
   return /^[0-9A-Fa-f]{6}$/.test(valor ?? "") ? valor : null;
 }
@@ -866,9 +880,9 @@ function crearResultadoDeLinea(linea) {
     `Línea ${linea.numero}, ${linea.nombre}, ${fuente}. Ver su recorrido.`
   );
   boton.innerHTML = `
-    <span class="tarjeta-linea"${estilo}>${linea.numero}</span>
+    <span class="tarjeta-linea"${estilo}>${escaparHTML(linea.numero)}</span>
     <span class="texto">
-      <span class="titulo">${linea.nombre}</span>
+      <span class="titulo">${escaparHTML(linea.nombre)}</span>
       <span class="subtitulo">${fuente}</span>
     </span>
   `;
@@ -1279,6 +1293,10 @@ inputBuscar.addEventListener("input", actualizarResultadosBusqueda);
 // El panel tiene tres pantallas y solo una visible a la vez: el buscador,
 // el recorrido de una línea y las llegadas de una parada.
 function mostrarVista(nombre) {
+  // La vista activa, para el CSS: en móvil la banda naranja se reduce al
+  // tirador fuera de la búsqueda, y la hoja recogida es más alta en llegadas.
+  document.body.dataset.vista = nombre;
+
   vistaBusqueda.style.display = nombre === "busqueda" ? "block" : "none";
 
   // La lista se repinta al entrar, no solo al buscar. Los favoritos y los
@@ -1309,9 +1327,29 @@ function mostrarVista(nombre) {
 
   colocarBuscador(nombre);
 
-  // La ruta de un autobús solo tiene sentido con sus llegadas delante.
+  // El foco pasa al título de la vista nueva. Sin esto, con lector de
+  // pantalla o teclado no se notaba el cambio: el foco se quedaba en el
+  // botón pulsado, que ya ni se ve. Se espera a que acabe el código que ha
+  // cambiado de vista, porque casi siempre rellena el título después.
+  // En la búsqueda no: enfocar el buscador en móvil abriría el teclado.
+  const TITULO_DE_VISTA = {
+    llegadas: "nombre-parada-actual",
+    linea: "nombre-linea",
+    incidencias: "titulo-incidencias",
+  };
+  if (TITULO_DE_VISTA[nombre]) {
+    queueMicrotask(() =>
+      document.getElementById(TITULO_DE_VISTA[nombre]).focus({ preventScroll: true })
+    );
+  }
+
+  // La ruta de un autobús solo tiene sentido con sus llegadas delante, y el
+  // trazado de una línea, con su recorrido.
   if (nombre !== "llegadas") {
     quitarRutaDeLlegada();
+  }
+  if (nombre !== "linea") {
+    quitarLineaDelMapa();
   }
 
   // La ruta dibujada solo tiene sentido con su panel delante: sin él, son
@@ -1395,6 +1433,16 @@ function seleccionarParada(parada, origen = "busqueda") {
 
   mostrarVista("llegadas");
   subtituloHeader.textContent = "Próximas llegadas";
+
+  // En móvil la hoja recogida es más alta en llegadas (ver --hoja-recogida
+  // en style.css), así que se vuelve a colocar, y la parada se sube a la
+  // franja de mapa que queda VISIBLE encima de la hoja: centrada en el mapa
+  // entero quedaba justo en el borde de la hoja, medio tapada.
+  if (consultaMovil.matches) {
+    fijarEstadoHoja(false);
+    mapa.setView([parada.lat, parada.lon], 17, { animate: false });
+    mapa.panBy([0, alturaRecogidaEnPixeles() / 2], { animate: false });
+  }
 
   pintarCabeceraParada(parada);
 
@@ -1485,6 +1533,7 @@ botonVolverLinea.addEventListener("click", () => {
 // botón como activo.
 function pintarSentido(indice) {
   const sentido = lineaActual.sentidos[indice];
+  dibujarLineaEnMapa(lineaActual, sentido);
 
   [...sentidosLinea.children].forEach((boton, i) =>
     boton.classList.toggle("activo", i === indice)
@@ -1499,7 +1548,7 @@ function pintarSentido(indice) {
 
     const contenido = `
       <span class="orden">${posicion + 1}</span>
-      <span class="nombre">${paradaDeLaLinea.nombre}</span>
+      <span class="nombre">${escaparHTML(paradaDeLaLinea.nombre)}</span>
     `;
 
     // El recorrido solo trae id y nombre. Para seleccionar la parada hace
@@ -1528,6 +1577,58 @@ function pintarSentido(indice) {
 
     listaRecorrido.appendChild(item);
   });
+}
+
+// --- LA LÍNEA EN EL MAPA ---
+//
+// Al abrir una línea el mapa se quedaba en un Madrid cualquiera: media
+// pantalla sin decir nada de la línea (crítica 2026-12-04). Ahora se dibuja
+// el sentido elegido y se encuadra. En autobús, por las calles (su forma,
+// /linea/{id}/forma); en Metro, que no tiene forma, de estación a estación,
+// como en el plano.
+let capasLineaEnMapa = [];
+let ultimoDibujoLinea = 0;
+
+function quitarLineaDelMapa() {
+  capasLineaEnMapa.forEach((capa) => mapa.removeLayer(capa));
+  capasLineaEnMapa = [];
+}
+
+async function dibujarLineaEnMapa(linea, sentido) {
+  quitarLineaDelMapa();
+  const numero = ++ultimoDibujoLinea;
+  const color = `#${colorSeguro(linea.color) ?? "0178BC"}`;
+
+  // pintarSentido se llama justo ANTES de mostrarVista("linea"): se cede el
+  // turno para que la vista ya esté abierta cuando se compruebe abajo, también
+  // en Metro, que no espera a ninguna petición.
+  await null;
+
+  let puntos = null;
+  if (linea.fuente !== "METRO") {
+    try {
+      const forma = await pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(linea.id)}/forma`);
+      puntos = forma.sentidos[sentido.sentido] ?? null;
+    } catch (error) {
+      console.error("No se pudo cargar el trazado de la línea:", error);
+    }
+  }
+  if (!puntos || puntos.length < 2) {
+    puntos = sentido.paradas
+      .map((p) => PARADAS_POR_ID.get(p.id))
+      .filter(Boolean)
+      .map((p) => [p.lat, p.lon]);
+  }
+
+  // Se pudo cambiar de sentido, de línea o de vista mientras se esperaba.
+  if (numero !== ultimoDibujoLinea || vistaVisibleAhora() !== "linea" || puntos.length < 2) {
+    return;
+  }
+
+  capasLineaEnMapa.push(
+    L.polyline(puntos, { color, weight: 6, opacity: 0.85 }).addTo(mapa)
+  );
+  mapa.fitBounds(puntos, { padding: [40, 40] });
 }
 
 async function seleccionarLinea(linea) {
@@ -1583,7 +1684,9 @@ async function seleccionarLinea(linea) {
     datos.sentidos.forEach((sentido, i) => {
       const boton = document.createElement("button");
       boton.className = "boton-sentido";
-      boton.textContent = sentido.destino || `Sentido ${i + 1}`;
+      // «Hacia …»: solo con el destino, «Cuatro Caminos / Las Rosas» no
+      // decía que eran sentidos y no paradas.
+      boton.textContent = sentido.destino ? `Hacia ${sentido.destino}` : `Sentido ${i + 1}`;
       boton.title = sentido.destino;
       boton.addEventListener("click", () => pintarSentido(i));
       sentidosLinea.appendChild(boton);
@@ -1712,7 +1815,11 @@ function limpiarMarcadoresTrenes() {
 // Vacía el panel y deja un único mensaje explicativo. Reutiliza el estilo
 // de "mensaje-vacio" que ya existía para el caso de "no hay autobuses".
 function mostrarMensajeEnPanel(texto) {
-  listaLlegadas.innerHTML = `<div id="mensaje-vacio">${texto}</div>`;
+  // textContent y no innerHTML: a veces es el «mensaje» que manda el backend.
+  const mensaje = document.createElement("div");
+  mensaje.id = "mensaje-vacio";
+  mensaje.textContent = texto;
+  listaLlegadas.replaceChildren(mensaje);
 }
 
 // Los tres pollers y las cargas iniciales fallaban en silencio: su catch
@@ -1915,10 +2022,10 @@ function crearTarjetaLlegada({
   const esTexto = unidad === "";
 
   const contenido = `
-    <div class="tarjeta-linea"${estilo}>${etiqueta}</div>
+    <div class="tarjeta-linea"${estilo}>${escaparHTML(etiqueta)}</div>
     <div class="tarjeta-info">
-      <div class="tarjeta-destino">${destino}</div>
-      <div class="tiempo-proximo${esTexto ? " es-texto" : ""}">${valor}<span class="unidad">${unidad}</span>${
+      <div class="tarjeta-destino">${escaparHTML(destino)}</div>
+      <div class="tiempo-proximo${esTexto ? " es-texto" : ""}${tiempos[0] < 60 ? " llegando" : ""}">${valor}<span class="unidad">${unidad}</span>${
     soloHorario ? '<span class="etiqueta-horario">horario</span>' : ""
   }${
     // En la fila del tiempo y no debajo del destino: así la tarjeta no
@@ -1927,7 +2034,7 @@ function crearTarjetaLlegada({
   }</div>
       ${
         tiemposSecundarios
-          ? `<div class="tarjeta-tiempos" aria-label="Siguientes">${tiemposSecundarios}</div>`
+          ? `<div class="tarjeta-tiempos"><span class="tiempos-luego">Luego</span>${tiemposSecundarios}</div>`
           : ""
       }
     </div>
@@ -3137,8 +3244,8 @@ function pintarHorarios(datos) {
         dia.franjas.forEach((franja) => {
           const item = document.createElement("li");
           item.innerHTML =
-            `<span class="franja-horas">${franja.desde}–${franja.hasta}</span>` +
-            `<span class="franja-cada">cada ${franja.cada} min</span>`;
+            `<span class="franja-horas">${escaparHTML(franja.desde)}–${escaparHTML(franja.hasta)}</span>` +
+            `<span class="franja-cada">cada ${escaparHTML(franja.cada)} min</span>`;
           lista.appendChild(item);
         });
 
@@ -4556,7 +4663,14 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
 
   // El foco va al campo que falta por rellenar: es lo siguiente que se va a
   // hacer, y con teclado o lector de pantalla no hay que ir a buscarlo.
-  (inputRutaOrigen.value ? inputRutaDestino : inputRutaOrigen).focus();
+  // Si no falta ninguno, la ruta ya está calculada y no se enfoca nada: en
+  // el móvil enfocar un campo abre el teclado y la lista de estaciones
+  // ENCIMA del resultado que se venía a ver (crítica 2026-12-04).
+  if (!inputRutaOrigen.value) {
+    inputRutaOrigen.focus();
+  } else if (!inputRutaDestino.value) {
+    inputRutaDestino.focus();
+  }
 
   calcularRutaMetro();
 }
