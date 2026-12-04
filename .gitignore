@@ -39,3 +39,7 @@ backend/data/**/calendar_dates.txt
 CLAUDE.md
 claude_context.md
 .vercel
+
+# Guía de marca y maqueta del kit: documentos de trabajo de la autora, no se
+# suben. Los logos e isotipos de la misma carpeta sí.
+branding/kit/*.html

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 175 1790 405" role="img" aria-labelledby="t">
+  <title id="t">Moom</title>
+  <g fill="none" stroke="#1F2937" stroke-width="70" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M233 483V369a96 96 0 0 1 192 0v114M425 369a96 96 0 0 1 192 0v21a60 60 0 0 0 60 60l48-3"/>
+    <circle cx="857" cy="410" r="127"/>
+    <path d="M982 424c48 0 78-28 108-54s52-34 110-34"/>
+    <circle cx="1324" cy="340" r="122"/>
+    <path d="M1446 336l34 1q60 3 60 63v85M1540 374a100 100 0 0 1 200 0v111M1740 371a98 98 0 0 1 196 0v114"/>
+  </g>
+</svg>

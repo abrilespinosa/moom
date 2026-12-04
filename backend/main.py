@@ -27,6 +27,7 @@ from backend.gtfs_loader import (
     cargar_accesibilidad,
     cargar_todas_las_paradas,
     cargar_colores_lineas_metro,
+    cargar_formas,
     cargar_horarios,
     cargar_lineas,
     titular,
@@ -100,6 +101,18 @@ PARADAS_POR_ID = {parada["id"]: parada for parada in PARADAS}
 # desactiva sola, sin afectar al resto de la aplicación.
 LINEAS = cargar_lineas()
 LINEAS_POR_ID = {linea["id"]: linea for linea in LINEAS}
+
+# Qué líneas paran en cada parada, sacado de los recorridos que ya están en
+# memoria. Lo usa el buscador para poner los distintivos de línea bajo cada
+# resultado («¿me sirve esta parada?») sin tener que abrirla. Las 21 líneas
+# sin recorrido no aparecen: no hay de dónde saber por dónde pasan.
+LINEAS_POR_PARADA = {}
+for _linea in LINEAS:
+    for _sentido in _linea["sentidos"]:
+        for _parada in _sentido["paradas"]:
+            _ids = LINEAS_POR_PARADA.setdefault(_parada, [])
+            if _linea["id"] not in _ids:
+                _ids.append(_linea["id"])
 
 # Los horarios de paso, indexados por el mismo id de línea. Se cargan una vez
 # aquí, como todo lo demás del volcado.
@@ -388,6 +401,55 @@ def listar_lineas(respuesta: Response):
     ]
 
 
+@app.get("/paradas/lineas")
+def lineas_de_cada_parada(respuesta: Response):
+    """
+    Para cada parada, los ids de las líneas que paran en ella.
+
+    Ejemplo de uso: GET /paradas/lineas
+        {"72": ["EMT-005", "EMT-014", ...], "est_4_323": ["METRO-4__2___"]}
+
+    Va aparte de /paradas a propósito: son 51 KB comprimidos que el buscador
+    no necesita para arrancar, así que el frontend los pide DESPUÉS del
+    callejero y los distintivos aparecen en cuanto llegan. Meterlos en
+    /paradas habría retrasado un 20% la primera pintura del mapa.
+    Solo ids: número y color ya los trae /lineas.
+    """
+    respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
+
+    return LINEAS_POR_PARADA
+
+
+# 3 MB en memoria, cargados al pedir la primera forma y no al arrancar: el
+# arranque en frío ya cuesta lo suyo (ver CLAUDE.md) y la mayoría de
+# instancias no van a dibujar ninguna ruta.
+_formas = None
+
+
+@app.get("/linea/{cod_linea}/forma")
+def forma_linea(cod_linea: str, respuesta: Response):
+    """
+    El trazado real de una línea de autobús, por las calles, en cada sentido.
+
+    Ejemplo de uso: GET /linea/EMT-027/forma
+        {"sentidos": {"0": [[40.4, -3.7], ...], "1": [...]}}
+
+    Lo pinta el mapa al pulsar una llegada. Las claves de "sentidos" son el
+    direction_id del GTFS, las mismas que "sentido" en /linea/{id}. Una línea
+    que existe pero sin forma (24 de las 590 de bus, y todo Metro) devuelve
+    "sentidos" vacío: no es un error, simplemente no hay qué dibujar.
+    """
+    global _formas
+    if cod_linea not in LINEAS_POR_ID:
+        raise HTTPException(status_code=404, detail=f"Línea desconocida: {cod_linea}")
+
+    if _formas is None:
+        _formas = cargar_formas()
+
+    respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
+    return {"sentidos": _formas.get(cod_linea, {})}
+
+
 @app.get("/linea/{cod_linea}")
 def recorrido_linea(cod_linea: str, respuesta: Response):
     """
@@ -419,6 +481,9 @@ def recorrido_linea(cod_linea: str, respuesta: Response):
 
     sentidos = [
         {
+            # El direction_id del GTFS: es la clave con la que /linea/{id}/forma
+            # da el trazado de este mismo sentido.
+            "sentido": sentido["sentido"],
             "destino": sentido["destino"],
             "paradas": [
                 {

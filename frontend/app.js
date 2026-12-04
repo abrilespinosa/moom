@@ -47,6 +47,10 @@ let TODAS_LAS_LINEAS = [];
 // como ids, así que al pintarlos hay que recuperar cada línea entera.
 let LINEAS_POR_ID = new Map();
 
+// Qué líneas paran en cada parada (id de parada -> ids de línea). Llega
+// después del callejero; hasta entonces las fichas salen sin distintivos.
+let LINEAS_DE_PARADA = new Map();
+
 // Filtro de fuente activo: "todos", "EMT" (urbano) o "CRTM" (interurbano).
 // Lo consulta actualizarVisibilidadParadas() para decidir qué paradas
 // dibujar, junto con el zoom y el área visible.
@@ -96,56 +100,42 @@ const ZOOM_MINIMO_PARADAS = 15;
 // para poder añadirlo o quitarlo del mapa según el zoom actual.
 let marcadoresParadas = [];
 
-// Tamaño con el que se renderiza cada icono de parada en el mapa.
-// iconAnchor = [mitad del ancho, alto completo] ancla la imagen por
-// su base (donde están las ruedas del bus dibujado), igual que un
-// pin de Google Maps ancla por su punta inferior.
-// IMPORTANTE: estos tamaños respetan la proporción real de cada PNG
-// (ya recortado a su contenido, sin sobrante transparente). Si el
-// ratio ancho/alto del icono no coincide con [ancho, alto] aquí,
-// Leaflet ESTIRA la imagen para encajarla y el bus se ve deformado.
-// normal: ratio 426/512 (0.832) | seleccionado: ratio 506/512 (0.988)
-// — son distintos entre sí porque el borde blanco ensancha más de
-// lo que alarga, así que cada estado necesita su propio tamaño.
-// Los PNG de bus son de 454x512, o sea una proporción de 0,887. Estaban
-// declarados 25x30 (0,833), así que Leaflet los venía achatando un poco. Al
-// reducirlos se aprovecha para cuadrar la proporción: 23x26 da 0,885.
-const TAMANO_ICONO_NORMAL = [23, 26];
-// El seleccionado sí es cuadrado de verdad (512x512), así que 1:1.
-const TAMANO_ICONO_SELECCIONADO = [35, 35];
-
-// El rombo de Metro tiene una proporción muy distinta a los iconos de
-// bus (es ancho, no vertical): ratio ~1.66:1 en la versión normal y
-// ~1.60:1 en la seleccionada (el contorno blanco no cambia el ratio
-// tanto como pasaba con el borde grueso de los iconos de bus). Por eso
-// necesita su propio tamaño en vez de reutilizar TAMANO_ICONO_NORMAL.
-const TAMANO_ICONO_METRO_NORMAL = [30, 18];
-const TAMANO_ICONO_METRO_SELECCIONADO = [46, 29];
-
-function crearIcono(archivo, tamano) {
+// Las paradas del mapa son las teselas de red del kit de marca, las mismas
+// de las fichas y de los filtros: un cuadrado en el color de la red con el
+// icono en blanco. Sustituyeron a los PNG de autobús y al rombo de Metro,
+// que con zoom 17 se amontonaban unos encima de otros; un cuadrado pequeño
+// ocupa menos y se lee igual.
+//
+// Centradas sobre la coordenada y no apoyadas por la base como un pin: una
+// tesela marca un punto, no un objeto que se posa encima.
+//
+// La parada elegida es la misma tesela más grande y con un aro naranja de
+// marca. Se probó un nodo naranja redondo y se descartó: se confundía con el
+// punto de «mi ubicación».
+function crearIconoTesela(archivo, lado, clase) {
   return L.icon({
     iconUrl: `assets/${archivo}`,
-    iconSize: tamano,
-    iconAnchor: [tamano[0] / 2, tamano[1]],
+    iconSize: [lado, lado],
+    iconAnchor: [lado / 2, lado / 2],
+    className: clase,
   });
 }
 
 // Los iconos se crean UNA sola vez y se reutilizan para todas las
 // paradas/estaciones. Nunca se crea un icono nuevo por parada.
-const ICONOS = {
-  EMT: {
-    normal: crearIcono("bus-urbano.png", TAMANO_ICONO_NORMAL),
-    seleccionado: crearIcono("bus-urbano-selected.png", TAMANO_ICONO_SELECCIONADO),
-  },
-  CRTM: {
-    normal: crearIcono("bus-interurbano.png", TAMANO_ICONO_NORMAL),
-    seleccionado: crearIcono("bus-interurbano-selected.png", TAMANO_ICONO_SELECCIONADO),
-  },
-  METRO: {
-    normal: crearIcono("metro.png", TAMANO_ICONO_METRO_NORMAL),
-    seleccionado: crearIcono("metro-selected.png", TAMANO_ICONO_METRO_SELECCIONADO),
-  },
-};
+const ICONOS = Object.fromEntries(
+  [
+    ["EMT", "tesela-emt.svg"],
+    ["CRTM", "tesela-interurbano.svg"],
+    ["METRO", "tesela-metro.svg"],
+  ].map(([fuente, archivo]) => [
+    fuente,
+    {
+      normal: crearIconoTesela(archivo, 22, "parada-tesela"),
+      seleccionado: crearIconoTesela(archivo, 34, "parada-elegida"),
+    },
+  ])
+);
 
 // Dado el campo "fuente" de una parada ("EMT" o "CRTM"), devuelve el
 // icono normal correspondiente. Si algún día llega una fuente nueva
@@ -197,6 +187,76 @@ async function dibujarParadas() {
 
   callejeroCompleto = true;
   pintarParadas(paradas);
+
+  // Después del callejero y no a la vez: no hace falta para arrancar, y
+  // compitiendo con él retrasaría la primera pintura del mapa.
+  cargarLineasDeParadas();
+}
+
+async function cargarLineasDeParadas() {
+  try {
+    const mapa = await pedirJson(`${URL_BACKEND}/paradas/lineas`);
+    LINEAS_DE_PARADA = new Map(Object.entries(mapa));
+    actualizarResultadosBusqueda();
+    pintarBotonIncidencias(); // ya se sabe qué líneas paran en tus paradas
+  } catch (error) {
+    // Sin esto las fichas salen como antes, sin distintivos: no hay nada
+    // que avisar.
+    console.error("No se pudieron cargar las líneas de cada parada:", error);
+  }
+}
+
+// Las líneas que paran en una parada, en orden natural (5, 27, 150) y con
+// sus colores, o [] si no se sabe.
+function lineasDeLaParada(idParada) {
+  return (LINEAS_DE_PARADA.get(idParada) ?? [])
+    .map((id) => LINEAS_POR_ID.get(id))
+    .filter(Boolean)
+    .sort((a, b) => a.numero.localeCompare(b.numero, "es", { numeric: true }));
+}
+
+// Los distintivos bajo el nombre de una parada. Cinco como mucho y «+N»
+// por el resto: Cibeles tiene catorce, y catorce chips son una segunda
+// línea entera que empuja la siguiente ficha fuera de la pantalla.
+const MAXIMO_CHIPS_EN_FICHA = 5;
+
+function crearChipsDeParada(lineas, codigo = null) {
+  if (lineas.length === 0 && !codigo) {
+    return null;
+  }
+
+  const fila = document.createElement("span");
+  fila.className = "lineas-de-parada";
+  fila.setAttribute("aria-hidden", "true"); // van en la etiqueta del botón
+
+  if (codigo) {
+    const texto = document.createElement("span");
+    texto.className = "codigo-en-ficha";
+    texto.textContent = codigo;
+    fila.appendChild(texto);
+  }
+
+  lineas.slice(0, MAXIMO_CHIPS_EN_FICHA).forEach((linea) => {
+    const chip = document.createElement("span");
+    chip.className = "chip-linea";
+    chip.textContent = linea.numero;
+    const fondo = colorSeguro(linea.color);
+    if (fondo) {
+      chip.style.backgroundColor = `#${fondo}`;
+      chip.style.color = `#${colorSeguro(linea.colorTexto) ?? "FFFFFF"}`;
+    }
+    fila.appendChild(chip);
+  });
+
+  const resto = lineas.length - MAXIMO_CHIPS_EN_FICHA;
+  if (resto > 0) {
+    const mas = document.createElement("span");
+    mas.className = "chips-mas";
+    mas.textContent = `+${resto}`;
+    fila.appendChild(mas);
+  }
+
+  return fila;
 }
 
 // --- ARRANQUE RÁPIDO ---
@@ -593,6 +653,7 @@ function alternarFavorito(tipo, id) {
   }
 
   guardarFavoritos();
+  pintarBotonIncidencias(); // un favorito nuevo puede hacer que un aviso te afecte
   return guardados.has(id);
 }
 
@@ -920,7 +981,7 @@ function crearEtiquetaDistancia(parada) {
   return etiqueta;
 }
 
-function crearResultadoDeParada(parada) {
+function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   const item = document.createElement("li");
 
   // El nombre va dentro de un span y no suelto como texto para que pueda
@@ -930,7 +991,10 @@ function crearResultadoDeParada(parada) {
 
   const nombre = document.createElement("span");
   nombre.className = "titulo";
-  nombre.textContent = `${parada.nombre} (parada ${codigoDeParada(parada)})`;
+  // Solo el nombre: el código va en la fila de debajo. Detrás del nombre lo
+  // cortaba («Cibeles - Casa De América (pa…»), y en Metro ni siquiera es un
+  // código de marquesina sino un id interno («323»).
+  nombre.textContent = parada.nombre;
   texto.appendChild(nombre);
 
   // La distancia va debajo del nombre, en la línea del subtítulo, y solo
@@ -938,6 +1002,16 @@ function crearResultadoDeParada(parada) {
   const distancia = crearEtiquetaDistancia(parada);
   if (distancia) {
     texto.appendChild(distancia);
+  }
+
+  // Las líneas que paran, para saber si te sirve antes de abrirla.
+  const lineas = lineasDeLaParada(parada.id);
+  // El código solo en autobús, que es donde está escrito en la marquesina y
+  // sirve para buscarla.
+  const codigo = parada.fuente === "METRO" ? null : `Parada ${codigoDeParada(parada)}`;
+  const chips = crearChipsDeParada(lineas, codigo);
+  if (chips) {
+    texto.appendChild(chips);
   }
 
   const fuente = NOMBRE_DE_FUENTE[parada.fuente] ?? parada.fuente;
@@ -949,7 +1023,11 @@ function crearResultadoDeParada(parada) {
   // .solo-lector, poner solo el nombre en la etiqueta silenciaba los otros
   // tres. La píldora de silla de ruedas —hecha justo para quien depende de
   // ella— era inaudible con lector de pantalla.
-  const partes = [parada.nombre, fuente, `parada ${codigoDeParada(parada)}`];
+  const partes = [parada.nombre, fuente];
+  if (parada.fuente !== "METRO") partes.push(`parada ${codigoDeParada(parada)}`);
+  if (lineas.length > 0) {
+    partes.push(`líneas ${lineas.map((linea) => linea.numero).join(", ")}`);
+  }
 
   const grado = GRADOS_DE_ACCESIBILIDAD[parada.accesibilidad];
   if (grado && esAccesible(parada)) {
@@ -989,7 +1067,31 @@ function crearResultadoDeParada(parada) {
     boton.appendChild(accesibilidad);
   }
 
+  if (conTiempo) {
+    const hueco = document.createElement("span");
+    hueco.className = "tiempo-favorito";
+    hueco.dataset.parada = parada.id;
+    boton.appendChild(hueco);
+    rellenarTiempoFavorito(hueco);
+  }
+
   item.appendChild(boton);
+
+  // Las estaciones de Metro llevan «Cómo llegar»: abre el planificador con
+  // ella de DESTINO, que es la pregunta normal («quiero ir a Sol»). Hermano
+  // de la estrella y no hijo del botón principal: un botón dentro de otro es
+  // HTML inválido.
+  if (parada.fuente === "METRO") {
+    const ruta = document.createElement("button");
+    ruta.type = "button";
+    ruta.className = "boton-ruta";
+    ruta.title = `Cómo llegar a ${parada.nombre} en Metro`;
+    ruta.setAttribute("aria-label", ruta.title);
+    ruta.innerHTML = SVG_RUTA;
+    ruta.addEventListener("click", () => irEnMetroA(parada));
+    item.appendChild(ruta);
+  }
+
   item.appendChild(crearBotonFavorito("paradas", parada.id));
 
   return item;
@@ -1024,7 +1126,92 @@ function pintarFavoritos() {
 
   listaResultados.appendChild(encabezadoDeGrupo("Favoritos"));
   lineas.forEach((l) => listaResultados.appendChild(crearResultadoDeLinea(l)));
-  paradas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
+  paradas.forEach((p, i) =>
+    listaResultados.appendChild(
+      crearResultadoDeParada(p, { conTiempo: i < MAXIMO_FAVORITOS_CON_TIEMPO })
+    )
+  );
+}
+
+// --- TIEMPOS EN LOS FAVORITOS ---
+//
+// Quien guarda una parada la consulta casi siempre para lo mismo: cuánto
+// falta para el próximo. Con esto lo ve sin abrirla.
+//
+// Solo las tres primeras, y como mucho una petición por parada cada 30 s:
+// la EMT tiene cuota diaria, y el backend ya cachea 30 s por parada, así que
+// pedir más a menudo no traería nada nuevo.
+const MAXIMO_FAVORITOS_CON_TIEMPO = 3;
+const VALIDEZ_TIEMPO_FAVORITO = 30000;
+const TIEMPOS_DE_FAVORITOS = new Map(); // id -> { pedido, promesa }
+
+// La llegada más próxima de una parada de cualquier red, o null si no viene
+// ninguna. Cada red responde con su formato (ver actualizarAutobuses y
+// actualizarTiemposMetro); aquí se reducen las tres a lo mismo.
+async function proximaLlegadaDe(parada) {
+  const url =
+    parada.fuente === "METRO"
+      ? `${URL_BACKEND}/metro/parada/${parada.id}`
+      : `${URL_BACKEND}/parada/${parada.id}`;
+  const datos = await pedirJson(url);
+
+  const candidatas = datos.llegadas
+    ? datos.llegadas.map((grupo) => ({
+        segundos: Math.min(...grupo.tiempos.map(minutosHastaLlegada)),
+        linea: grupo.linea,
+        destino: grupo.destino,
+      }))
+    : (datos?.data?.[0]?.Arrive ?? []).map((bus) => ({
+        segundos: bus.estimateArrive,
+        linea: bus.line,
+        destino: bus.destination,
+      }));
+
+  return candidatas.reduce(
+    (mejor, llegada) => (!mejor || llegada.segundos < mejor.segundos ? llegada : mejor),
+    null
+  );
+}
+
+async function rellenarTiempoFavorito(hueco) {
+  const id = hueco.dataset.parada;
+  let entrada = TIEMPOS_DE_FAVORITOS.get(id);
+
+  if (!entrada || Date.now() - entrada.pedido > VALIDEZ_TIEMPO_FAVORITO) {
+    const parada = PARADAS_POR_ID.get(id);
+    entrada = { pedido: Date.now(), promesa: proximaLlegadaDe(parada) };
+    TIEMPOS_DE_FAVORITOS.set(id, entrada);
+  }
+
+  let llegada;
+  try {
+    llegada = await entrada.promesa;
+  } catch {
+    // Sin tiempo no pasa nada: la ficha sigue sirviendo para abrir la
+    // parada, y ahí sí se avisa del fallo de conexión.
+    TIEMPOS_DE_FAVORITOS.delete(id);
+    return;
+  }
+
+  // Se pudo repintar la lista mientras se esperaba.
+  if (!hueco.isConnected) {
+    return;
+  }
+
+  hueco.innerHTML = "";
+  if (!llegada) {
+    hueco.textContent = "Sin llegadas";
+    return;
+  }
+
+  const { valor, unidad } = formatearEspera(llegada.segundos);
+  const tiempo = document.createElement("b");
+  tiempo.textContent = unidad ? `${valor} ${unidad}` : valor;
+  // «Llegando» son letras: más pequeñas y en ámbar, igual que en llegadas.
+  tiempo.classList.toggle("es-texto", !unidad);
+  const detalle = document.createElement("small");
+  detalle.textContent = `${llegada.linea} · ${llegada.destino}`;
+  hueco.append(tiempo, detalle);
 }
 
 function actualizarResultadosBusqueda() {
@@ -1110,12 +1297,22 @@ function mostrarVista(nombre) {
   // línea" justo encima de un campo cuyo placeholder dice "Buscar parada o
   // línea...". Eran 39px con su margen, gastados en repetir. En las otras
   // cuatro vistas sí hace de título y se queda.
-  subtituloHeader.hidden = nombre === "busqueda";
+  // En llegadas también sobra: decía «Próximas llegadas» encima de la ficha
+  // de la parada, que ya dice de sobra dónde estás, y bajaba la primera
+  // llegada 39px más.
+  subtituloHeader.hidden = nombre === "busqueda" || nombre === "llegadas";
   vistaLinea.style.display = nombre === "linea" ? "flex" : "none";
   vistaLlegadas.style.display = nombre === "llegadas" ? "flex" : "none";
   vistaIncidencias.style.display = nombre === "incidencias" ? "flex" : "none";
   vistaInformacion.style.display = nombre === "informacion" ? "flex" : "none";
   vistaRutaMetro.style.display = nombre === "rutaMetro" ? "flex" : "none";
+
+  colocarBuscador(nombre);
+
+  // La ruta de un autobús solo tiene sentido con sus llegadas delante.
+  if (nombre !== "llegadas") {
+    quitarRutaDeLlegada();
+  }
 
   // La ruta dibujada solo tiene sentido con su panel delante: sin él, son
   // rayas de colores sobre el mapa que nadie sabe de dónde salen.
@@ -1180,6 +1377,7 @@ function seleccionarParada(parada, origen = "busqueda") {
   }
   paradaSeleccionada = parada;
   recordarParadaReciente(parada.id);
+  quitarRutaDeLlegada(); // era de la parada anterior
 
   // La dirección de esta parada. Es lo que permite guardarla en marcadores o
   // en la pantalla de inicio y abrir directamente en sus llegadas, en vez de
@@ -1200,10 +1398,10 @@ function seleccionarParada(parada, origen = "busqueda") {
 
   pintarCabeceraParada(parada);
 
-  // "Tiempos reales" es el nombre que usa la app oficial para el panel de
-  // Metro; en autobús encaja mejor hablar de llegadas.
-  tituloSeccion.textContent =
-    parada.fuente === "METRO" ? "Tiempos reales" : "Próximas llegadas";
+  // La fila de encima de las llegadas ya no es un título («Tiempos reales»)
+  // sino la frescura del dato. Hasta que llegue la primera respuesta, vacía.
+  ultimaRespuestaLlegadas = null;
+  pintarFrescura();
 
   // Aviso de que se está pidiendo, antes de lanzar la petición.
   //
@@ -1360,6 +1558,17 @@ async function seleccionarLinea(linea) {
         }`
       : "";
     distintivoLinea.setAttribute("style", estilo);
+
+    // En Metro el recorrido se dibuja como en el plano: una línea continua en
+    // su color con cada estación colgando de ella. Solo en Metro, porque es
+    // donde el viajero ya lee las líneas así; un autobús no tiene plano.
+    // Sin recorrido (la Línea 3) no hay espina: colgaría del mensaje.
+    listaRecorrido.classList.toggle(
+      "con-espina",
+      datos.fuente === "METRO" && datos.sentidos.length > 0
+    );
+    listaRecorrido.style.setProperty("--color-espina", fondo ? `#${fondo}` : "");
+
     distintivoLinea.textContent = datos.numero;
     nombreLinea.textContent = datos.nombre;
     fuenteLinea.textContent = NOMBRE_DE_FUENTE[datos.fuente] ?? datos.fuente;
@@ -1439,7 +1648,9 @@ function formatearEspera(segundos) {
   const minutos = Math.floor(segundos / 60);
 
   if (minutos < 1) {
-    return { valor: "En camino", unidad: "" };
+    // «Llegando» y no «En camino»: todos los autobuses de la lista están en
+    // camino; este es el que está a punto de entrar en la parada.
+    return { valor: "Llegando", unidad: "" };
   }
 
   if (minutos < 60) {
@@ -1551,9 +1762,16 @@ async function pedirJson(url) {
 function pintarChipsLineas(codLines) {
   chipsLineas.innerHTML = "";
 
+  // Botones y no adornos: pulsar el 2 abre el recorrido de la Línea 2, que
+  // es lo siguiente que se quiere ver desde una estación («¿hasta dónde
+  // llega?»). Antes había que volver al buscador y escribirlo.
   codLines.forEach((codLinea) => {
-    const chip = crearChipLinea(codLinea);
+    const chip = crearChipLinea(codLinea, "button");
     if (chip) {
+      chip.type = "button";
+      chip.title = `Ver el recorrido de la línea ${chip.textContent}`;
+      chip.setAttribute("aria-label", chip.title);
+      chip.addEventListener("click", () => seleccionarLinea({ id: `METRO-${codLinea}` }));
       chipsLineas.appendChild(chip);
     }
   });
@@ -1587,6 +1805,57 @@ function limpiarChipsLineas() {
   chipsLineas.innerHTML = "";
 }
 
+// --- FRESCURA Y «¿LLEGO?» ---
+//
+// Principio 2 del producto: un dato viejo informa si se dice que es viejo.
+// El aviso de conexión ya avisaba de un fallo, pero un tiempo de hace dos
+// minutos sin fallo aparente se leía igual que uno recién pedido.
+let ultimaRespuestaLlegadas = null;
+
+// Segundos que se tarda andando hasta la parada abierta, o null si no
+// sabemos dónde está el usuario. Usa la misma estimación que «Cerca de ti»,
+// que ya tira por lo alto a propósito (principio 3).
+function segundosAndandoALaParadaActual() {
+  const parada = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO);
+  const metros = parada ? distanciaAndando(parada) : null;
+  return metros === null ? null : (metros / VELOCIDAD_ANDANDO) * 3600;
+}
+
+function marcarLlegadasFrescas() {
+  ultimaRespuestaLlegadas = Date.now();
+  pintarFrescura();
+}
+
+function pintarFrescura() {
+  tituloSeccion.innerHTML = "";
+  if (ultimaRespuestaLlegadas === null) {
+    return;
+  }
+
+  const segundos = Math.round((Date.now() - ultimaRespuestaLlegadas) / 1000);
+  const hace =
+    segundos < 5
+      ? "ahora mismo"
+      : segundos < 60
+        ? `hace ${segundos} s`
+        : `hace ${Math.floor(segundos / 60)} min`;
+
+  const frescura = document.createElement("span");
+  frescura.className = "frescura";
+  // Pasado un minuto sin respuesta buena el punto deja de ser verde: los
+  // refrescos van cada 10-20 s, así que algo está fallando.
+  frescura.classList.toggle("vieja", segundos >= 60);
+  frescura.textContent = `Actualizado ${hace}`;
+  tituloSeccion.appendChild(frescura);
+
+  const andando = segundosAndandoALaParadaActual();
+  if (andando !== null) {
+    const tardas = document.createElement("span");
+    tardas.textContent = `Tú tardas ${Math.max(1, Math.round(andando / 60))} min`;
+    tituloSeccion.appendChild(tardas);
+  }
+}
+
 // Construye una tarjeta de llegada, la misma para autobuses y para trenes:
 // distintivo de línea a la izquierda y, a su derecha, el destino con el
 // tiempo más próximo debajo en grande.
@@ -1607,16 +1876,26 @@ function crearTarjetaLlegada({
   color,
   colorTexto,
   soloHorario = false,
+  idLinea = null,
 }) {
   const item = document.createElement("li");
   item.className = "tarjeta-bus";
 
-  // Tiempos secundarios (todos menos el primero), unidos por coma.
-  // Ej: si tiempos = [120, 540], queda "9 min" como secundario.
+
+  // Tiempos secundarios (todos menos el primero), cada uno en su píldora:
+  // «9 min» «16 min» se leen de un vistazo; «Siguiente: 9 min, 16 min» había
+  // que leerlo.
   const tiemposSecundarios = tiempos
     .slice(1)
-    .map((s) => textoEspera(s))
-    .join(", ");
+    .map((s) => `<span class="pildora-tiempo">${textoEspera(s)}</span>`)
+    .join("");
+
+  // ¿Llego? Si el primero llega antes de lo que se tarda andando, la tarjeta
+  // se atenúa y lo dice. Es la pregunta por la que se abre la aplicación:
+  // ¿espero o echo a andar? Sin ubicación no se marca nada.
+  const andando = segundosAndandoALaParadaActual();
+  const noLlegas = andando !== null && tiempos[0] < andando;
+  if (noLlegas) item.classList.add("no-llegas");
 
   const fondo = colorSeguro(color);
   const estilo = fondo
@@ -1635,22 +1914,149 @@ function crearTarjetaLlegada({
   // pesar lo mismo. La unidad vacía es lo que distingue un caso del otro.
   const esTexto = unidad === "";
 
-  item.innerHTML = `
+  const contenido = `
     <div class="tarjeta-linea"${estilo}>${etiqueta}</div>
     <div class="tarjeta-info">
       <div class="tarjeta-destino">${destino}</div>
       <div class="tiempo-proximo${esTexto ? " es-texto" : ""}">${valor}<span class="unidad">${unidad}</span>${
     soloHorario ? '<span class="etiqueta-horario">horario</span>' : ""
+  }${
+    // En la fila del tiempo y no debajo del destino: así la tarjeta no
+    // crece y el aviso queda pegado al número al que se refiere.
+    noLlegas ? '<span class="nota-no-llegas">No te da tiempo</span>' : ""
   }</div>
       ${
         tiemposSecundarios
-          ? `<div class="tarjeta-tiempos">Siguiente: ${tiemposSecundarios}</div>`
+          ? `<div class="tarjeta-tiempos" aria-label="Siguientes">${tiemposSecundarios}</div>`
           : ""
       }
     </div>
   `;
 
+  // Con línea conocida y trazado posible (autobús), la tarjeta entera es un
+  // botón que dibuja la ruta de ese autobús en el mapa. Metro no tiene
+  // trazado por calles: su tarjeta sigue siendo solo información.
+  if (idLinea) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "boton-llegada";
+    boton.innerHTML = contenido;
+    const activa = rutaDeLlegada?.idLinea === idLinea && rutaDeLlegada?.destino === destino;
+    boton.setAttribute("aria-pressed", String(activa));
+    boton.title = activa ? "Quitar la ruta del mapa" : "Ver la ruta de este autobús en el mapa";
+    boton.addEventListener("click", () => alternarRutaDeLlegada(idLinea, destino, color, boton));
+    item.appendChild(boton);
+  } else {
+    item.innerHTML = contenido;
+  }
+
   return item;
+}
+
+// --- LA RUTA DE UN AUTOBÚS EN EL MAPA ---
+//
+// Al pulsar una llegada se dibuja por dónde va ese autobús: su trazado real
+// por las calles (shapes.txt, ver /linea/{id}/forma), en el sentido en que
+// viene. Volver a pulsarla lo quita.
+let rutaDeLlegada = null; // { idLinea, destino } de la que está dibujada
+let capasRutaDeLlegada = []; // el trazado y el nodo de tu parada
+
+function quitarRutaDeLlegada() {
+  capasRutaDeLlegada.forEach((capa) => mapa.removeLayer(capa));
+  capasRutaDeLlegada = [];
+  rutaDeLlegada = null;
+  listaLlegadas
+    .querySelectorAll(".boton-llegada[aria-pressed='true']")
+    .forEach((b) => b.setAttribute("aria-pressed", "false"));
+}
+
+// El id de nuestra línea («EMT-027») a partir de lo que trae cada API: la
+// EMT da el número («27»), el CRTM su código («8__421___»).
+function idDeLineaDeBus(fuente, numeroOCodigo) {
+  if (fuente === "CRTM") {
+    const id = `CRTM-${numeroOCodigo}`;
+    return LINEAS_POR_ID.has(id) ? id : null;
+  }
+  return (
+    TODAS_LAS_LINEAS.find((l) => l.fuente === "EMT" && l.numero === numeroOCodigo)?.id ?? null
+  );
+}
+
+const normalizarDestino = (texto) =>
+  texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// De los sentidos de la línea, el de este autobús: el que pasa por la parada
+// abierta. Si pasan los dos (paradas compartidas, circulares), desempata el
+// letrero de destino.
+function sentidoDeLaLlegada(recorrido, destino) {
+  const enEstaParada = recorrido.sentidos.filter((s) =>
+    s.paradas.some((p) => p.id === STOP_ID)
+  );
+  const candidatos = enEstaParada.length > 0 ? enEstaParada : recorrido.sentidos;
+  const buscado = normalizarDestino(destino);
+  return (
+    candidatos.find((s) => {
+      const letrero = normalizarDestino(s.destino || "");
+      return letrero && (letrero.includes(buscado) || buscado.includes(letrero));
+    }) ?? candidatos[0]
+  );
+}
+
+async function alternarRutaDeLlegada(idLinea, destino, color, boton) {
+  const yaEstaba = rutaDeLlegada?.idLinea === idLinea && rutaDeLlegada?.destino === destino;
+  quitarRutaDeLlegada();
+  if (yaEstaba) {
+    return;
+  }
+
+  const paradaPedida = STOP_ID;
+  rutaDeLlegada = { idLinea, destino };
+  boton.setAttribute("aria-pressed", "true");
+
+  try {
+    const [recorrido, forma] = await Promise.all([
+      pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(idLinea)}`),
+      pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(idLinea)}/forma`),
+    ]);
+
+    // Se pudo cambiar de parada, o pulsar otra llegada, mientras esperaba.
+    if (STOP_ID !== paradaPedida || rutaDeLlegada?.idLinea !== idLinea ||
+        rutaDeLlegada?.destino !== destino) {
+      return;
+    }
+
+    const sentido = sentidoDeLaLlegada(recorrido, destino);
+    const puntos = sentido ? forma.sentidos[sentido.sentido] : null;
+    if (!puntos || puntos.length < 2) {
+      quitarRutaDeLlegada();
+      return;
+    }
+
+    const colorRuta = `#${colorSeguro(color) ?? "0178BC"}`;
+    capasRutaDeLlegada.push(
+      L.polyline(puntos, { color: colorRuta, weight: 6, opacity: 0.85 }).addTo(mapa)
+    );
+
+    // Al encuadrar la ruta entera el zoom baja de 15 y las paradas dejan de
+    // pintarse, incluida la tuya. Un nodo del kit la sigue marcando.
+    const parada = PARADAS_POR_ID.get(STOP_ID);
+    if (parada) {
+      capasRutaDeLlegada.push(
+        L.circleMarker([parada.lat, parada.lon], {
+          radius: 8,
+          color: colorRuta,
+          weight: 5,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+        }).addTo(mapa)
+      );
+    }
+
+    mapa.fitBounds(puntos, { padding: [40, 40] });
+  } catch (error) {
+    console.error("No se pudo dibujar la ruta:", error);
+    quitarRutaDeLlegada();
+  }
 }
 
 // Verde corporativo de los autobuses interurbanos. Va aquí como constante y
@@ -1676,6 +2082,7 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
 
   tarjetas.sort((a, b) => a.tiempos[0] - b.tiempos[0]);
 
+  marcarLlegadasFrescas();
   listaLlegadas.innerHTML = "";
 
   if (tarjetas.length === 0) {
@@ -1695,17 +2102,21 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
         colorTexto: linea?.color_texto ?? colorPorDefecto?.colorTexto,
         // Solo el interurbano distingue: en Metro enVivo llega como null.
         soloHorario: tarjeta.enVivo === false,
+        // Solo en interurbano: Metro no tiene trazado por calles.
+        idLinea: linea ? null : idDeLineaDeBus("CRTM", tarjeta.codLine),
       })
     );
   });
 }
 
-// Icono que representa cada modo en la tarjeta de cabecera. Son los mismos
-// PNG que ya usa el mapa, reaprovechados a mayor tamaño.
+// Icono que representa cada modo en las fichas y en la cabecera de parada:
+// las teselas del kit de marca, un cuadrado en el color de la red con el
+// icono de trazo en blanco. Son las mismas del mapa y de los filtros, que
+// hacen de leyenda: el botón se parece a lo que se pinta.
 const ICONO_CABECERA_POR_FUENTE = {
-  EMT: "bus-urbano.png",
-  CRTM: "bus-interurbano.png",
-  METRO: "metro.png",
+  EMT: "tesela-emt.svg",
+  CRTM: "tesela-interurbano.svg",
+  METRO: "tesela-metro.svg",
 };
 
 // Rellena la tarjeta de identidad de la parada: icono del modo, nombre y,
@@ -1720,6 +2131,7 @@ function pintarCabeceraParada(parada) {
   nombreParadaActual.textContent = parada.nombre;
   codigoParadaActual.textContent =
     parada.fuente === "METRO" ? "" : `Parada ${codigoDeParada(parada)}`;
+  codigoParadaActual.classList.toggle("sin-codigo", parada.fuente === "METRO");
 
   // La distancia también aquí: es donde se mira justo antes de decidir si
   // da tiempo a llegar al autobús que sale en cuatro minutos.
@@ -1974,6 +2386,7 @@ async function actualizarAutobuses() {
     tarjetas.sort((a, b) => a.tiempos[0] - b.tiempos[0]);
 
     // --- 3. Pintamos las tarjetas en el panel izquierdo ---
+    marcarLlegadasFrescas();
     listaLlegadas.innerHTML = "";
 
     if (tarjetas.length === 0) {
@@ -1989,6 +2402,7 @@ async function actualizarAutobuses() {
           etiqueta: tarjeta.line,
           destino: tarjeta.destination,
           tiempos: tarjeta.tiempos,
+          idLinea: idDeLineaDeBus("EMT", tarjeta.line),
         })
       );
     });
@@ -2508,6 +2922,47 @@ consultaMovil.addEventListener("change", (evento) => {
   mapa.invalidateSize();
 });
 
+// --- EL BUSCADOR FLOTANTE (móvil) ---
+//
+// En móvil el buscador sale de la hoja y flota arriba, sobre el mapa, como en
+// la maqueta del kit. Dentro de la hoja recogida se comía 56px de los ~390
+// que asoman; fuera, la hoja enseña una ficha más y el campo queda siempre a
+// mano. Se MUEVE el mismo nodo (no se clona) para que sus escuchadores, su
+// etiqueta y su valor sigan siendo uno solo.
+//
+// Solo con la vista de búsqueda abierta: en llegadas o en un recorrido, un
+// campo flotando encima diría que se puede buscar desde ahí, y escribir
+// tendría que cambiar de vista por debajo sin que se vea.
+//
+// La llama mostrarVista, así que también corre al arrancar (el primer
+// mostrarVista("busqueda") está después de consultaMovil).
+const filaBuscador = document.querySelector(".fila-buscador");
+const buscadorFlotante = document.getElementById("buscador-flotante");
+
+function colocarBuscador(vista = vistaVisibleAhora()) {
+  const enMovil = consultaMovil.matches;
+
+  if (enMovil) {
+    if (filaBuscador.parentElement !== buscadorFlotante) {
+      buscadorFlotante.appendChild(filaBuscador);
+    }
+  } else if (filaBuscador.parentElement !== vistaBusqueda) {
+    vistaBusqueda.prepend(filaBuscador);
+  }
+
+  buscadorFlotante.hidden = !(enMovil && vista === "busqueda");
+}
+
+// Al escribir en el buscador flotante, la hoja sube para enseñar los
+// resultados: recogida, quedarían tapados por el teclado.
+inputBuscar.addEventListener("focus", () => {
+  if (consultaMovil.matches) {
+    fijarEstadoHoja(true);
+  }
+});
+
+consultaMovil.addEventListener("change", () => colocarBuscador());
+
 // Al girar el teléfono cambia innerHeight y con él los dos topes.
 window.addEventListener("resize", () => {
   if (consultaMovil.matches) {
@@ -2534,6 +2989,15 @@ let relojDeRefrescos = null;
 
 function unCicloDeRefresco() {
   ciclos += 1;
+
+  // Que el «hace N s» avance aunque la respuesta tarde o falle.
+  pintarFrescura();
+
+  // Los tiempos de los favoritos, si están a la vista. Cada uno respeta sus
+  // 30 s, así que la mayoría de pasos no piden nada.
+  if (!document.hidden) {
+    document.querySelectorAll(".tiempo-favorito").forEach(rellenarTiempoFavorito);
+  }
 
   // El de bus va a cada paso; los de Metro, uno de cada dos.
   actualizarAutobuses();
@@ -2882,6 +3346,96 @@ function pintarIncidencias(datos) {
   });
 }
 
+// --- AVISOS QUE TE AFECTAN ---
+//
+// «3 avisos de servicio» salía siempre, afectaran o no, y un aviso que casi
+// nunca va contigo se deja de leer. Si alguno toca tus favoritos, el botón
+// lo dice («1 aviso en tus líneas · 27») y va en ámbar; si no, se queda
+// pero en gris, porque sigue pudiendo interesar y esconderlo sería apostar a
+// que el texto se ha leído bien.
+//
+// La EMT no da las líneas como datos sino dentro del texto: «las líneas 55,
+// N16 y N26 trasladan…», «la línea 37 suprime la parada 1381». Se sacan con
+// una expresión probada contra sus 49 avisos de diciembre de 2026: solo las
+// listas que van justo detrás de «línea(s)», así que el «número 61» de una
+// dirección o el «13 de noviembre» de una fecha no cuentan.
+const TOKEN_LINEA = "(?:[A-Z]{0,2}\\d{1,3}[A-Z]?|[A-Z]{1,2})";
+const LISTA_DE_LINEAS = new RegExp(
+  `l[íi]neas?\\s+(${TOKEN_LINEA}(?:\\s*(?:,|y|e)\\s*${TOKEN_LINEA})*)\\b`,
+  "g"
+);
+
+function lineasDelAviso(aviso) {
+  const texto = `${aviso.titulo}. ${aviso.descripcion}`;
+  const lineas = new Set();
+  for (const lista of texto.matchAll(LISTA_DE_LINEAS)) {
+    lista[1].split(/\s*(?:,|\by\b|\be\b)\s*/).forEach((n) => n && lineas.add(n));
+  }
+  return lineas;
+}
+
+function paradasDelAviso(aviso) {
+  const texto = `${aviso.titulo}. ${aviso.descripcion}`;
+  return new Set([...texto.matchAll(/parada\s+(\d+)/g)].map((m) => m[1]));
+}
+
+// Los números de las líneas de EMT que te importan: las favoritas y las que
+// paran en tus paradas favoritas. Los avisos solo son de la EMT.
+function tusLineasEMT() {
+  const numeros = new Set();
+  FAVORITOS.lineas.forEach((id) => {
+    const linea = LINEAS_POR_ID.get(id);
+    if (linea?.fuente === "EMT") numeros.add(linea.numero);
+  });
+  FAVORITOS.paradas.forEach((id) => {
+    lineasDeLaParada(id)
+      .filter((linea) => linea.fuente === "EMT")
+      .forEach((linea) => numeros.add(linea.numero));
+  });
+  return numeros;
+}
+
+function pintarBotonIncidencias() {
+  if (!incidenciasCargadas) {
+    return;
+  }
+
+  const vigentes = incidenciasCargadas.incidencias.filter(
+    (aviso) => aviso.estado === "en_curso" || aviso.estado === "programada"
+  );
+
+  if (vigentes.length === 0) {
+    botonIncidencias.hidden = true;
+    return;
+  }
+
+  const mias = tusLineasEMT();
+  const afectadas = new Set();
+  let teAfectan = 0;
+
+  vigentes.forEach((aviso) => {
+    const lineas = [...lineasDelAviso(aviso)].filter((n) => mias.has(n));
+    const parada = [...paradasDelAviso(aviso)].some((n) => FAVORITOS.paradas.has(n));
+    if (lineas.length > 0 || parada) {
+      teAfectan += 1;
+      lineas.forEach((n) => afectadas.add(n));
+    }
+  });
+
+  botonIncidencias.hidden = false;
+  botonIncidencias.classList.toggle("te-afecta", teAfectan > 0);
+
+  if (teAfectan > 0) {
+    const numeros = [...afectadas].slice(0, 3).join(", ");
+    botonIncidencias.textContent =
+      (teAfectan === 1 ? "1 aviso en tus líneas" : `${teAfectan} avisos en tus líneas`) +
+      (numeros ? ` · ${numeros}` : "");
+  } else {
+    botonIncidencias.textContent =
+      vigentes.length === 1 ? "1 aviso de servicio" : `${vigentes.length} avisos de servicio`;
+  }
+}
+
 async function cargarIncidencias() {
   try {
     const datos = await pedirJson(`${URL_BACKEND}/incidencias`);
@@ -2896,13 +3450,7 @@ async function cargarIncidencias() {
     // líneas: estaba en la lista, pero sin botón no había forma de abrirla.
     // Un corte que todavía puedes esquivar es justo lo que quieres saber
     // esperando en la parada.
-    const avisos = datos.enCurso + (datos.programadas ?? 0);
-
-    if (avisos > 0) {
-      botonIncidencias.hidden = false;
-      botonIncidencias.textContent =
-        avisos === 1 ? "1 aviso de servicio" : `${avisos} avisos de servicio`;
-    }
+    pintarBotonIncidencias();
   } catch (error) {
     // Sin aviso en pantalla: esto es información añadida, y que falle no debe
     // ensuciar el panel de quien solo quiere saber cuándo pasa su autobús.
@@ -3449,6 +3997,13 @@ async function calcularRutaMetro() {
   pintarTachadas();
 
   const origen = estacionPorNombre(inputRutaOrigen.value);
+
+  // «· la más cercana a ti» solo mientras el origen siga siendo el que se
+  // puso solo: si la persona lo cambia, ya no lo es.
+  if (origen?.id !== origenAutomatico) {
+    origenAutomatico = null;
+  }
+  document.getElementById("ruta-origen-auto").hidden = !origenAutomatico;
   const destino = estacionPorNombre(inputRutaDestino.value);
 
   if (!origen || !destino) {
@@ -3559,6 +4114,10 @@ function pintarRutaElegida() {
     }
 
     const fila = elemento("li", "ruta-paso");
+    // Cada tramo pinta su trozo de espina en el color de su línea, así que
+    // la ruta entera se lee como en el plano: rojo, transbordo, azul.
+    const colorTramo = COLORES_LINEAS_METRO[tramo.linea]?.color;
+    if (colorTramo) fila.style.setProperty("--color-tramo", `#${colorTramo}`);
     fila.appendChild(crearChipLinea(tramo.linea) ?? elemento("span", "chip-linea", "?"));
 
     const texto = elemento("div", "ruta-paso-texto");
@@ -3631,6 +4190,287 @@ function pintarRutaElegida() {
   }
 
   dibujarRutaEnMapa(ruta);
+  pintarPaseo(ruta);
+}
+
+// --- RUTAS EN METRO DESDE EL BUSCADOR ---
+//
+// El icono de ruta de cada estación abre el planificador con ella de
+// destino y, si sabemos dónde estás, con tu estación más cercana de origen.
+// Entonces el primer paso de la ruta es el paseo hasta ella, por las calles.
+
+const SVG_RUTA = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+  stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v4a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4"/><circle cx="18" cy="19" r="2"/></svg>`;
+
+// Id de la estación que se puso sola como origen, o null.
+let origenAutomatico = null;
+
+function estacionMasCercana() {
+  if (!ubicacionUsuario) {
+    return null;
+  }
+  let mejor = null;
+  let menor = Infinity;
+  estacionesDeMetro().forEach((estacion) => {
+    const metros = distanciaEnMetros(ubicacionUsuario, estacion);
+    if (metros < menor) {
+      menor = metros;
+      mejor = estacion;
+    }
+  });
+  return mejor;
+}
+
+function irEnMetroA(destino) {
+  const origen = estacionMasCercana();
+  origenAutomatico = origen && origen.id !== destino.id ? origen.id : null;
+  inputRutaOrigen.value = "";
+  abrirRutaMetro({ origen: origenAutomatico ? origen : null, destino });
+}
+
+// --- A PIE, POR LAS CALLES ---
+//
+// El camino andando se calcula EN EL NAVEGADOR, sobre las calles peatonales
+// de OpenStreetMap troceadas en celdas de 0,01° (unos 1,1 × 0,85 km), que
+// genera scripts/precalcular_peatonal.py en frontend/datos/peatonal/.
+//
+// Por eso y no con un servicio de rutas: la página de privacidad promete que
+// la posición exacta nunca sale del dispositivo. Lo único que sale es qué
+// celdas se piden, que es la misma precisión de ~1 km que ya manda
+// /paradas/cerca. Solo hay celdas a menos de 1,6 km de alguna estación.
+const celdasPeatonales = new Map(); // "4042_-370" -> Promise<{v: [...]}>
+
+// Pasado este número de celdas (unos 3 × 4 km) no se busca camino: quien
+// está tan lejos no va a ir andando, y el cálculo se haría notar.
+const MAXIMO_CELDAS_PASEO = 30;
+
+function cargarCeldaPeatonal(clave) {
+  if (!celdasPeatonales.has(clave)) {
+    celdasPeatonales.set(
+      clave,
+      fetch(`datos/peatonal/${clave}.json`)
+        .then((respuesta) => (respuesta.ok ? respuesta.json() : { v: [] }))
+        .catch(() => ({ v: [] }))
+    );
+  }
+  return celdasPeatonales.get(clave);
+}
+
+// Las coordenadas van en enteros de 1e-5 grados y, dentro de cada vía, como
+// diferencias con el punto anterior: así cada celda pesa una fracción.
+function decodificarVia(via) {
+  const puntos = [];
+  let lat = 0;
+  let lon = 0;
+  for (let i = 0; i < via.length; i += 2) {
+    lat += via[i];
+    lon += via[i + 1];
+    puntos.push([lat, lon]);
+  }
+  return puntos;
+}
+
+// Metros entre dos puntos en enteros de 1e-5 grados. Aproximación plana: en
+// tramos de calle el error es de milímetros.
+function metrosEntre(a, b) {
+  const dy = (a[0] - b[0]) * 1.1132;
+  const dx = (a[1] - b[1]) * 1.1132 * Math.cos((a[0] / 1e5) * (Math.PI / 180));
+  return Math.hypot(dx, dy);
+}
+
+// Dijkstra con un montículo binario. Devuelve los índices del camino o null.
+function caminoMasCorto(vecinos, inicio, fin) {
+  const distancia = new Float64Array(vecinos.length).fill(Infinity);
+  const previo = new Int32Array(vecinos.length).fill(-1);
+  const monticulo = [[0, inicio]];
+  distancia[inicio] = 0;
+
+  const subir = (i) => {
+    while (i > 0) {
+      const padre = (i - 1) >> 1;
+      if (monticulo[padre][0] <= monticulo[i][0]) break;
+      [monticulo[padre], monticulo[i]] = [monticulo[i], monticulo[padre]];
+      i = padre;
+    }
+  };
+  const bajar = (i) => {
+    for (;;) {
+      const izq = 2 * i + 1;
+      const der = izq + 1;
+      let menor = i;
+      if (izq < monticulo.length && monticulo[izq][0] < monticulo[menor][0]) menor = izq;
+      if (der < monticulo.length && monticulo[der][0] < monticulo[menor][0]) menor = der;
+      if (menor === i) break;
+      [monticulo[menor], monticulo[i]] = [monticulo[i], monticulo[menor]];
+      i = menor;
+    }
+  };
+
+  while (monticulo.length > 0) {
+    const [d, nodo] = monticulo[0];
+    const ultimo = monticulo.pop();
+    if (monticulo.length > 0) {
+      monticulo[0] = ultimo;
+      bajar(0);
+    }
+    if (d > distancia[nodo]) continue;
+    if (nodo === fin) break;
+    for (const [vecino, metros] of vecinos[nodo]) {
+      const nueva = d + metros;
+      if (nueva < distancia[vecino]) {
+        distancia[vecino] = nueva;
+        previo[vecino] = nodo;
+        monticulo.push([nueva, vecino]);
+        subir(monticulo.length - 1);
+      }
+    }
+  }
+
+  if (distancia[fin] === Infinity) {
+    return null;
+  }
+  const camino = [];
+  for (let nodo = fin; nodo !== -1; nodo = previo[nodo]) camino.push(nodo);
+  return camino.reverse();
+}
+
+// El paseo de `desde` a `hasta` ({lat, lon}): { metros, puntos, aproximado }.
+// Si no hay celdas o no se encuentra camino, la estimación de siempre (línea
+// recta con el rodeo de RODEO_CALLEJERO), marcada como aproximada.
+async function caminoAndando(desde, hasta) {
+  const aproximado = {
+    metros: distanciaEnMetros(desde, hasta) * RODEO_CALLEJERO,
+    puntos: [[desde.lat, desde.lon], [hasta.lat, hasta.lon]],
+    aproximado: true,
+  };
+
+  const celda = (grados) => Math.floor(grados * 100);
+  const filas = [Math.min(celda(desde.lat), celda(hasta.lat)) - 1, Math.max(celda(desde.lat), celda(hasta.lat)) + 1];
+  const columnas = [Math.min(celda(desde.lon), celda(hasta.lon)) - 1, Math.max(celda(desde.lon), celda(hasta.lon)) + 1];
+  const claves = [];
+  for (let f = filas[0]; f <= filas[1]; f++) {
+    for (let c = columnas[0]; c <= columnas[1]; c++) claves.push(`${f}_${c}`);
+  }
+  if (claves.length > MAXIMO_CELDAS_PASEO) {
+    return aproximado;
+  }
+
+  const celdas = await Promise.all(claves.map(cargarCeldaPeatonal));
+
+  // Los cruces se reconocen porque dos vías comparten el mismo punto exacto,
+  // también entre celdas distintas: el script parte las vías por los bordes
+  // conservando el punto del corte en las dos.
+  const indice = new Map();
+  const nodos = [];
+  const vecinos = [];
+  const nodo = (punto) => {
+    const clave = `${punto[0]},${punto[1]}`;
+    let i = indice.get(clave);
+    if (i === undefined) {
+      i = nodos.length;
+      indice.set(clave, i);
+      nodos.push(punto);
+      vecinos.push([]);
+    }
+    return i;
+  };
+  celdas.forEach(({ v }) =>
+    v.forEach((via) => {
+      const puntos = decodificarVia(via);
+      for (let i = 1; i < puntos.length; i++) {
+        const a = nodo(puntos[i - 1]);
+        const b = nodo(puntos[i]);
+        const metros = metrosEntre(puntos[i - 1], puntos[i]);
+        vecinos[a].push([b, metros]);
+        vecinos[b].push([a, metros]);
+      }
+    })
+  );
+  if (nodos.length === 0) {
+    return aproximado;
+  }
+
+  const enEnteros = (p) => [Math.round(p.lat * 1e5), Math.round(p.lon * 1e5)];
+  const masCercano = (punto) => {
+    let mejor = 0;
+    let menor = Infinity;
+    nodos.forEach((n, i) => {
+      const m = metrosEntre(n, punto);
+      if (m < menor) {
+        menor = m;
+        mejor = i;
+      }
+    });
+    return [mejor, menor];
+  };
+
+  const origen = enEnteros(desde);
+  const destino = enEnteros(hasta);
+  const [inicio, hastaInicio] = masCercano(origen);
+  const [fin, desdeFin] = masCercano(destino);
+  const camino = caminoMasCorto(vecinos, inicio, fin);
+  if (!camino) {
+    return aproximado;
+  }
+
+  let metros = hastaInicio + desdeFin;
+  for (let i = 1; i < camino.length; i++) metros += metrosEntre(nodos[camino[i - 1]], nodos[camino[i]]);
+
+  const puntos = [origen, ...camino.map((i) => nodos[i]), destino].map(([la, lo]) => [la / 1e5, lo / 1e5]);
+  return { metros, puntos, aproximado: false };
+}
+
+// El primer paso de la ruta: andar hasta la estación de origen. Solo cuando
+// el origen se puso solo (tu estación más cercana); si lo has elegido tú, no
+// sabemos desde dónde sales.
+let ultimoPaseo = 0;
+
+async function pintarPaseo(ruta) {
+  const origen = PARADAS_POR_ID.get(ruta.tramos[0].paradas[0].id);
+  if (!ubicacionUsuario || !origen || origen.id !== origenAutomatico) {
+    return;
+  }
+
+  const numero = ++ultimoPaseo;
+  const camino = await caminoAndando(ubicacionUsuario, origen);
+
+  // Se pudo elegir otra alternativa o salir del planificador mientras tanto.
+  if (numero !== ultimoPaseo || estadoRuta.rutas[estadoRuta.elegida] !== ruta ||
+      vistaVisibleAhora() !== "rutaMetro") {
+    return;
+  }
+
+  const segundos = (camino.metros / VELOCIDAD_ANDANDO) * 3600;
+
+  const fila = elemento("li", "ruta-paso ruta-andando");
+  const texto = elemento("div", "ruta-paso-texto");
+  texto.appendChild(elemento("strong", "", `Andando hasta ${origen.nombre}`));
+  texto.appendChild(
+    elemento(
+      "small",
+      "",
+      `${Math.round(camino.metros / 10) * 10} m${camino.aproximado ? " · distancia aproximada" : " por la calle"}`
+    )
+  );
+  fila.appendChild(texto);
+  fila.appendChild(elemento("span", "ruta-paso-min", `${minutos(segundos)} min`));
+  resultadoRuta.querySelector(".ruta-pasos")?.prepend(fila);
+
+  // El total ya incluye el paseo: es lo que tardas desde donde estás.
+  const total = resultadoRuta.querySelector(".ruta-minutos");
+  if (total) total.textContent = String(minutos(ruta.segundos + segundos));
+  const resumen = resultadoRuta.querySelector(".ruta-resumen");
+  if (resumen) resumen.textContent = `${minutos(segundos)} min andando · ${resumen.textContent}`;
+
+  capasRutaMetro.push(
+    L.polyline(camino.puntos, {
+      color: "#69707e",
+      weight: 4,
+      dashArray: "1 8",
+      lineCap: "round",
+    }).addTo(mapa)
+  );
 }
 
 function dibujarRutaEnMapa(ruta) {
@@ -3648,6 +4488,30 @@ function dibujarRutaEnMapa(ruta) {
       L.polyline(coordenadas, { color: `#${color}`, weight: 7, opacity: 0.9 }).addTo(mapa)
     );
     puntos.push(...coordenadas);
+  });
+
+  // Los nodos del kit en los extremos de cada tramo, como en la espina del
+  // panel: origen y destino en el color de su línea, y los transbordos en
+  // tinta, que es donde se cambia de una a otra.
+  ruta.tramos.forEach((tramo, i) => {
+    const color = `#${COLORES_LINEAS_METRO[tramo.linea]?.color ?? "888888"}`;
+    const extremos = [tramo.paradas[tramo.paradas.length - 1]];
+    if (i === 0) extremos.unshift(tramo.paradas[0]);
+
+    extremos.forEach((p, j) => {
+      const parada = PARADAS_POR_ID.get(p.id);
+      if (!parada) return;
+      const esTransbordo = i < ruta.tramos.length - 1 && (i > 0 || j === 1);
+      capasRutaMetro.push(
+        L.circleMarker([parada.lat, parada.lon], {
+          radius: 7,
+          color: esTransbordo ? "#1f2937" : color,
+          weight: 4,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+        }).addTo(mapa)
+      );
+    });
   });
 
   if (puntos.length > 1) {

@@ -104,6 +104,13 @@ window.L = (function () {
       linea._opciones = opciones;
       return linea;
     },
+    // Los nodos de origen, transbordo y destino de la ruta de Metro.
+    circleMarker(pos, opciones) {
+      const m = capa();
+      m._pos = pos;
+      m._opciones = opciones;
+      return m;
+    },
     marker(pos) {
       const m = capa();
       m._pos = pos;

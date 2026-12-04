@@ -646,6 +646,23 @@ def _andenes_a_estaciones(recorridos, mapa):
     return recorridos
 
 
+def cargar_formas():
+    """
+    El trazado por las calles de cada línea de autobús, por sentido:
+        {"EMT-027": {"0": [[lat, lon], ...], "1": [...]}, ...}
+
+    Sale de scripts/precalcular_formas.py, que lo saca de shapes.txt de los
+    GTFS completos. Aquí no hay respaldo desde el GTFS crudo, a diferencia de
+    paradas y líneas: shapes.txt no está en backend/data/. Si falta el JSON,
+    no hay formas y el mapa se queda sin dibujar la ruta, nada más.
+    """
+    ruta = os.path.join(DIRECTORIO_PRECALCULADO, "formas.json")
+    if not os.path.exists(ruta):
+        return {}
+    with open(ruta, encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
 def cargar_lineas():
     """
     Las líneas con su recorrido, del JSON precalculado si lo hay.
