@@ -1,0 +1,11 @@
+Calles por las que se puede andar alrededor de las estaciones de Metro de
+Madrid, troceadas en celdas de 0,01 grados. Las genera
+scripts/precalcular_peatonal.py y las usa el navegador para calcular el
+camino a pie hasta una estación (ver caminoAndando en app.js).
+
+Datos © colaboradores de OpenStreetMap (https://www.openstreetmap.org/copyright),
+disponibles bajo la Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Estos archivos son una base de datos derivada de OpenStreetMap y se
+distribuyen bajo esa misma licencia ODbL 1.0.
