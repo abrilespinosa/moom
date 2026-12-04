@@ -424,3 +424,60 @@ def test_los_avisos_llegan_sin_el_html_de_dentro(sin_salir_a_emt):
 
     # Y el texto de verdad sigue estando: quitar el HTML no puede llevárselo.
     assert any(d.startswith("Corte de 10:00 a 20:00.") for d in descripciones)
+
+
+def test_las_lineas_de_cada_parada_salen_de_los_recorridos():
+    """
+    El buscador pinta con esto los distintivos bajo cada resultado. Se fijan
+    dos casos conocidos —una parada de bus con muchas líneas y una estación
+    de Metro con una— y que solo haya ids de línea que existen: un id
+    huérfano saldría como un distintivo vacío.
+    """
+    respuesta = cliente.get("/paradas/lineas")
+
+    assert respuesta.status_code == 200
+    lineas = respuesta.json()
+
+    assert "EMT-027" in lineas["72"]
+    assert lineas["est_4_323"] == ["METRO-4__2___"]
+    assert all(
+        id_linea in main.LINEAS_POR_ID
+        for ids in lineas.values()
+        for id_linea in ids
+    )
+
+
+def test_la_forma_de_una_linea_sigue_las_calles_en_los_dos_sentidos():
+    """
+    El trazado sale de shapes.txt (scripts/precalcular_formas.py). Se fija que
+    la 27 tenga los dos sentidos, que caigan en Madrid y que la forma pase
+    cerca de sus paradas: un id de línea cruzado con otro dibujaría una ruta
+    entera en el sitio equivocado sin que nada fallara.
+    """
+    respuesta = cliente.get("/linea/EMT-027/forma")
+
+    assert respuesta.status_code == 200
+    sentidos = respuesta.json()["sentidos"]
+    assert set(sentidos) == {"0", "1"}
+
+    # El frontend empareja cada recorrido con su trazado por esta clave.
+    recorrido = cliente.get("/linea/EMT-027").json()
+    assert {s["sentido"] for s in recorrido["sentidos"]} == set(sentidos)
+
+    for puntos in sentidos.values():
+        assert len(puntos) > 10
+        assert all(40.3 < lat < 40.6 and -3.85 < lon < -3.55 for lat, lon in puntos)
+
+    # La primera parada del recorrido está a menos de 100 m de algún punto.
+    primera = main.PARADAS_POR_ID[main.LINEAS_POR_ID["EMT-027"]["sentidos"][0]["paradas"][0]]
+    cerca = min(
+        ((lat - primera["lat"]) * 111_000) ** 2 + ((lon - primera["lon"]) * 85_000) ** 2
+        for puntos in sentidos.values()
+        for lat, lon in puntos
+    )
+    assert cerca < 100**2
+
+
+def test_una_linea_sin_forma_o_inexistente():
+    assert cliente.get("/linea/METRO-4__2___/forma").json() == {"sentidos": {}}
+    assert cliente.get("/linea/no-existe/forma").status_code == 404
