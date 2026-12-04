@@ -46,9 +46,10 @@
   --gris-desactivado: #8e8e93;
 
   /* Dos grises de la interfaz que estaban escritos a pelo en sus reglas.
-     El de la estrella es más cálido que el gris de sistema, para no
-     desentonar con el fondo hueso del panel. */
-  --estrella-apagada: #b8b2a8;
+     La estrella sin marcar era #b8b2a8 y daba 2,11:1, por debajo del 3:1
+     que WCAG 1.4.11 pide a un gráfico con significado. Este gris, de la
+     familia del kit, da 3,43 sobre blanco y 3,22 sobre crema. */
+  --estrella-apagada: #858b95;
   --borde-fuerte: #ded8ce;
   /* Papel cálido, no gris frío. Era #f2f2f2 y estaba en cuatro superficies
      seguidas de la parte alta del panel —buscador, bandeja de filtros, hueco
@@ -641,9 +642,31 @@ body {
   color: var(--acento-texto);
   font-size: 14px;
   cursor: pointer;
-  padding: 0;
-  margin-bottom: 10px;
+  /* 44px de alto en todos los tamaños (Regla del Pulgar): con padding 0
+     medía 17px, y en una tableta apaisada, que es táctil y usa el diseño de
+     escritorio, no había quien lo acertara. */
+  min-height: 44px;
+  padding: 0 8px 0 0;
+  margin-bottom: 2px;
   text-align: left;
+}
+
+/* En la ficha de la parada, Volver es una flecha a su izquierda. */
+.boton-volver-ficha {
+  flex-shrink: 0;
+  width: 32px;
+  min-height: 44px;
+  margin: -6px -4px -6px -6px;
+  padding: 0;
+  border-radius: 10px;
+  font-size: 20px;
+  line-height: 1;
+  text-align: center;
+}
+
+.boton-volver-ficha:hover {
+  text-decoration: none;
+  background: var(--acento-suave);
 }
 
 .boton-volver:hover {
@@ -670,6 +693,22 @@ body {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
+/* Los títulos de vista son <h2> (nombre de línea, de parada y de avisos):
+   así se puede navegar por encabezados con un lector de pantalla, y
+   mostrarVista() les pasa el foco. Sin margen ni tamaño de navegador, y sin
+   aro de foco: el foco llega ahí por programa, no con el teclado. */
+#nombre-linea,
+#nombre-parada-actual,
+#titulo-incidencias {
+  margin: 0;
+}
+
+#nombre-linea:focus,
+#nombre-parada-actual:focus,
+#titulo-incidencias:focus {
+  outline: none;
+}
+
 #nombre-linea {
   font-weight: bold;
   font-size: 14px;
@@ -685,10 +724,17 @@ body {
 
 /* Un botón por sentido. Son dos casi siempre, así que se reparten el ancho.
    El destino puede ser largo, de ahí el truncado. */
+/* Control segmentado, el mismo de los filtros de red: bandeja de papel
+   tibio y la opción elegida levantada en blanco. Antes la elegida iba
+   rellena de naranja, el único relleno naranja grande fuera de la banda, y
+   se leía como un botón de acción y no como un estado. */
 #sentidos-linea {
   display: flex;
-  gap: 6px;
+  gap: 3px;
   margin-top: 10px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--gris-superficie);
 }
 
 .boton-sentido {
@@ -698,8 +744,8 @@ body {
   font-size: 12.5px;
   font-family: inherit;
   border: none;
-  border-radius: 999px; /* pastilla completa, como los controles de iOS */
-  background: var(--gris-superficie);
+  border-radius: 11px; /* 14 de la bandeja menos sus 3 de relleno */
+  background: none;
   color: var(--texto-suave);
   cursor: pointer;
   transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out),
@@ -713,13 +759,11 @@ body {
   background: var(--acento-suave);
 }
 
-/* Relleno naranja con texto oscuro, no blanco: sobre este naranja el blanco
-   se queda en 2:1 y el texto casi desaparece. */
 .boton-sentido.activo {
-  background: var(--acento);
-  color: var(--texto-sobre-acento); /* oscuro sobre naranja: 9,24:1 */
+  background: var(--superficie);
+  color: var(--acento-texto);
   font-weight: 600;
-  box-shadow: var(--sombra-sutil);
+  box-shadow: 0 1px 2px rgba(31, 41, 55, 0.1);
 }
 
 #titulo-recorrido {
@@ -816,11 +860,19 @@ body {
 }
 
 #chips-lineas button.chip-linea {
+  position: relative;
   border: 0;
   font: inherit;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* El chip mide 24px; la zona de pulsación llega a 44 (Regla del Pulgar). */
+#chips-lineas button.chip-linea::after {
+  content: "";
+  position: absolute;
+  inset: -10px -4px;
 }
 
 #chips-lineas button.chip-linea:hover {
@@ -1097,13 +1149,21 @@ body {
   margin-left: 2px;
 }
 
-/* "En camino" en vez de un número. Ver el comentario de app.js: dos palabras
-   al cuerpo de un dígito se comen la tarjeta. */
-/* «Llegando»: en ámbar legible (5,5:1), porque es la llegada que pide
-   moverse ya. Más pequeño que un número: son letras y gritarían. */
-.tiempo-proximo.es-texto {
-  font-size: 18px;
+/* «Llegando» va AL MISMO cuerpo que un número y en ámbar legible (5,5:1).
+   Estuvo más pequeño «para no gritar», y la crítica del 2026-12-04 lo vio al
+   revés: era el estado más urgente con menos peso que «1 min». Una palabra
+   de 8 letras cabe de sobra a 26-30px. La hora de paso («16:45») va también
+   a ese cuerpo, pero en tinta: no es urgente. */
+.tiempo-proximo.llegando {
   color: var(--acento-texto);
+}
+
+/* La etiqueta delante de las píldoras: sin ella, «Llegando» con «1 min»
+   debajo se leía como una contradicción. */
+.tiempos-luego {
+  margin-right: 2px;
+  font-size: 12px;
+  color: var(--texto-suave);
 }
 
 /* No te da tiempo a llegar a la parada antes que este. Atenuada y no
@@ -1149,6 +1209,7 @@ body {
 .tarjeta-tiempos {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   margin-top: 5px;
 }
@@ -1353,6 +1414,41 @@ body {
   margin-left: auto;
 }
 
+/* --- CONTROLES DE ZOOM ---
+   Los de Leaflet traen esquinas de 4px y un borde gris de 2px: lo único
+   cuadrado de la interfaz. Se llevan al lenguaje del botón de ubicación:
+   blancos, sin borde, radio generoso y la sombra flotante de dos capas. */
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: none;
+  border-radius: var(--radio-pequeno);
+  box-shadow: var(--sombra-flotante);
+  overflow: hidden;
+}
+
+.leaflet-bar a,
+.leaflet-touch .leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  color: var(--texto);
+  font-size: 20px;
+  font-weight: 500;
+  border-bottom-color: var(--separador);
+}
+
+.leaflet-bar a:first-child,
+.leaflet-bar a:last-child,
+.leaflet-touch .leaflet-bar a:first-child,
+.leaflet-touch .leaflet-bar a:last-child {
+  border-radius: 0;
+}
+
+.leaflet-bar a:hover {
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+}
+
 /* --- MARCADOR DE "MI UBICACIÓN" ---
    Dos capas: un halo translúcido grande (igual que Google Maps marca
    el margen de error del GPS) y un punto sólido pequeño encima,
@@ -1512,6 +1608,33 @@ body {
     flex-shrink: 0;
   }
 
+  /* Fuera de la búsqueda la banda se queda en el tirador y su línea: el
+     logo ya se vio al entrar, y sus ~40px eran sitio que le faltaba a la
+     primera llegada (opción A, elegida por la autora el 2026-12-04). El h1
+     sigue ahí para los lectores de pantalla. */
+  body:not([data-vista="busqueda"]) #panel-header {
+    padding: 6px 16px;
+    min-height: 22px;
+  }
+
+  body:not([data-vista="busqueda"]) #panel-header h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  body:not([data-vista="busqueda"]) #panel-header::before {
+    top: 9px;
+  }
+
+  /* En llegadas la hoja recogida asoma más: con 46vh solo se veían una
+     llegada y media. En vh, porque app.js la lee y solo entiende vh o px. */
+  body[data-vista="llegadas"] {
+    --hoja-recogida: 60vh;
+  }
+
   #panel-header::before {
     content: "";
     position: absolute;
@@ -1577,13 +1700,6 @@ body {
        desequilibraba; 30 sigue leyéndose a un brazo y con sol, que era el
        motivo de agrandarlo, sin comerse el resto. */
     font-size: 30px;
-  }
-
-  /* En móvil el número sube a 34px, así que el texto tiene que subir también
-     —si no, "En camino" se vería más pequeño que aquí en escritorio— pero sin
-     acercarse al tamaño del dígito. */
-  .tiempo-proximo.es-texto {
-    font-size: 20px;
   }
 
   .tiempo-proximo .unidad {
@@ -2485,17 +2601,27 @@ body {
    Con texto no cabía sin estrechar "Interurbano" hasta truncarlo. */
 #filtro-accesibles {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 6px 4px 5px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 12px;
   background: none;
   color: var(--texto-suave);
   cursor: pointer;
   transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
+}
+
+/* Con texto debajo, como los filtros de red: solo con el icono no se sabía
+   qué hacía sin pasar el ratón por encima (crítica 2026-12-04). */
+.accesibles-etiqueta {
+  font-size: 11px;
+  line-height: 1.2;
 }
 
 #filtro-accesibles:hover {

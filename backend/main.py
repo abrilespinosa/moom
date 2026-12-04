@@ -484,7 +484,9 @@ def recorrido_linea(cod_linea: str, respuesta: Response):
             # El direction_id del GTFS: es la clave con la que /linea/{id}/forma
             # da el trazado de este mismo sentido.
             "sentido": sentido["sentido"],
-            "destino": sentido["destino"],
+            # El letrero del GTFS viene en mayúsculas («CUATRO CAMINOS»): se
+            # presenta igual que los destinos en vivo, con tildes repuestas.
+            "destino": presentar_nombre(sentido["destino"]),
             "paradas": [
                 {
                     "id": id_parada,

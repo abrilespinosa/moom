@@ -156,6 +156,7 @@
             <path d="M16.5 13l2 5" />
             <path d="M15.5 15.5a5 5 0 1 1-5.5-4" />
           </svg>
+          <span class="accesibles-etiqueta">Accesible</span>
         </button>
       </div>
 
@@ -187,7 +188,7 @@
         <div id="tarjeta-linea">
           <span id="distintivo-linea" class="tarjeta-linea"></span>
           <div id="datos-linea">
-            <div id="nombre-linea"></div>
+            <h2 id="nombre-linea" tabindex="-1"></h2>
             <div id="fuente-linea"></div>
           </div>
           <!-- El icono y el estado de la estrella los pone app.js, que es
@@ -214,15 +215,18 @@
     <!-- VISTA 3: llegadas a la parada seleccionada (oculta al inicio) -->
     <div id="vista-llegadas">
       <div id="cabecera-llegadas">
-        <button id="boton-volver" class="boton-volver">← Volver</button>
-
         <!-- Tarjeta con la identidad de la parada: icono del modo, nombre,
              código y las líneas que pasan por ella. Todo se rellena desde
-             app.js y se vacía al cambiar de parada. -->
+             app.js y se vacía al cambiar de parada.
+             Volver va DENTRO de la ficha, como flecha a la izquierda: en su
+             propia fila eran 44px más entre la parada y su primera llegada,
+             que en móvil quedaba al 83% de la pantalla (crítica 2026-12-04). -->
         <div id="tarjeta-parada">
+          <button id="boton-volver" class="boton-volver boton-volver-ficha" type="button"
+                  aria-label="Volver" title="Volver">←</button>
           <img id="icono-parada-actual" alt="" />
           <div id="datos-parada">
-            <div id="nombre-parada-actual"></div>
+            <h2 id="nombre-parada-actual" tabindex="-1"></h2>
             <div id="codigo-parada-actual"></div>
             <div id="chips-lineas"></div>
           </div>
@@ -242,7 +246,7 @@
     <!-- VISTA 4: incidencias (oculta al inicio) -->
     <div id="vista-incidencias">
       <button id="boton-volver-incidencias" class="boton-volver">← Volver</button>
-      <div id="titulo-incidencias"></div>
+      <h2 id="titulo-incidencias" tabindex="-1"></h2>
       <ul id="lista-incidencias"></ul>
     </div>
 

@@ -84,6 +84,11 @@ window.L = (function () {
         },
         // El planificador encuadra la ruta. Se guarda el último encuadre para
         // poder comprobar que se hizo.
+        // Al abrir una parada en móvil, app.js sube la parada a la franja
+        // de mapa que deja ver la hoja.
+        panBy() {
+          return mapa;
+        },
         fitBounds(puntos) {
           mapa._encuadre = puntos;
           return mapa;
