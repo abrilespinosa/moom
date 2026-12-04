@@ -1322,6 +1322,7 @@ body {
 }
 
 #pie-legal a,
+#boton-ruta-metro,
 #boton-informacion {
   color: var(--texto-suave);
   text-decoration: none;
@@ -1332,6 +1333,7 @@ body {
    viajero tenía que leer las dos para saber cuál era el campo. Aquí es una
    fila de texto más, al lado del enlace legal, que es donde vive lo que se
    consulta de vez en cuando. */
+#boton-ruta-metro,
 #boton-informacion {
   min-height: 44px;
   padding: 0 8px;
@@ -1342,6 +1344,7 @@ body {
   cursor: pointer;
 }
 
+#boton-ruta-metro:hover,
 #boton-informacion:hover,
 #pie-legal a:hover {
   color: var(--acento-texto);
@@ -1349,6 +1352,7 @@ body {
 
 /* Un punto entre los dos, porque pegados se leen como una sola frase:
    "Planos y tarifas Privacidad y condiciones de uso". */
+#boton-ruta-metro::after,
 #boton-informacion::after {
   content: "·";
   margin-left: 8px;
@@ -2162,4 +2166,414 @@ body {
 .bloque-accesibilidad strong {
   color: var(--texto);
   font-weight: 600;
+}
+
+/* ==========================================================================
+   CÓMO LLEGAR EN METRO
+   La lógica está en la sección PLANIFICADOR DE METRO de app.js.
+   ========================================================================== */
+
+/* En la ficha de una estación de Metro. Secundario a propósito: lo que se
+   viene a ver ahí son los trenes, así que es texto de acento y no un botón
+   relleno que compita con ellos. */
+#boton-ir-desde {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--acento-texto);
+  cursor: pointer;
+  text-align: left;
+}
+
+#boton-ir-desde:hover {
+  text-decoration: underline;
+}
+
+/* hidden pierde contra un selector de id (ver CLAUDE.md): sin esto el botón
+   salía también en las paradas de autobús. */
+#boton-ir-desde[hidden] {
+  display: none;
+}
+
+#vista-ruta-metro {
+  display: none;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+}
+
+.ruta-extremos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: center;
+}
+
+.ruta-campo {
+  grid-column: 1;
+  display: block;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.ruta-campo input,
+.ruta-tachar input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 11px 12px;
+  /* 16px: por debajo, Safari en iOS hace zoom al enfocar. */
+  font-size: 16px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--gris-superficie);
+  color: var(--texto);
+}
+
+.ruta-campo input:focus,
+.ruta-tachar input:focus {
+  outline: none;
+  background: var(--superficie);
+  box-shadow: 0 0 0 3px var(--acento-suave), var(--sombra-sutil);
+}
+
+#ruta-intercambiar {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--gris-superficie);
+  font-size: 18px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+/* Mismo control segmentado que el filtro de redes del buscador. */
+#ruta-criterio {
+  display: flex;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 3px;
+  background: var(--gris-superficie);
+  border-radius: 14px;
+}
+
+#ruta-criterio button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+#ruta-criterio button[aria-pressed="true"] {
+  background: var(--superficie);
+  color: var(--acento-texto);
+  font-weight: 600;
+  box-shadow: var(--sombra-sutil);
+}
+
+#ruta-ajustes {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+#ruta-ajustes summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--acento-texto);
+  cursor: pointer;
+}
+
+.ruta-ajuste-titulo {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+#ruta-lineas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Las líneas cerrables son el mismo distintivo, más grande para el dedo. */
+.chip-linea.chip-cerrable {
+  min-width: 40px;
+  height: 40px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Cerrada: sin relleno y tachada. El color de la línea queda en el borde
+   para poder reconocerla, y la tachadura dice el estado sin depender solo
+   del color. */
+.chip-linea.chip-cerrable.cerrada {
+  background: transparent !important;
+  color: var(--texto-suave) !important;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  opacity: 0.7;
+}
+
+.ruta-tachar {
+  display: flex;
+  gap: 8px;
+}
+
+.ruta-tachar input {
+  margin-top: 0;
+}
+
+#ruta-boton-tachar {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#ruta-tachadas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+#ruta-tachadas:empty {
+  display: none;
+}
+
+.ruta-tachada {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 18px;
+  background: var(--superficie);
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.ruta-casilla {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.ruta-casilla input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--acento-texto);
+}
+
+.ruta-deslizador {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.ruta-deslizador input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--acento-texto);
+}
+
+.ruta-deslizador select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--gris-superficie);
+  font: inherit;
+  font-size: 16px;
+  color: var(--texto);
+}
+
+#ruta-resultado {
+  margin-top: 8px;
+}
+
+.ruta-mensaje {
+  margin: 16px 0;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+.ruta-total {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 8px;
+}
+
+/* El total es el dato: mismo tratamiento que el tiempo de una llegada. */
+.ruta-minutos {
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--texto);
+}
+
+.ruta-unidad {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.ruta-resumen {
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.ruta-pasos {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ruta-paso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radio-medio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-sutil);
+}
+
+.ruta-paso .chip-linea {
+  min-width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.ruta-paso-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--texto);
+}
+
+.ruta-paso-texto small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.ruta-paso-min {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+/* El transbordo no es una ficha: es el paso entre dos, así que va como
+   texto entre ellas, sangrado a la altura del nombre. */
+.ruta-transbordo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 58px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.ruta-transbordo .ruta-paso-min {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
+.ruta-nota {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.ruta-nota-aviso {
+  padding: 8px 10px;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+}
+
+.ruta-alternativas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ruta-alternativa {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie);
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta-alternativa[aria-pressed="true"] {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 2px var(--acento-suave);
+}
+
+.ruta-alternativa-lineas {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ruta-alternativa-diferencia {
+  flex: 1;
+  color: var(--texto-suave);
 }

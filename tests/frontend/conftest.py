@@ -158,6 +158,7 @@ LINEAS = [
 
 COLORES_METRO = {
     "4__2___": {"numero": "2", "color": "ED1C24", "color_texto": "FFFFFF"},
+    "4__3___": {"numero": "3", "color": "FFE114", "color_texto": "000000"},
 }
 
 RECORRIDO_27 = {
@@ -288,7 +289,51 @@ INCIDENCIAS = {
     ],
 }
 
+# Una ruta de Metro con transbordo y la L3 estimada, más una alternativa
+# directa, para el planificador. Misma forma que /metro/ruta.
+def _parada(id_, nombre):
+    return {"id": id_, "nombre": nombre}
+
+
+RUTA_METRO = {
+    "versionGtfs": "20250527",
+    "rutas": [
+        {
+            "segundos": 1380,
+            "esperaInicial": 150,
+            "estimada": True,
+            "tramos": [
+                {
+                    "servicio": "4__2___", "linea": "4__2___", "hacia": "Cuatro Caminos",
+                    "estimado": False, "segundos": 600,
+                    "paradas": [_parada("est_4_323", "Alsacia"), _parada("est_4_99", "Tirso de Molina")],
+                },
+                {
+                    "servicio": "4__3___", "linea": "4__3___", "hacia": "Moncloa",
+                    "estimado": True, "segundos": 330,
+                    "paradas": [_parada("est_4_99", "Tirso de Molina"), _parada("est_4_77", "Chueca")],
+                },
+            ],
+            "transbordos": [{"estacion": "est_4_99", "nombre": "Tirso de Molina", "segundos": 300}],
+        },
+        {
+            "segundos": 1620,
+            "esperaInicial": 150,
+            "estimada": False,
+            "tramos": [
+                {
+                    "servicio": "4__2___", "linea": "4__2___", "hacia": "Cuatro Caminos",
+                    "estimado": False, "segundos": 1470,
+                    "paradas": [_parada("est_4_323", "Alsacia"), _parada("est_4_77", "Chueca")],
+                },
+            ],
+            "transbordos": [],
+        },
+    ],
+}
+
 RESPUESTAS = {
+    "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,
     "/metro/parada/est_4_323": METRO_ALSACIA,
@@ -464,7 +509,7 @@ AYUDAS = """
   }
 
   function vistaVisible() {
-    for (const id of ["vista-busqueda", "vista-linea", "vista-llegadas", "vista-incidencias", "vista-informacion"]) {
+    for (const id of ["vista-busqueda", "vista-linea", "vista-llegadas", "vista-incidencias", "vista-informacion", "vista-ruta-metro"]) {
       const vista = document.getElementById(id);
       if (vista && getComputedStyle(vista).display !== "none") return id;
     }

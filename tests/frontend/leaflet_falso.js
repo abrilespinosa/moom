@@ -82,6 +82,12 @@ window.L = (function () {
         invalidateSize() {
           return mapa;
         },
+        // El planificador encuadra la ruta. Se guarda el último encuadre para
+        // poder comprobar que se hizo.
+        fitBounds(puntos) {
+          mapa._encuadre = puntos;
+          return mapa;
+        },
         on() {
           return mapa;
         },
@@ -90,6 +96,13 @@ window.L = (function () {
     },
     tileLayer() {
       return capa();
+    },
+    // La ruta del planificador de Metro: una línea por tramo.
+    polyline(puntos, opciones) {
+      const linea = capa();
+      linea._puntos = puntos;
+      linea._opciones = opciones;
+      return linea;
     },
     marker(pos) {
       const m = capa();

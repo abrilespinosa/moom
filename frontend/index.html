@@ -228,6 +228,10 @@
           </div>
           <button id="boton-favorito-parada" class="boton-favorito"></button>
         </div>
+
+        <!-- Solo en estaciones de Metro: abre el planificador con esta
+             estación ya puesta como origen. Lo enseña app.js. -->
+        <button id="boton-ir-desde" type="button" hidden>Cómo llegar desde aquí en Metro</button>
       </div>
 
       <div id="titulo-seccion"></div>
@@ -239,6 +243,72 @@
       <button id="boton-volver-incidencias" class="boton-volver">← Volver</button>
       <div id="titulo-incidencias"></div>
       <ul id="lista-incidencias"></ul>
+    </div>
+
+    <!-- VISTA: cómo llegar en Metro. Se entra desde el pie o desde la ficha
+         de una estación; ver la sección PLANIFICADOR DE METRO de app.js. -->
+    <div id="vista-ruta-metro">
+      <button id="boton-volver-ruta" class="boton-volver">← Volver</button>
+
+      <div class="ruta-extremos">
+        <label class="ruta-campo">
+          <span>Origen</span>
+          <input id="ruta-origen" list="ruta-estaciones" autocomplete="off"
+                 placeholder="Estación de salida" />
+        </label>
+        <button id="ruta-intercambiar" type="button"
+                aria-label="Intercambiar origen y destino" title="Intercambiar">⇅</button>
+        <label class="ruta-campo">
+          <span>Destino</span>
+          <input id="ruta-destino" list="ruta-estaciones" autocomplete="off"
+                 placeholder="Estación de llegada" />
+        </label>
+      </div>
+      <datalist id="ruta-estaciones"></datalist>
+
+      <div id="ruta-criterio" role="group" aria-label="Qué ruta prefieres">
+        <button type="button" data-criterio="rapida" aria-pressed="true">Más rápida</button>
+        <button type="button" data-criterio="menos_transbordos" aria-pressed="false">Menos transbordos</button>
+      </div>
+
+      <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por
+           debajo del pliegue, que es lo que se ha venido a ver. -->
+      <details id="ruta-ajustes">
+        <summary>Cortes y ajustes</summary>
+
+        <p class="ruta-ajuste-titulo" id="titulo-lineas-cerradas">Líneas cerradas (pulsa para cerrar)</p>
+        <div id="ruta-lineas" role="group" aria-labelledby="titulo-lineas-cerradas"></div>
+
+        <p class="ruta-ajuste-titulo">Estaciones tachadas</p>
+        <div class="ruta-tachar">
+          <input id="ruta-tachar" list="ruta-estaciones" autocomplete="off"
+                 placeholder="Estación" aria-label="Estación que tachar" />
+          <button id="ruta-boton-tachar" type="button">Tachar</button>
+        </div>
+        <div id="ruta-tachadas"></div>
+        <label class="ruta-casilla">
+          <input type="checkbox" id="ruta-paso" />
+          <span>Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)</span>
+        </label>
+
+        <label class="ruta-deslizador">
+          <span>Transbordo andando <b id="ruta-valor-transbordo">4 min</b></span>
+          <input type="range" id="ruta-transbordo" min="1" max="10" step="0.5" value="4" />
+        </label>
+
+        <label class="ruta-deslizador">
+          <span>Espera al subir</span>
+          <select id="ruta-espera">
+            <option value="">La media de cada línea</option>
+            <option value="0">Sin espera (ya estoy en el andén)</option>
+            <option value="120">2 min</option>
+            <option value="240">4 min</option>
+            <option value="360">6 min</option>
+          </select>
+        </label>
+      </details>
+
+      <div id="ruta-resultado" aria-live="polite"></div>
     </div>
 
     <div id="vista-informacion">
@@ -257,8 +327,13 @@
          Medido: los dos botones ocupaban 104px de los 333 que había por
          delante del primer resultado. -->
     <p id="pie-legal">
+      <button id="boton-ruta-metro" type="button">Rutas en Metro</button>
       <button id="boton-informacion" type="button">Planos y tarifas</button>
-      <a href="privacidad.html">Privacidad y condiciones de uso</a>
+      <!-- Solo "Privacidad": con el texto entero el pie se partía en dos
+           líneas, y es fijo en todas las vistas, encima de los tiempos. La
+           página se titula "Privacidad y condiciones de uso", y el title lo
+           dice para quien pase el ratón. -->
+      <a href="privacidad.html" title="Privacidad y condiciones de uso">Privacidad</a>
     </p>
 
   </main>

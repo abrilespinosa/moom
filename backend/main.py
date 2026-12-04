@@ -31,6 +31,7 @@ from backend.gtfs_loader import (
     cargar_lineas,
     titular,
 )
+from backend.planificador_metro import cargar_grafo, calcular_rutas
 from backend.metro_client import (
     obtener_info_estacion,
     obtener_info_linea,
@@ -1027,3 +1028,82 @@ def colores_lineas_metro(respuesta: Response):
     respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
 
     return cargar_colores_lineas_metro()
+
+
+@app.get("/metro/ruta")
+def ruta_metro(
+    origen: str,
+    destino: str,
+    cerradas: str = "",
+    tachadas: str = "",
+    modo_tachadas: str = "corte",
+    transbordo: int | None = None,
+    espera: int | None = None,
+    criterio: str = "rapida",
+):
+    """
+    La ruta más rápida en Metro entre dos estaciones y hasta 3 alternativas.
+
+    Ejemplo de uso:
+        GET /metro/ruta?origen=est_90_21&destino=est_90_14
+                       &cerradas=4__6___,4__10___
+                       &tachadas=est_90_58&modo_tachadas=paso
+
+    cerradas:      líneas que no circulan, por código ("4__6___"), separadas
+                   por comas.
+    tachadas:      estaciones (est_...) separadas por comas.
+    modo_tachadas: "corte" (la vía queda cortada) o "paso" (los trenes pasan
+                   sin parar: no se sube, ni se baja, ni se transborda).
+    transbordo:    segundos andando entre andenes por defecto; los
+                   intercambiadores con tiempo propio lo conservan.
+    espera:        segundos de espera al subir; sin él, la mitad del
+                   intervalo de la línea.
+    criterio:      "rapida" o "menos_transbordos".
+
+    Todo responde desde memoria, sin llamar al CRTM: el grafo es un JSON de
+    16 KB que sale de scripts/precalcular_grafo_metro.py. Los tiempos son
+    medianas de día laborable y las esperas, medias: no hay horarios reales
+    de salida (Metro solo publica frecuencias). La Línea 3 va marcada como
+    "estimado" porque el GTFS no trae ninguno de sus viajes; ver
+    backend/data/ajustes_metro/l3_estimada.csv.
+    """
+    grafo = cargar_grafo()
+    estaciones = {e for s in grafo["servicios"].values() for t in s["tramos"] for e in t[:2]}
+    lineas = {s["linea"] for s in grafo["servicios"].values()}
+
+    lista_cerradas = [c for c in cerradas.split(",") if c]
+    lista_tachadas = [t for t in tachadas.split(",") if t]
+
+    for estacion in [origen, destino, *lista_tachadas]:
+        if estacion not in estaciones:
+            raise HTTPException(status_code=404, detail=f"Estación de Metro desconocida: {estacion}")
+    for linea in lista_cerradas:
+        if linea not in lineas:
+            raise HTTPException(status_code=404, detail=f"Línea de Metro desconocida: {linea}")
+    if modo_tachadas not in ("corte", "paso"):
+        raise HTTPException(status_code=422, detail='modo_tachadas debe ser "corte" o "paso"')
+    if criterio not in ("rapida", "menos_transbordos"):
+        raise HTTPException(status_code=422, detail='criterio debe ser "rapida" o "menos_transbordos"')
+
+    rutas = calcular_rutas(
+        origen,
+        destino,
+        cerradas=lista_cerradas,
+        tachadas=lista_tachadas,
+        modo_tachadas=modo_tachadas,
+        transbordo=transbordo,
+        espera_inicial=espera,
+        criterio=criterio,
+    )
+
+    # Los nombres se resuelven aquí y no en el planificador: es presentación,
+    # y PARADAS_POR_ID ya los trae arreglados (ver titular()).
+    nombre = lambda estacion: PARADAS_POR_ID[estacion]["nombre"]
+    for ruta in rutas:
+        for tramo in ruta["tramos"]:
+            tramo["paradas"] = [{"id": p, "nombre": nombre(p)} for p in tramo["paradas"]]
+            tramo["hacia"] = tramo["hacia"] and nombre(tramo["hacia"])
+        for paso in ruta["transbordos"]:
+            paso["nombre"] = nombre(paso["estacion"])
+
+    return {"versionGtfs": grafo["versionGtfs"], "rutas": rutas}
