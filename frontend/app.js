@@ -2390,6 +2390,28 @@ function siguesMirando(paradaBus, paradaMetro) {
   return STOP_ID === paradaBus && STOP_ID_METRO === paradaMetro;
 }
 
+// El globo que sale al pulsar un autobús del mapa. Decía «Llega en 1530
+// segundos», que nadie convierte de cabeza en la parada; ahora habla igual
+// que las tarjetas del panel (formatearEspera): minutos, «está llegando» o,
+// pasada la hora, la hora de paso.
+//
+// Se monta con nodos y textContent, no con una plantilla HTML: la línea y el
+// destino vienen de la API de la EMT y no se inyectan como marcado.
+function textoDelGlobo(bus) {
+  const { valor, unidad } = formatearEspera(bus.estimateArrive);
+  const minutos = Math.floor(bus.estimateArrive / 60);
+  const cuando =
+    minutos < 1
+      ? "Está llegando"
+      : unidad
+        ? `Llega en ${valor} ${unidad}`
+        : `Llega a las ${valor}`;
+
+  const globo = document.createElement("div");
+  globo.append(`Línea ${bus.line} → ${bus.destination}`, document.createElement("br"), cuando);
+  return globo;
+}
+
 async function actualizarAutobuses() {
   if (STOP_ID === null) {
     return; // todavía no se ha seleccionado ninguna parada
@@ -2460,9 +2482,7 @@ async function actualizarAutobuses() {
         icon: iconoLinea,
         zIndexOffset: Z_INDEX_VEHICULOS,
       }).addTo(mapa);
-      marcador.bindPopup(
-        `Línea ${bus.line} → ${bus.destination}<br>Llega en ${bus.estimateArrive} segundos`
-      );
+      marcador.bindPopup(textoDelGlobo(bus));
 
       marcadoresActuales.push(marcador);
     });
