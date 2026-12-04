@@ -171,13 +171,33 @@ RECORRIDO_27 = {
     "colorTexto": "FFFFFF",
     "sentidos": [
         {
+            "sentido": "0",
             "destino": "EMBAJADORES",
             "paradas": [
                 {"id": "72", "nombre": "Cibeles"},
                 {"id": "270", "nombre": "Atocha"},
             ],
-        }
+        },
+        # El otro sentido no pasa por la 72. test_ruta_de_un_autobus.py le
+        # da la vuelta a la lista para que falle si app.js se queda con el
+        # primer sentido en vez de buscar el que pasa por la parada abierta.
+        {
+            "sentido": "1",
+            "destino": "PLAZA CASTILLA",
+            "paradas": [
+                {"id": "270", "nombre": "Atocha"},
+            ],
+        },
     ],
+}
+
+# El trazado por calles de la 27, un sentido distinto del otro para saber
+# cuál se ha dibujado.
+FORMA_27 = {
+    "sentidos": {
+        "0": [[40.41926, -3.69333], [40.41000, -3.69500], [40.40500, -3.70200]],
+        "1": [[40.46700, -3.68900], [40.44000, -3.69000]],
+    }
 }
 
 # Un par de llegadas de EMT con la forma cruda de su API (data[0].Arrive).
@@ -342,6 +362,7 @@ RESPUESTAS = {
     "/lineas": LINEAS,
     "/metro/lineas/colores": COLORES_METRO,
     "/linea/EMT-027": RECORRIDO_27,
+    "/linea/EMT-027/forma": FORMA_27,
     "/parada/72": LLEGADAS_EMT,
 }
 

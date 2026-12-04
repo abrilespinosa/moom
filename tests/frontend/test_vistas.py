@@ -177,15 +177,27 @@ def test_los_bloques_del_panel_respiran_lo_mismo(render):
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         const primera = document.querySelector("#lista-resultados > *");
 
-        responder({
+        // En móvil (y esta ventana lo es: 756px) el buscador sale de la hoja
+        // y flota sobre el mapa, así que en la pila del panel los filtros van
+        // justo detrás del aviso de conexión.
+        const flota = document
+          .getElementById("buscador-flotante")
+          .contains(document.getElementById("input-buscar"));
+
+        const huecos = {
           cabeceraAviso: Math.round(r("#aviso-conexion").top - r("#panel-header").bottom),
-          avisoBuscador: Math.round(r("#input-buscar").top - r("#aviso-conexion").bottom),
-          buscadorFiltros: Math.round(r(".fila-filtros").top - r("#input-buscar").bottom),
           filtrosAvisos: Math.round(r("#boton-incidencias").top - r(".fila-filtros").bottom),
           avisosFicha: primera
             ? Math.round(primera.getBoundingClientRect().top - r("#boton-incidencias").bottom)
             : null,
-        });
+        };
+        if (flota) {
+          huecos.avisoFiltros = Math.round(r(".fila-filtros").top - r("#aviso-conexion").bottom);
+        } else {
+          huecos.avisoBuscador = Math.round(r("#input-buscar").top - r("#aviso-conexion").bottom);
+          huecos.buscadorFiltros = Math.round(r(".fila-filtros").top - r("#input-buscar").bottom);
+        }
+        responder(huecos);
     """)
 
     for borde, hueco in resultado.items():

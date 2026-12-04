@@ -121,17 +121,17 @@
           </button>
 
           <button class="filtro-boton" aria-pressed="false" data-filtro="EMT" title="Autobús urbano (EMT)">
-            <span class="filtro-icono"><img src="assets/bus-urbano.png" alt="" /></span>
+            <span class="filtro-icono"><img src="assets/tesela-emt.svg" alt="" /></span>
             <span class="filtro-etiqueta">Urbano</span>
           </button>
 
           <button class="filtro-boton" aria-pressed="false" data-filtro="CRTM" title="Autobús interurbano (CRTM)">
-            <span class="filtro-icono"><img src="assets/bus-interurbano.png" alt="" /></span>
+            <span class="filtro-icono"><img src="assets/tesela-interurbano.svg" alt="" /></span>
             <span class="filtro-etiqueta">Interurbano</span>
           </button>
 
           <button class="filtro-boton" aria-pressed="false" data-filtro="METRO" title="Metro de Madrid">
-            <span class="filtro-icono"><img src="assets/metro.png" alt="" /></span>
+            <span class="filtro-icono"><img src="assets/tesela-metro.svg" alt="" /></span>
             <span class="filtro-etiqueta">Metro</span>
           </button>
         </div>
@@ -228,14 +228,15 @@
           </div>
           <button id="boton-favorito-parada" class="boton-favorito"></button>
         </div>
-
-        <!-- Solo en estaciones de Metro: abre el planificador con esta
-             estación ya puesta como origen. Lo enseña app.js. -->
-        <button id="boton-ir-desde" type="button" hidden>Cómo llegar desde aquí en Metro</button>
       </div>
 
       <div id="titulo-seccion"></div>
       <ul id="lista-llegadas"></ul>
+      <!-- Solo en estaciones de Metro: abre el planificador con esta
+           estación ya puesta como origen. Lo enseña app.js. Va DEBAJO de
+           los tiempos: estaba entre la estación y sus llegadas, empujando
+           hacia abajo el dato por el que se abre la ficha (principio 6). -->
+      <button id="boton-ir-desde" type="button" hidden>Cómo llegar desde aquí en Metro</button>
     </div>
 
     <!-- VISTA 4: incidencias (oculta al inicio) -->
@@ -252,7 +253,7 @@
 
       <div class="ruta-extremos">
         <label class="ruta-campo">
-          <span>Origen</span>
+          <span>Origen <em id="ruta-origen-auto" hidden>· la más cercana a ti</em></span>
           <input id="ruta-origen" list="ruta-estaciones" autocomplete="off"
                  placeholder="Estación de salida" />
         </label>
@@ -350,11 +351,22 @@
     tabindex="0"
   ></div>
 
+  <!-- En móvil el buscador sale de la hoja y flota sobre el mapa, como en la
+       maqueta del kit de marca. app.js mueve aquí la .fila-buscador y la
+       devuelve a su sitio en escritorio (ver colocarBuscador). -->
+  <div id="buscador-flotante" hidden></div>
+
   <!-- PANEL DERECHO: el mapa -->
   <div id="mapa"></div>
 
   <!-- Botón flotante sobre el mapa, no dentro del panel -->
-  <button id="boton-ubicacion" title="Mi ubicación">📍</button>
+  <!-- La flecha de «navegar» del kit de marca, en SVG: el emoji 📍 era el
+       único glifo sin dibujar de la interfaz y cambiaba según el sistema. -->
+  <button id="boton-ubicacion" type="button" title="Mi ubicación" aria-label="Mi ubicación">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M21 3L3 10.5l7.5 3 3 7.5z" fill="currentColor" />
+    </svg>
+  </button>
 
   <!-- Librería de Leaflet -->
   <script src="assets/leaflet/leaflet.js"></script>

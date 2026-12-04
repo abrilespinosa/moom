@@ -123,9 +123,9 @@ def test_cada_parada_dice_de_que_red_es(render):
         });
     """)
 
-    assert resultado["emt"]["icono"] == "assets/bus-urbano.png"
-    assert resultado["crtm"]["icono"] == "assets/bus-interurbano.png"
-    assert resultado["metro"]["icono"] == "assets/metro.png"
+    assert resultado["emt"]["icono"] == "assets/tesela-emt.svg"
+    assert resultado["crtm"]["icono"] == "assets/tesela-interurbano.svg"
+    assert resultado["metro"]["icono"] == "assets/tesela-metro.svg"
 
     assert "Bus urbano" in resultado["emt"]["etiqueta"]
     assert "Bus interurbano" in resultado["crtm"]["etiqueta"]

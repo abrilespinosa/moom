@@ -12,15 +12,20 @@
 :root {
   --acento: #f5a623;
   --acento-texto: #9a5b00;
-  --acento-suave: #fdf1dd; /* relleno de hover y de fila seleccionada */
-  --texto-sobre-acento: #121212;
+  --acento-suave: #fff7e6; /* «Crema» del kit de marca: hover y fila seleccionada */
+  --texto-sobre-acento: #1f2937;
 
   --superficie: #ffffff; /* tarjetas y cabecera */
   --fondo: #faf9f7; /* el panel, un blanco apenas cálido para que las tarjetas se despeguen */
   --borde: #e6e3de;
 
-  --texto: #121212;
-  --texto-suave: #767068;
+  /* «Tinta» y «Gris» del kit de marca (branding/kit). El gris va un punto
+     más oscuro que el del kit (#6b7280): ese da 4,48:1 sobre
+     --gris-superficie, justo por debajo del 4,5 de AA, en las etiquetas de
+     los filtros y las píldoras de tiempo. #69707e da 4,61 ahí, 4,98 sobre
+     blanco y 4,67 sobre crema, y a la vista es el mismo gris. */
+  --texto: #1f2937;
+  --texto-suave: #69707e;
 
   /* --- COLORES CON SIGNIFICADO ---
      Del manual de marca, que los toma de los colores de sistema de iOS. Se
@@ -59,16 +64,16 @@
      canto del elemento y la larga y muy tenue lo despega del fondo; juntas
      dan volumen sin que se vea una línea, que es de lo que va el soft UI.
      Un borde sólido, por claro que sea, siempre lee como una raya. */
-  --sombra-sutil: 0 1px 2px rgba(18, 18, 18, 0.04),
-    0 4px 12px rgba(18, 18, 18, 0.04);
-  --sombra-media: 0 1px 2px rgba(18, 18, 18, 0.05),
-    0 8px 24px rgba(18, 18, 18, 0.07);
-  --sombra-flotante: 0 2px 6px rgba(18, 18, 18, 0.08),
-    0 12px 32px rgba(18, 18, 18, 0.1);
+  --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+    0 4px 12px rgba(31, 41, 55, 0.04);
+  --sombra-media: 0 1px 2px rgba(31, 41, 55, 0.05),
+    0 8px 24px rgba(31, 41, 55, 0.07);
+  --sombra-flotante: 0 2px 6px rgba(31, 41, 55, 0.08),
+    0 12px 32px rgba(31, 41, 55, 0.1);
 
   /* Separador de grosor real de un píxel físico: en pantallas de retina
      0.5px es una línea de verdad, no una gris difuminada. */
-  --separador: rgba(18, 18, 18, 0.08);
+  --separador: rgba(31, 41, 55, 0.08);
 
   /* Radios. Generosos y proporcionales al tamaño del elemento, como en
      iOS, donde una tarjeta grande curva más que un chip pequeño. */
@@ -202,7 +207,14 @@ body {
    es blanco. */
 #panel-header {
   padding: 18px 16px;
-  background: var(--acento);
+  /* La «línea en movimiento» del kit: un recorrido que cruza la banda por
+     debajo del logo y se cierra en una parada. Blanco al 35%, para que se
+     lea como fondo y no compita con el nombre; el nodo sí va entero porque
+     es el punto de la marca. Escalado con slice: en la hoja de móvil, más
+     ancha, el trazo se recorta en vez de deformar el círculo. */
+  background: var(--acento)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M-10 60C70 60 120 76 200 70S318 40 352 28' fill='none' stroke='%23fff' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='356' cy='26' r='8' fill='%23f5a623' stroke='%23fff' stroke-width='4.5'/%3E%3C/svg%3E")
+    center / cover no-repeat;
   display: flex;
   justify-content: center;
 }
@@ -217,7 +229,11 @@ body {
 /* El SVG es solo el nombre, en blanco y recortado a su caja: no arrastra el
    cuadrado naranja del archivo original, así que el color del fondo lo pone
    la banda de arriba y no hay dos naranjas que puedan no coincidir.
-   La altura se deja en auto para respetar su proporción (985x312). */
+   Blanco sobre el naranja da 2:1, que sería ilegible en un texto; aquí se
+   acepta porque es el logotipo (WCAG excluye los logotipos del requisito de
+   contraste) y porque el h1 lleva alt="Moom". Es decisión de la autora y la
+   variante «logo-blanco» del kit. Ningún TEXTO va en blanco sobre naranja.
+   La altura se deja en auto para respetar su proporción. */
 #logo {
   display: block;
   width: 128px;
@@ -427,24 +443,43 @@ body {
   color: var(--texto-suave);
 }
 
+/* Ni sombra ni reacción al ratón: son texto, no fichas. Heredaban la sombra
+   y el levantarse al pasar por encima del "li" de arriba, y parecían una
+   casilla pulsable vacía. La pista de favoritos, igual: informa, no se pulsa. */
+#lista-resultados li.grupo-resultados,
+#lista-resultados li.grupo-resultados:hover,
+#lista-resultados li.grupo-resultados:active,
+#lista-resultados li.pista-favoritos:hover,
+#lista-resultados li.pista-favoritos:active {
+  box-shadow: none;
+  transform: none;
+}
+
 #lista-resultados li.grupo-resultados:hover {
   background: none;
 }
 
 /* Explica de dónde salen los favoritos cuando todavía no hay ninguno. Solo
    aparece con el buscador vacío, que es donde iría la lista. */
+/* La «trama de mapa» del kit de marca: un callejero en blanco sobre crema,
+   solo en la mitad derecha para que el texto quede sobre crema liso. Va en
+   el estado vacío, que es justo donde no hay dato al que robarle sitio.
+   Texto en tinta y no en tinta suave: el gris sobre crema se queda en el
+   límite de AA. */
 #lista-resultados li.pista-favoritos {
   display: block;
-  padding: 16px;
-  background: var(--fondo);
+  padding: 16px 112px 16px 16px;
+  background: var(--acento-suave)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 -6L52 86M58 -6L84 86M96 -6L112 86M0 22L124 6M0 52L124 34M0 80L124 64'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fde7c0' stroke-width='1.5'%3E%3Cpath d='M36 -6L66 86M78 -6L98 86M0 38L124 20'/%3E%3C/g%3E%3C/svg%3E")
+    right center / auto 100% no-repeat;
   cursor: default;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--texto-suave);
+  color: var(--texto);
 }
 
 #lista-resultados li.pista-favoritos:hover {
-  background: var(--fondo);
+  background-color: var(--acento-suave);
 }
 
 /* El texto de cada resultado ocupa el hueco que deja el distintivo (o el
@@ -460,6 +495,116 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* El nombre de la parada trunca él solo cuando lleva debajo sus líneas
+   (la regla de arriba truncaba el bloque entero en una sola línea). */
+#lista-resultados li:not(.resultado-linea) .titulo {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Las líneas que paran, bajo el nombre. Más pequeñas que el distintivo de
+   una línea: aquí informan, no se pulsan. */
+.lineas-de-parada {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.lineas-de-parada .chip-linea {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  background-color: #0178bc; /* azul EMT; los demás llegan en línea */
+  color: #fff;
+}
+
+/* El próximo de una parada favorita, a la derecha de su ficha. */
+.tiempo-favorito {
+  flex-shrink: 0;
+  max-width: 38%;
+  margin-left: auto;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--texto-suave);
+}
+
+.tiempo-favorito b {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.tiempo-favorito b.es-texto {
+  font-size: 13px;
+  color: var(--acento-texto);
+}
+
+.tiempo-favorito small {
+  display: block;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* «Cómo llegar» en las fichas de estación de Metro: el icono de ruta del
+   kit, en crema, al lado de la estrella. 34px visibles y 44 de zona de
+   pulsación (Regla del Pulgar) con el pseudo-elemento. */
+.boton-ruta {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  cursor: pointer;
+}
+
+.boton-ruta::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+.boton-ruta:hover {
+  background: #fbe7c8;
+}
+
+#ruta-origen-auto {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--acento-texto);
+}
+
+#ruta-origen-auto[hidden] {
+  display: none;
+}
+
+.codigo-en-ficha {
+  margin-right: 3px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.chips-mas {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--texto-suave);
 }
 
 .resultado-linea .tarjeta-linea {
@@ -603,7 +748,7 @@ body {
   border-radius: 12px;
   cursor: pointer;
   font-size: 13px;
-  color: #333;
+  color: var(--texto);
 }
 
 .parada-recorrido:hover {
@@ -646,13 +791,40 @@ body {
   height: 44px;
   flex-shrink: 0;
   object-fit: contain;
-  background: #f0f1f3;
+  /* La tesela trae su propio fondo y su radio (11 de 40, proporcional). */
   border-radius: 12px;
-  padding: 7px;
 }
 
+/* Las líneas van en la fila del nombre («Alsacia ②»), y debajo la
+   distancia y el ascensor. El chip de línea ocupaba antes una fila entera
+   para él solo. */
 #datos-parada {
   min-width: 0; /* deja que el nombre largo trunque en vez de desbordar */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 2px;
+}
+
+#nombre-parada-actual {
+  order: -2; /* siempre primero, por delante de los chips (order: -1) */
+}
+
+#codigo-parada-actual {
+  flex-basis: 100%;
+}
+
+#chips-lineas button.chip-linea {
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#chips-lineas button.chip-linea:hover {
+  transform: scale(1.08);
 }
 
 #nombre-parada-actual {
@@ -663,9 +835,22 @@ body {
 }
 
 #codigo-parada-actual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
   font-size: 12px;
   color: var(--texto-suave);
-  margin-top: 1px;
+}
+
+#codigo-parada-actual .accesibilidad {
+  margin-top: 0;
+}
+
+/* En Metro no hay código delante, así que la distancia no lleva el « · »
+   que la separa de él. */
+#codigo-parada-actual.sin-codigo .distancia-andando::before {
+  content: none;
 }
 
 #codigo-parada-actual:empty {
@@ -673,13 +858,31 @@ body {
 }
 
 /* Título de sección sobre la lista de llegadas ("Tiempos reales"). */
+/* Ya no es un título sino la frescura del dato («Actualizado hace 8 s»)
+   y, si sabemos dónde estás, lo que tardas andando. */
 #titulo-seccion {
-  padding: 16px 16px 0 16px;
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 0 16px;
+  font-size: 12px;
   color: var(--texto-suave);
+}
+
+.frescura::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--verde);
+  vertical-align: 1px;
+}
+
+/* Más de un minuto sin respuesta buena: el punto se apaga. */
+.frescura.vieja::before {
+  background: var(--gris-desactivado);
 }
 
 #titulo-seccion:empty {
@@ -693,7 +896,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 6px;
+  order: -1; /* justo detrás del nombre, en su misma fila */
 }
 
 #chips-lineas:empty {
@@ -748,6 +951,94 @@ body {
   padding: 14px;
   box-shadow: var(--sombra-sutil);
   gap: 12px;
+}
+
+/* Las paradas del mapa: un canto blanco para que la tesela se despegue de
+   los tiles, que tienen colores parecidos al verde del interurbano. */
+.parada-tesela {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--superficie), 0 1px 4px rgba(31, 41, 55, 0.3);
+}
+
+/* --- LA PARADA ELEGIDA EN EL MAPA ---
+   Su tesela de red con aro blanco y aro naranja de marca. El radio sigue al
+   de la tesela (11 de 40, o sea unos 9px a 34). */
+.parada-elegida {
+  border-radius: 9px;
+  box-shadow: 0 0 0 3px var(--superficie), 0 0 0 6px var(--acento),
+    0 4px 12px rgba(31, 41, 55, 0.3);
+}
+
+/* Las llegadas de autobús son botones: al pulsar se dibuja su ruta en el
+   mapa. El botón ocupa la tarjeta entera y hereda su maquetación, así que
+   por fuera no cambia nada; la tarjeta deja su relleno al botón para que
+   toda ella sea zona de pulsación. */
+.tarjeta-bus:has(> .boton-llegada) {
+  padding: 0;
+}
+
+.boton-llegada {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.boton-llegada:focus-visible {
+  outline-offset: 4px;
+}
+
+/* Su ruta está en el mapa: aro naranja de marca, como lo activo. */
+.boton-llegada[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--acento);
+}
+
+/* --- LA ESPINA ---
+   Del kit de marca («líneas en movimiento y nodos»): las estaciones cuelgan
+   de una línea vertical como en el plano. SOLO donde lo que se lista va de
+   verdad una detrás de otra por la misma vía: el recorrido de una línea de
+   Metro y los tramos de Rutas en Metro. En llegadas se probó y se quitó:
+   allí se mezclan líneas distintas y sentidos opuestos, y la espina decía
+   que eran paradas sucesivas de una sola línea. */
+/* Recorrido de una línea de Metro: el número de orden se convierte en la
+   estación del plano y la lista entera en el trazo de la línea. */
+#lista-recorrido.con-espina {
+  position: relative;
+}
+
+#lista-recorrido.con-espina::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 25px;
+  bottom: 29px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--color-espina, var(--texto));
+}
+
+#lista-recorrido.con-espina .orden {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 4px solid var(--color-espina, var(--texto));
+  font-size: 0; /* el número sigue en la etiqueta accesible del botón */
+}
+
+#lista-recorrido.con-espina .nombre {
+  font-size: 14px;
 }
 
 /* La forma la comparte con .chip-linea, arriba. Aquí solo el tamaño y el
@@ -808,8 +1099,32 @@ body {
 
 /* "En camino" en vez de un número. Ver el comentario de app.js: dos palabras
    al cuerpo de un dígito se comen la tarjeta. */
+/* «Llegando»: en ámbar legible (5,5:1), porque es la llegada que pide
+   moverse ya. Más pequeño que un número: son letras y gritarían. */
 .tiempo-proximo.es-texto {
   font-size: 18px;
+  color: var(--acento-texto);
+}
+
+/* No te da tiempo a llegar a la parada antes que este. Atenuada y no
+   oculta: el siguiente de la misma línea sigue siendo útil, y quien corre
+   rápido puede querer intentarlo.
+   Se atenúan el distintivo y el número, no la tarjeta entera: con opacidad
+   general el texto bajaba de 4,5:1 y dejaba de cumplir AA. */
+.tarjeta-bus.no-llegas .tarjeta-linea {
+  opacity: 0.4;
+}
+
+.tarjeta-bus.no-llegas .tiempo-proximo {
+  color: var(--texto-suave);
+}
+
+.nota-no-llegas {
+  margin-left: 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--texto);
 }
 
 /* Avisa de que esa hora sale de la tabla de horarios y no de un seguimiento
@@ -832,9 +1147,20 @@ body {
 
 /* Los tiempos siguientes, en pequeño y en gris bajo el principal. */
 .tarjeta-tiempos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.pildora-tiempo {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--gris-superficie);
   font-size: 12px;
+  font-weight: 600;
   color: var(--texto-suave);
-  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Aviso de fallo de red. Deliberadamente discreto y no rojo: mientras se
@@ -887,13 +1213,24 @@ body {
   border: none;
 }
 
-/* El círculo azul con el número de línea dentro, sobre el mapa */
+/* El círculo azul con el número de línea dentro, sobre el mapa. Es un
+   círculo con 1-3 caracteres y se estira en píldora con los largos («SE833»,
+   «N26»): con 30px fijos el texto se salía por los lados. Va centrado sobre
+   la caja de 30x30 del divIcon, así que al ensancharse crece hacia los dos
+   lados y la posición del autobús sigue en su centro. */
 .circulo-bus {
-  width: 30px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  min-width: 30px;
   height: 30px;
+  padding: 0 6px;
+  white-space: nowrap;
   background-color: #0178bc;
   color: white;
-  border-radius: 50%;
+  border-radius: 999px;
   border: 2px solid white;
   display: flex;
   align-items: center;
@@ -943,7 +1280,7 @@ body {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--sombra-flotante), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
-  font-size: 19px;
+  color: var(--texto);
   cursor: pointer;
   transition: transform 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out);
   display: flex;
@@ -1074,7 +1411,44 @@ body {
    OJO: esta condición está DUPLICADA en app.js (CONSULTA_HOJA). Si se
    toca aquí, hay que tocarla allí o el arrastre dejará de responder
    justo en los tamaños que acaban de cambiar. */
+/* El buscador flotante solo existe en móvil (ver el bloque de abajo). */
+#buscador-flotante {
+  display: none;
+}
+
 @media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
+  /* El buscador sale de la hoja y flota arriba, sobre el mapa. app.js mueve
+     ahí la .fila-buscador (colocarBuscador). Por encima de la hoja, que en
+     desplegada llega hasta el 12% de arriba. */
+  #buscador-flotante {
+    display: block;
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 12px);
+    left: 12px;
+    right: 12px;
+    z-index: 1001;
+  }
+
+  /* hidden pierde contra un selector de id (ver CLAUDE.md). */
+  #buscador-flotante[hidden] {
+    display: none;
+  }
+
+  #buscador-flotante .fila-buscador {
+    padding: 0;
+  }
+
+  #buscador-flotante #input-buscar {
+    background-color: var(--superficie);
+    box-shadow: var(--sombra-flotante);
+  }
+
+  /* Los controles de zoom de Leaflet bajan para no quedar debajo del
+     buscador. */
+  .leaflet-top {
+    top: calc(env(safe-area-inset-top) + 64px);
+  }
+
   body {
     /* Alto visible de la hoja cuando está recogida. Deja ver la cabecera,
        el buscador y las primeras fichas, que es lo que se usa de pie en
@@ -1109,8 +1483,8 @@ body {
     border-radius: 26px 26px 0 0;
     /* Más difusa y menos oscura que una sombra normal: la hoja tiene que
        parecer apoyada sobre el mapa, no recortada encima de él. */
-    box-shadow: 0 -1px 3px rgba(18, 18, 18, 0.05),
-      0 -12px 40px rgba(18, 18, 18, 0.12);
+    box-shadow: 0 -1px 3px rgba(31, 41, 55, 0.05),
+      0 -12px 40px rgba(31, 41, 55, 0.12);
     z-index: 1000; /* por encima de los controles de Leaflet */
     transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -1146,7 +1520,7 @@ body {
     width: 40px;
     height: 4px;
     border-radius: 999px;
-    background: rgba(18, 18, 18, 0.28);
+    background: rgba(31, 41, 55, 0.28);
   }
 
   #panel.arrastrando #panel-header {
@@ -1313,12 +1687,43 @@ body {
   margin: auto 0 0;
   position: sticky;
   bottom: 0;
+  /* Por encima de los nodos de la espina, que llevan z-index 1 para tapar
+     su trazo: sin esto asomaban por encima del pie al desplazar la lista. */
+  z-index: 2;
   padding: 10px 16px 12px;
   font-size: 12px;
-  text-align: center;
   /* Fondo opaco: si no, los resultados se leen por debajo al desplazarse. */
   background: var(--superficie);
   border-top: 1px solid var(--separador);
+
+  /* Fila centrada con huecos IGUALES. Antes los puntos iban dentro de cada
+     botón, y los botones tenían relleno y el enlace no: el hueco a cada lado
+     de un punto no medía lo mismo y la fila quedaba desplazada. */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+/* Las tres entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
+   lateral: la separación la pone el column-gap de arriba. */
+#pie-legal > * {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Un punto en medio de cada hueco, porque pegados se leen como una sola
+   frase: "Planos y tarifas Privacidad". Fuera del botón a efectos de
+   pulsación. */
+#pie-legal > * + *::before {
+  content: "·";
+  position: absolute;
+  left: -12px;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 #pie-legal a,
@@ -1335,8 +1740,7 @@ body {
    consulta de vez en cuando. */
 #boton-ruta-metro,
 #boton-informacion {
-  min-height: 44px;
-  padding: 0 8px;
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
@@ -1348,15 +1752,6 @@ body {
 #boton-informacion:hover,
 #pie-legal a:hover {
   color: var(--acento-texto);
-}
-
-/* Un punto entre los dos, porque pegados se leen como una sola frase:
-   "Planos y tarifas Privacidad y condiciones de uso". */
-#boton-ruta-metro::after,
-#boton-informacion::after {
-  content: "·";
-  margin-left: 8px;
-  opacity: 0.5;
 }
 
 #pie-legal a:hover {
@@ -1750,9 +2145,7 @@ body {
   height: 34px;
   flex-shrink: 0;
   object-fit: contain;
-  padding: 5px;
-  background: var(--gris-superficie);
-  border-radius: 10px;
+  border-radius: 9px;
   box-sizing: border-box;
 }
 
@@ -1784,8 +2177,10 @@ body {
   padding: 10px 14px;
   border: 0;
   border-radius: var(--radio-pequeno);
-  background: var(--acento-suave);
-  color: var(--acento-texto);
+  /* En gris si ningún aviso toca tus favoritos; en ámbar (.te-afecta) si
+     alguno sí. Ver pintarBotonIncidencias(). */
+  background: var(--gris-superficie);
+  color: var(--texto-suave);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1826,7 +2221,12 @@ body {
   opacity: 0.6;
 }
 
-#boton-incidencias:hover {
+#boton-incidencias.te-afecta {
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+}
+
+#boton-incidencias.te-afecta:hover {
   background: #fbe7c8;
 }
 
@@ -2178,7 +2578,8 @@ body {
    relleno que compita con ellos. */
 #boton-ir-desde {
   min-height: 44px;
-  margin-top: 4px;
+  margin: 0 16px 8px;
+  align-self: flex-start;
   padding: 0;
   border: 0;
   background: none;
@@ -2521,6 +2922,68 @@ body {
   font-size: 13px;
   font-weight: 400;
   color: var(--texto-suave);
+}
+
+/* La ruta cuelga de la espina: cada tramo es un trazo de 6px en el color
+   de su línea, con una estación en cada extremo; el transbordo es el nodo
+   en tinta que une dos trazos. */
+.ruta-pasos {
+  padding-left: 26px;
+}
+
+.ruta-paso {
+  position: relative;
+}
+
+.ruta-paso::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: 14px;
+  bottom: 14px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--color-tramo, var(--texto-suave));
+}
+
+/* El paseo hasta la estación: primer paso de la espina, en punteado gris
+   como en el mapa, y sin ficha, porque no es un tramo de Metro. */
+.ruta-paso.ruta-andando {
+  background: none;
+  box-shadow: none;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.ruta-paso.ruta-andando::before {
+  left: -17px;
+  width: 0;
+  border-radius: 0;
+  background: none;
+  border-left: 3px dotted var(--texto-suave);
+}
+
+.ruta-paso.ruta-andando strong {
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.ruta-transbordo {
+  position: relative;
+}
+
+.ruta-transbordo::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 4px solid var(--texto);
 }
 
 .ruta-nota {

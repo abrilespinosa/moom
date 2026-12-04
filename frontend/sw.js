@@ -25,9 +25,11 @@
  */
 
 // Al subir este número se descarta la caché anterior entera. Hay que subirlo
-// cuando cambie la LISTA de abajo; para los cambios de contenido no hace
-// falta, porque la estrategia de red primero ya los recoge sola.
-const VERSION = "moom-v2";
+// cuando cambie la lista de abajo o algún recurso servido desde caché primero.
+// v5: logo en blanco, favicon e iconos con el isotipo del kit y teselas de
+// red. Logo y favicon cambian de contenido sin cambiar de nombre, y van caché
+// primero: sin subir esto, quien ya los tuviera los vería viejos para siempre.
+const VERSION = "moom-v5";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.

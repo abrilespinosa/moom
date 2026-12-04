@@ -26,10 +26,10 @@
       --superficie: #ffffff;
       --fondo: #faf9f7;
       --borde: #e6e3de;
-      --texto: #121212;
-      --texto-suave: #767068;
-      --sombra-sutil: 0 1px 2px rgba(18, 18, 18, 0.04),
-        0 4px 12px rgba(18, 18, 18, 0.04);
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
     }
 
     body {
@@ -61,6 +61,24 @@
     header img {
       height: 26px;
       vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
     }
 
     h1 {
@@ -148,6 +166,7 @@
   </header>
 
   <main>
+    <a class="volver" href="index.html" id="volver">← Volver al mapa</a>
     <h1>Privacidad y condiciones de uso</h1>
     <p class="actualizado">Última actualización: 1 de septiembre de 2026</p>
 
@@ -188,6 +207,14 @@
       web que se pide, puede quedar en los registros técnicos del proveedor
       de alojamiento. El orden exacto de las paradas se calcula después en tu
       navegador.
+    </p>
+    <p>
+      Lo mismo pasa al pedir una ruta en Metro desde donde estás. El camino
+      andando hasta la estación <strong>se calcula en tu navegador</strong>,
+      sobre un plano de calles que se descarga por trozos de esa misma
+      cuadrícula de ~1 km: lo único que llega al servidor es qué trozos se
+      piden, nunca tu posición. Por eso no se usa ningún servicio externo de
+      rutas, que sí necesitaría saber desde dónde sales.
     </p>
 
     <h3>Lo que se guarda en tu navegador</h3>
@@ -354,8 +381,19 @@
         técnico en
         <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.
       </p>
-      <p><a href="index.html">← Volver al mapa</a></p>
     </footer>
   </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
 </body>
 </html>
