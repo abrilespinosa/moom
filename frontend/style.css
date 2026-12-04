@@ -1819,17 +1819,25 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  flex-wrap: wrap;
-  column-gap: 20px;
+  /* Siempre en UNA línea: partido en dos, el pie medía 111px fijos debajo
+     de cualquier vista, y con el móvil en horizontal o el panel estrecho
+     (300px) se comía media pantalla. Los tres miden 231px de texto: con
+     16px de hueco y 12 de margen caben en el panel más estrecho posible. */
+  flex-wrap: nowrap;
+  column-gap: 16px;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 /* Las tres entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
    lateral: la separación la pone el column-gap de arriba. */
 #pie-legal > * {
   position: relative;
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  min-width: 0;
   min-height: 44px;
+  line-height: 44px;
+  white-space: nowrap;
 }
 
 /* Un punto en medio de cada hueco, porque pegados se leen como una sola
@@ -1838,7 +1846,7 @@ body {
 #pie-legal > * + *::before {
   content: "·";
   position: absolute;
-  left: -12px;
+  left: -10px;
   opacity: 0.5;
   pointer-events: none;
 }

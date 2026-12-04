@@ -37,7 +37,9 @@ window.L = (function () {
       bindTooltip() {
         return this;
       },
-      bindPopup() {
+      // Se guarda el contenido para poder comprobar qué dice el globo.
+      bindPopup(contenido) {
+        this._globo = contenido;
         return this;
       },
       setLatLng(pos) {

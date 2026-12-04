@@ -1129,13 +1129,11 @@ function pintarFavoritos() {
     .map((id) => PARADAS_POR_ID.get(id))
     .filter((parada) => parada && pasaElFiltroDeModo(parada));
 
+  // Sin favoritos no se pinta nada aquí: la pista que explica la estrella
+  // la pone actualizarResultadosBusqueda al FINAL, para no empujar hacia
+  // abajo lo cercano y lo reciente, que sí son datos.
   if (lineas.length === 0 && paradas.length === 0) {
-    const pista = document.createElement("li");
-    pista.className = "pista-favoritos";
-    pista.textContent =
-      "Aquí aparecerán tus paradas y líneas favoritas. Guárdalas con la estrella.";
-    listaResultados.appendChild(pista);
-    return;
+    return [];
   }
 
   listaResultados.appendChild(encabezadoDeGrupo("Favoritos"));
@@ -1145,6 +1143,7 @@ function pintarFavoritos() {
       crearResultadoDeParada(p, { conTiempo: i < MAXIMO_FAVORITOS_CON_TIEMPO })
     )
   );
+  return paradas;
 }
 
 // --- TIEMPOS EN LOS FAVORITOS ---
@@ -1233,26 +1232,31 @@ function actualizarResultadosBusqueda() {
   listaResultados.innerHTML = "";
 
   if (texto === "") {
-    // Con la ubicación conocida, lo cercano va antes que lo guardado: si
-    // estás en la calle mirando el móvil, la parada de al lado es más útil
-    // que una favorita que está a tres barrios.
-    let yaListadas = [];
+    // Primero los favoritos, después lo cercano y al final lo reciente.
+    //
+    // Hasta el 2026-12-04 lo cercano iba primero («la parada de al lado es
+    // más útil que una favorita a tres barrios») y los favoritos al final.
+    // Cambió porque los favoritos enseñan ya el próximo tiempo: son la
+    // respuesta directa a lo que se viene a mirar, sin abrir nada. Decidido
+    // por la autora.
+    const favoritas = pintarFavoritos();
+    let yaListadas = [...favoritas];
 
     if (ubicacionUsuario) {
-      const cercanas = paradasCercanas();
+      // Sin repetir las que ya han salido como favoritas.
+      const cercanas = paradasCercanas().filter((p) => !yaListadas.includes(p));
 
       if (cercanas.length > 0) {
         listaResultados.appendChild(encabezadoDeGrupo("Cerca de ti"));
         cercanas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
-        yaListadas = cercanas;
+        yaListadas = [...yaListadas, ...cercanas];
       }
     }
 
-    // Las recientes van DESPUÉS de lo cercano y no antes, por el mismo motivo
-    // del comentario de arriba: si sabemos dónde estás, lo que tienes al lado
-    // manda. Y se omite la que ya haya salido ahí arriba, que es lo que ocurre
-    // justamente en el caso más común —estás en tu parada de siempre— y
-    // repetirla sería ruido.
+    // Las recientes van DESPUÉS de lo cercano: si sabemos dónde estás, lo que
+    // tienes al lado manda. Y se omite la que ya haya salido arriba (favorita
+    // o cercana), que es lo que ocurre justamente en el caso más común —estás
+    // en tu parada de siempre— y repetirla sería ruido.
     // Se recorta DESPUÉS de filtrar, no antes: con el filtro en Metro
     // interesan las tres últimas de Metro, no las tres últimas de todo que
     // además sean de Metro, que es lo que fallaba.
@@ -1265,7 +1269,15 @@ function actualizarResultadosBusqueda() {
       recientes.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
     }
 
-    pintarFavoritos();
+    // La pista solo si no hay NINGÚN favorito guardado: con el filtro de red
+    // puesto puede que no salga ninguno aquí, pero haberlos, los hay.
+    if (FAVORITOS.paradas.size === 0 && FAVORITOS.lineas.size === 0) {
+      const pista = document.createElement("li");
+      pista.className = "pista-favoritos";
+      pista.textContent =
+        "Aquí aparecerán tus paradas y líneas favoritas. Guárdalas con la estrella.";
+      listaResultados.appendChild(pista);
+    }
     return;
   }
 
@@ -2390,6 +2402,28 @@ function siguesMirando(paradaBus, paradaMetro) {
   return STOP_ID === paradaBus && STOP_ID_METRO === paradaMetro;
 }
 
+// El globo que sale al pulsar un autobús del mapa. Decía «Llega en 1530
+// segundos», que nadie convierte de cabeza en la parada; ahora habla igual
+// que las tarjetas del panel (formatearEspera): minutos, «está llegando» o,
+// pasada la hora, la hora de paso.
+//
+// Se monta con nodos y textContent, no con una plantilla HTML: la línea y el
+// destino vienen de la API de la EMT y no se inyectan como marcado.
+function textoDelGlobo(bus) {
+  const { valor, unidad } = formatearEspera(bus.estimateArrive);
+  const minutos = Math.floor(bus.estimateArrive / 60);
+  const cuando =
+    minutos < 1
+      ? "Está llegando"
+      : unidad
+        ? `Llega en ${valor} ${unidad}`
+        : `Llega a las ${valor}`;
+
+  const globo = document.createElement("div");
+  globo.append(`Línea ${bus.line} → ${bus.destination}`, document.createElement("br"), cuando);
+  return globo;
+}
+
 async function actualizarAutobuses() {
   if (STOP_ID === null) {
     return; // todavía no se ha seleccionado ninguna parada
@@ -2460,9 +2494,7 @@ async function actualizarAutobuses() {
         icon: iconoLinea,
         zIndexOffset: Z_INDEX_VEHICULOS,
       }).addTo(mapa);
-      marcador.bindPopup(
-        `Línea ${bus.line} → ${bus.destination}<br>Llega en ${bus.estimateArrive} segundos`
-      );
+      marcador.bindPopup(textoDelGlobo(bus));
 
       marcadoresActuales.push(marcador);
     });
