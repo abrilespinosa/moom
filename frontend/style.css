@@ -207,6 +207,7 @@ body {
    Es el único bloque de color de toda la interfaz; de aquí para abajo todo
    es blanco. */
 #panel-header {
+  position: relative;
   padding: 18px 16px;
   /* La «línea en movimiento» del kit: un recorrido que cruza la banda por
      debajo del logo y se cierra en una parada. Blanco al 35%, para que se
@@ -218,6 +219,38 @@ body {
     center / cover no-repeat;
   display: flex;
   justify-content: center;
+}
+
+/* Cambio de idioma, arriba a la izquierda de la banda (la derecha la ocupa
+   el nodo de la línea del kit). Tinta sobre blanco translúcido: sobre el
+   naranja, un texto blanco no llegaría a 3:1. 44px de zona táctil. */
+#boton-idioma {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--texto);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+#boton-idioma::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+#boton-idioma:hover {
+  background: var(--superficie);
 }
 
 /* El h1 ya no lleva texto, solo el logo: se queda como contenedor para no
@@ -1623,6 +1656,11 @@ body {
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+  }
+
+  /* En la banda reducida no cabe: el idioma se cambia desde la búsqueda. */
+  body:not([data-vista="busqueda"]) #boton-idioma {
+    display: none;
   }
 
   body:not([data-vista="busqueda"]) #panel-header::before {

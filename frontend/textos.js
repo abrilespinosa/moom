@@ -1,0 +1,546 @@
+// --- IDIOMAS: ESPAÑOL E INGLÉS ---
+//
+// Moom también la usan turistas, que en Madrid se mueven casi siempre en
+// Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
+// t("clave"); app.js no lleva texto visible escrito a pelo.
+//
+// Lo que NO se traduce, a propósito: los nombres propios (paradas, destinos,
+// líneas), que son los que el viajero ve escritos en la calle, y el texto de
+// los avisos de la EMT, que llega en español de su API.
+//
+// Va en un archivo aparte, cargado antes de app.js, para que traducir no
+// obligue a tocar la lógica.
+
+const TEXTOS = {
+  es: {
+    "pagina.titulo": "Moom — Transporte de Madrid en tiempo real",
+    "idioma.cambiar": "Switch to English",
+    "idioma.otro": "EN",
+
+    // Cabecera y buscador
+    "subtitulo.buscar": "Busca una parada o una línea",
+    "subtitulo.llegadas": "Próximas llegadas",
+    "subtitulo.linea": "Recorrido de la línea",
+    "subtitulo.avisos": "Avisos de servicio de la EMT",
+    "subtitulo.planos": "Planos y tarifas",
+    "subtitulo.ruta": "Cómo llegar en Metro",
+    "buscador.etiqueta": "Buscar una parada o una línea",
+    "buscador.placeholder": "Buscar parada o línea...",
+    "filtros.grupo": "Filtrar por red",
+    "filtros.todos": "Todos",
+    "filtros.todos.titulo": "Todos los modos",
+    "filtros.urbano": "Urbano",
+    "filtros.urbano.titulo": "Autobús urbano (EMT)",
+    "filtros.interurbano": "Interurbano",
+    "filtros.interurbano.titulo": "Autobús interurbano (CRTM)",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Metro de Madrid",
+    "accesibles.etiqueta": "Accesible",
+    "accesibles.aria": "Ver solo estaciones de Metro con ascensor o rampa",
+    "accesibles.titulo": "Solo estaciones de Metro con ascensor o rampa",
+    "accesibles.nota":
+      "Solo el Metro publica si cada estación tiene ascensor o rampa. <strong>Los autobuses de la EMT llevan rampa en toda la flota</strong> y todas sus paradas tienen código NaviLens, pero del bordillo y la acera de cada una no hay dato.",
+
+    // Grupos de resultados
+    "grupo.favoritos": "Favoritos",
+    "grupo.cerca": "Cerca de ti",
+    "grupo.recientes": "Recientes",
+    "grupo.sinResultados": "Sin resultados",
+    "grupo.lineas": "Líneas",
+    "grupo.paradas": "Paradas",
+    "favoritos.pista":
+      "Aquí aparecerán tus paradas y líneas favoritas. Guárdalas con la estrella.",
+    "favoritos.quitar": "Quitar de favoritos",
+    "favoritos.guardar": "Guardar en favoritos",
+    "favoritos.sinLlegadas": "Sin llegadas",
+
+    // Redes
+    "red.EMT": "Bus urbano",
+    "red.CRTM": "Bus interurbano",
+    "red.METRO": "Metro",
+
+    // Fichas de resultado
+    "ficha.linea": ({ numero, nombre, red }) => `Línea ${numero}, ${nombre}, ${red}. Ver su recorrido.`,
+    "ficha.parada": ({ partes }) => `${partes}. Ver próximas llegadas.`,
+    "ficha.codigo": ({ codigo }) => `Parada ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `parada ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `líneas ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `a ${distancia}`,
+    "ficha.comoLlegar": ({ nombre }) => `Cómo llegar a ${nombre} en Metro`,
+    "distancia.alLado": "aquí al lado",
+    "distancia.titulo": "Tiempo andando aproximado, en línea recta más un margen",
+
+    // Avisos de conexión
+    "error.sinServidor":
+      "No se ha podido conectar con el servidor, así que el mapa está vacío. Comprueba tu conexión y recarga la página.",
+    "error.llegadas":
+      "No se han podido actualizar las llegadas. Los tiempos que ves pueden estar desfasados.",
+    "error.tiemposMetro":
+      "No se han podido actualizar los tiempos. Los que ves pueden estar desfasados.",
+    "error.trenes": "No se ha podido actualizar la posición de los trenes.",
+    "error.recorrido": "No se ha podido cargar el recorrido de esta línea.",
+    "error.sinGeolocalizacion": "Tu navegador no admite geolocalización.",
+    "error.ubicacion": "No se pudo obtener tu ubicación. Revisa los permisos del navegador.",
+
+    // Llegadas
+    "llegadas.buscandoTrenes": "Buscando próximos trenes…",
+    "llegadas.buscandoBuses": "Buscando próximas llegadas…",
+    "llegadas.sinBuses": "No hay autobuses en camino ahora mismo.",
+    "llegadas.sinTrenes": "No hay trenes en camino ahora mismo.",
+    "llegadas.errorParada": "No se pudieron obtener las llegadas de esta parada.",
+    "llegadas.errorEstacion": "No se pudieron obtener los tiempos de esta estación.",
+    "llegadas.llegando": "Llegando",
+    "llegadas.estaLlegando": "Está llegando",
+    "llegadas.min": "min",
+    "llegadas.luego": "Luego",
+    "llegadas.horario": "horario",
+    "llegadas.noTeDaTiempo": "No te da tiempo",
+    "llegadas.ahoraMismo": "ahora mismo",
+    "llegadas.haceSegundos": ({ n }) => `hace ${n} s`,
+    "llegadas.haceMinutos": ({ n }) => `hace ${n} min`,
+    "llegadas.actualizado": ({ hace }) => `Actualizado ${hace}`,
+    "llegadas.tuTardas": ({ n }) => `Tú tardas ${n} min`,
+    "llegadas.verRuta": "Ver la ruta de este autobús en el mapa",
+    "llegadas.quitarRuta": "Quitar la ruta del mapa",
+    "llegadas.verRecorridoLinea": ({ numero }) => `Ver el recorrido de la línea ${numero}`,
+    "llegadas.linea": ({ numero }) => `Línea ${numero}`,
+    "globo.llegaEn": ({ tiempo }) => `Llega en ${tiempo}`,
+    "globo.llegaA": ({ hora }) => `Llega a las ${hora}`,
+    "globo.linea": ({ linea, destino }) => `Línea ${linea} → ${destino}`,
+    "tren.sentido": ({ destino }) => `Sentido ${destino}`,
+    "volver": "Volver",
+    "volver.flecha": "← Volver",
+    "volver.aBuscar": "← Volver a buscar",
+    "comoLlegarDesdeAqui": "Cómo llegar desde aquí en Metro",
+
+    // Accesibilidad de estaciones
+    "acc.universal": "Accesibilidad universal",
+    "acc.universal.detalle": "Ascensor o rampa, con medidas complementarias",
+    "acc.ascensor": "Con ascensor o rampa",
+    "acc.ascensor.detalle": "Sin medidas complementarias de accesibilidad",
+    "acc.medidas": "Sin ascensor ni rampa",
+    "acc.medidas.detalle": "Tiene medidas complementarias, pero no ascensor ni rampa",
+
+    // Línea
+    "linea.paradas": ({ n }) => `${n} paradas`,
+    "linea.hacia": ({ destino }) => `Hacia ${destino}`,
+    "linea.sentido": ({ n }) => `Sentido ${n}`,
+    "linea.sinRecorrido": "Recorrido no disponible",
+    "linea.sinRecorrido.texto":
+      "Los datos abiertos de esta línea no incluyen su lista de paradas. Sus paradas sí están en el mapa y sus tiempos de llegada funcionan con normalidad.",
+    "linea.paradaAria": ({ n, nombre }) => `Parada ${n}, ${nombre}. Ver próximas llegadas.`,
+    "linea.paradaFueraDelMapa": "Esta parada no está en el mapa",
+    "horarios.titulo": "Horarios de paso",
+    "horarios.sinDatos": "Los datos abiertos no incluyen horarios para esta línea.",
+    "horarios.sinTiposDeDia":
+      "Los datos abiertos de esta línea no distinguen entre días laborables, sábados y domingos, así que estas son todas sus salidas juntas.",
+    "horarios.hacia": ({ destino }) => `Hacia ${destino}`,
+    "horarios.otroExtremo": "el otro extremo",
+    "horarios.cada": ({ n }) => `cada ${n} min`,
+    "horarios.abrirHoja": "Abrir la hoja a tamaño completo ↗",
+    "horarios.hojaAlt": ({ sentido }) =>
+      `Hoja de horarios oficial del Consorcio para el sentido ${sentido} de esta línea.`,
+    "horarios.hojaError":
+      "No se ha podido cargar la hoja de este sentido. Prueba a abrirla en una pestaña nueva.",
+    "horarios.buscando": "Buscando horarios…",
+    "horarios.error": "No se han podido cargar los horarios.",
+
+    // Avisos de servicio
+    "avisos.enCurso": "En curso",
+    "avisos.programada": "Programada",
+    "avisos.terminada": "Ya terminada",
+    "avisos.sinFechas": "Sin fechas",
+    "avisos.nEnCurso": ({ n }) => (n === 1 ? "1 aviso en curso" : `${n} avisos en curso`),
+    "avisos.nProgramados": ({ n }) => (n === 1 ? "1 programado" : `${n} programados`),
+    "avisos.nAvisosProgramados": ({ n }) =>
+      n === 1 ? "1 aviso programado" : `${n} avisos programados`,
+    "avisos.ninguno": "Ningún aviso activo ahora mismo",
+    "avisos.verPdf": "Ver el aviso oficial (PDF) ↗",
+    "avisos.enTusLineas": ({ n }) => (n === 1 ? "1 aviso en tus líneas" : `${n} avisos en tus líneas`),
+    "avisos.deServicio": ({ n }) => (n === 1 ? "1 aviso de servicio" : `${n} avisos de servicio`),
+    "avisos.enEspanol": "",
+
+    // Planos y tarifas
+    "info.planos": "Planos",
+    "info.tarifas": "Billetes y tarifas",
+    "info.accesibilidad": "Accesibilidad",
+    "info.pestanaNueva": " (se abre en una pestaña nueva)",
+    "info.vigencia": "Precios vigentes desde el 1 de enero de 2026",
+    "info.web": "Web",
+    "info.accesibilidad.html": `
+      <p>En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa, y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la lista oficial.</p>
+      <p>En <strong>autobús no existe ese dato por parada</strong>: la EMT no lo publica y el CRTM marca casi todas sus paradas con un valor por defecto. Así que aquí no se afirma nada del bordillo ni de la acera.</p>
+      <p>Lo que sí vale para <strong>todas</strong> las paradas de la EMT:</p>
+      <ul>
+        <li>Sus autobuses tienen <strong>piso bajo y rampa</strong>, en el 100% de la flota. Es el único modo de transporte de Madrid que lo declara.</li>
+        <li>Todas llevan <strong>código NaviLens</strong> desde mayo de 2023 —4.499 marquesinas y 1.041 postes—, validado por la ONCE y el CERMI. Se lee con la cámara del móvil hasta a 15 metros y en movimiento, y dice en voz las líneas y los tiempos de espera.</li>
+      </ul>`,
+
+    // Planificador de Metro
+    "ruta.origen": "Origen",
+    "ruta.origenAuto": "· la más cercana a ti",
+    "ruta.destino": "Destino",
+    "ruta.origen.placeholder": "Estación de salida",
+    "ruta.destino.placeholder": "Estación de llegada",
+    "ruta.intercambiar": "Intercambiar origen y destino",
+    "ruta.intercambiar.titulo": "Intercambiar",
+    "ruta.criterio": "Qué ruta prefieres",
+    "ruta.rapida": "Más rápida",
+    "ruta.menosTransbordos": "Menos transbordos",
+    "ruta.ajustes": "Cortes y ajustes",
+    "ruta.ajustesActivos": ({ n }) => `Cortes y ajustes (${n} activos)`,
+    "ruta.lineasCerradas": "Líneas cerradas (pulsa para cerrar)",
+    "ruta.estacionesTachadas": "Estaciones tachadas",
+    "ruta.tachar": "Tachar",
+    "ruta.tachar.placeholder": "Estación",
+    "ruta.tachar.aria": "Estación que tachar",
+    "ruta.pasoSinParar":
+      "Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)",
+    "ruta.transbordoAndando": "Transbordo andando",
+    "ruta.esperaAlSubir": "Espera al subir",
+    "ruta.esperaMedia": "La media de cada línea",
+    "ruta.sinEspera": "Sin espera (ya estoy en el andén)",
+    "ruta.reabrirLinea": ({ numero }) => `Reabrir la línea ${numero}`,
+    "ruta.cerrarLinea": ({ numero }) => `Cerrar la línea ${numero}`,
+    "ruta.reabrirEstacion": "Reabrir esta estación",
+    "ruta.eligeEstaciones": "Elige el origen y el destino entre las estaciones de Metro.",
+    "ruta.mismaEstacion": "El origen y el destino son la misma estación.",
+    "ruta.error":
+      "No se ha podido calcular la ruta. Comprueba la conexión y vuelve a intentarlo.",
+    "ruta.sinCaminoConCortes":
+      "Con estos cortes no hay forma de llegar en Metro. Reabre alguna línea o estación.",
+    "ruta.sinCamino": "No hay forma de llegar en Metro entre estas dos estaciones.",
+    "ruta.sinTransbordos": "sin transbordos",
+    "ruta.nTransbordos": ({ n }) => (n === 1 ? "1 transbordo" : `${n} transbordos`),
+    "ruta.nParadas": ({ n }) => (n === 1 ? "1 parada" : `${n} paradas`),
+    "ruta.transbordoEn": ({ estacion }) => `Transbordo en ${estacion}`,
+    "ruta.direccion": ({ destino }) => `dirección ${destino}`,
+    "ruta.circular": "línea circular",
+    "ruta.estimado": "tiempo estimado",
+    "ruta.nota": ({ n }) =>
+      `Incluye ${n} min de espera al subir. Son tiempos medios de un día laborable: Metro publica frecuencias, no horarios.`,
+    "ruta.notaL3":
+      "La línea 3 no está en los datos oficiales del Consorcio: sus tiempos son una estimación a partir de la distancia entre estaciones.",
+    "ruta.posibles": "Rutas posibles",
+    "ruta.laMasRapida": "La más rápida",
+    "ruta.igualDeRapida": "Igual de rápida",
+    "ruta.andandoHasta": ({ estacion }) => `Andando hasta ${estacion}`,
+    "ruta.porLaCalle": " por la calle",
+    "ruta.aproximada": " · distancia aproximada",
+    "ruta.minAndando": ({ n }) => `${n} min andando`,
+
+    // Pie y otros
+    "pie.rutas": "Rutas en Metro",
+    "pie.planos": "Planos y tarifas",
+    "pie.privacidad": "Privacidad",
+    "pie.privacidad.titulo": "Privacidad y condiciones de uso",
+    "divisor": "Ajustar el ancho del panel",
+    "divisor.titulo": "Arrastra para ajustar el panel (doble clic para restablecer)",
+    "ubicacion": "Mi ubicación",
+  },
+
+  en: {
+    "pagina.titulo": "Moom — Madrid public transport in real time",
+    "idioma.cambiar": "Cambiar a español",
+    "idioma.otro": "ES",
+
+    "subtitulo.buscar": "Search for a stop or a line",
+    "subtitulo.llegadas": "Next arrivals",
+    "subtitulo.linea": "Line route",
+    "subtitulo.avisos": "EMT service alerts",
+    "subtitulo.planos": "Maps and fares",
+    "subtitulo.ruta": "Get there by Metro",
+    "buscador.etiqueta": "Search for a stop or a line",
+    "buscador.placeholder": "Search stop or line...",
+    "filtros.grupo": "Filter by network",
+    "filtros.todos": "All",
+    "filtros.todos.titulo": "All modes",
+    "filtros.urbano": "City bus",
+    "filtros.urbano.titulo": "City bus (EMT)",
+    "filtros.interurbano": "Intercity",
+    "filtros.interurbano.titulo": "Intercity bus (CRTM)",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Madrid Metro",
+    "accesibles.etiqueta": "Step-free",
+    "accesibles.aria": "Show only Metro stations with a lift or ramp",
+    "accesibles.titulo": "Only Metro stations with a lift or ramp",
+    "accesibles.nota":
+      "Only the Metro publishes whether each station has a lift or ramp. <strong>Every EMT bus has a ramp</strong> and all its stops have a NaviLens code, but there is no data on the kerb and pavement at each stop.",
+
+    "grupo.favoritos": "Favourites",
+    "grupo.cerca": "Near you",
+    "grupo.recientes": "Recent",
+    "grupo.sinResultados": "No results",
+    "grupo.lineas": "Lines",
+    "grupo.paradas": "Stops",
+    "favoritos.pista": "Your favourite stops and lines will appear here. Save them with the star.",
+    "favoritos.quitar": "Remove from favourites",
+    "favoritos.guardar": "Save to favourites",
+    "favoritos.sinLlegadas": "No arrivals",
+
+    "red.EMT": "City bus",
+    "red.CRTM": "Intercity bus",
+    "red.METRO": "Metro",
+
+    "ficha.linea": ({ numero, nombre, red }) => `Line ${numero}, ${nombre}, ${red}. See its route.`,
+    "ficha.parada": ({ partes }) => `${partes}. See next arrivals.`,
+    "ficha.codigo": ({ codigo }) => `Stop ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `stop ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `lines ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `${distancia} away`,
+    "ficha.comoLlegar": ({ nombre }) => `How to get to ${nombre} by Metro`,
+    "distancia.alLado": "right here",
+    "distancia.titulo": "Approximate walking time: straight line plus a margin",
+
+    "error.sinServidor":
+      "Couldn't reach the server, so the map is empty. Check your connection and reload the page.",
+    "error.llegadas": "Couldn't update the arrivals. The times you see may be out of date.",
+    "error.tiemposMetro": "Couldn't update the times. The ones you see may be out of date.",
+    "error.trenes": "Couldn't update the position of the trains.",
+    "error.recorrido": "Couldn't load the route of this line.",
+    "error.sinGeolocalizacion": "Your browser doesn't support geolocation.",
+    "error.ubicacion": "Couldn't get your location. Check the browser's permissions.",
+
+    "llegadas.buscandoTrenes": "Looking for the next trains…",
+    "llegadas.buscandoBuses": "Looking for the next arrivals…",
+    "llegadas.sinBuses": "No buses on their way right now.",
+    "llegadas.sinTrenes": "No trains on their way right now.",
+    "llegadas.errorParada": "Couldn't get the arrivals for this stop.",
+    "llegadas.errorEstacion": "Couldn't get the times for this station.",
+    "llegadas.llegando": "Arriving",
+    "llegadas.estaLlegando": "Arriving now",
+    "llegadas.min": "min",
+    "llegadas.luego": "Then",
+    "llegadas.horario": "timetable",
+    "llegadas.noTeDaTiempo": "You won't make it",
+    "llegadas.ahoraMismo": "just now",
+    "llegadas.haceSegundos": ({ n }) => `${n} s ago`,
+    "llegadas.haceMinutos": ({ n }) => `${n} min ago`,
+    "llegadas.actualizado": ({ hace }) => `Updated ${hace}`,
+    "llegadas.tuTardas": ({ n }) => `${n} min walk for you`,
+    "llegadas.verRuta": "Show this bus's route on the map",
+    "llegadas.quitarRuta": "Remove the route from the map",
+    "llegadas.verRecorridoLinea": ({ numero }) => `See the route of line ${numero}`,
+    "llegadas.linea": ({ numero }) => `Line ${numero}`,
+    "globo.llegaEn": ({ tiempo }) => `Arrives in ${tiempo}`,
+    "globo.llegaA": ({ hora }) => `Arrives at ${hora}`,
+    "globo.linea": ({ linea, destino }) => `Line ${linea} → ${destino}`,
+    "tren.sentido": ({ destino }) => `Towards ${destino}`,
+    "volver": "Back",
+    "volver.flecha": "← Back",
+    "volver.aBuscar": "← Back to search",
+    "comoLlegarDesdeAqui": "Get somewhere from here by Metro",
+
+    "acc.universal": "Fully accessible",
+    "acc.universal.detalle": "Lift or ramp, plus other accessibility measures",
+    "acc.ascensor": "Lift or ramp",
+    "acc.ascensor.detalle": "No other accessibility measures",
+    "acc.medidas": "No lift or ramp",
+    "acc.medidas.detalle": "Has other accessibility measures, but no lift or ramp",
+
+    "linea.paradas": ({ n }) => `${n} stops`,
+    "linea.hacia": ({ destino }) => `To ${destino}`,
+    "linea.sentido": ({ n }) => `Direction ${n}`,
+    "linea.sinRecorrido": "Route not available",
+    "linea.sinRecorrido.texto":
+      "The open data for this line doesn't include its list of stops. Its stops are on the map and their arrival times work as usual.",
+    "linea.paradaAria": ({ n, nombre }) => `Stop ${n}, ${nombre}. See next arrivals.`,
+    "linea.paradaFueraDelMapa": "This stop isn't on the map",
+    "horarios.titulo": "Timetable",
+    "horarios.sinDatos": "The open data doesn't include a timetable for this line.",
+    "horarios.sinTiposDeDia":
+      "The open data for this line doesn't tell weekdays, Saturdays and Sundays apart, so these are all its departures together.",
+    "horarios.hacia": ({ destino }) => `To ${destino}`,
+    "horarios.otroExtremo": "the other end",
+    "horarios.cada": ({ n }) => `every ${n} min`,
+    "horarios.abrirHoja": "Open the full-size sheet ↗",
+    "horarios.hojaAlt": ({ sentido }) =>
+      `Official Consorcio timetable for the ${sentido} direction of this line.`,
+    "horarios.hojaError": "Couldn't load the sheet for this direction. Try opening it in a new tab.",
+    "horarios.buscando": "Loading timetable…",
+    "horarios.error": "Couldn't load the timetable.",
+
+    "avisos.enCurso": "Ongoing",
+    "avisos.programada": "Scheduled",
+    "avisos.terminada": "Finished",
+    "avisos.sinFechas": "No dates",
+    "avisos.nEnCurso": ({ n }) => (n === 1 ? "1 ongoing alert" : `${n} ongoing alerts`),
+    "avisos.nProgramados": ({ n }) => `${n} scheduled`,
+    "avisos.nAvisosProgramados": ({ n }) => (n === 1 ? "1 scheduled alert" : `${n} scheduled alerts`),
+    "avisos.ninguno": "No active alerts right now",
+    "avisos.verPdf": "See the official notice (PDF, in Spanish) ↗",
+    "avisos.enTusLineas": ({ n }) => (n === 1 ? "1 alert on your lines" : `${n} alerts on your lines`),
+    "avisos.deServicio": ({ n }) => (n === 1 ? "1 service alert" : `${n} service alerts`),
+    "avisos.enEspanol": "EMT publishes its alerts in Spanish only.",
+
+    "info.planos": "Maps",
+    "info.tarifas": "Tickets and fares",
+    "info.accesibilidad": "Accessibility",
+    "info.pestanaNueva": " (opens in a new tab)",
+    "info.vigencia": "Prices in force since 1 January 2026",
+    "info.web": "Web",
+    "info.accesibilidad.html": `
+      <p>On the <strong>Metro</strong>, every station states whether it has a lift or ramp, and you can filter by it. That's 166 of 242; the rest aren't on the official list.</p>
+      <p>For <strong>buses this data doesn't exist per stop</strong>: EMT doesn't publish it and CRTM gives almost all its stops a default value. So nothing is claimed here about the kerb or the pavement.</p>
+      <p>What does hold for <strong>every</strong> EMT stop:</p>
+      <ul>
+        <li>Their buses have a <strong>low floor and a ramp</strong> across 100% of the fleet. It's the only mode of transport in Madrid that states this.</li>
+        <li>All of them have a <strong>NaviLens code</strong> since May 2023 (4,499 shelters and 1,041 poles), validated by ONCE and CERMI. The phone camera reads it from up to 15 metres away, even while moving, and it reads out the lines and waiting times.</li>
+      </ul>`,
+
+    "ruta.origen": "From",
+    "ruta.origenAuto": "· nearest to you",
+    "ruta.destino": "To",
+    "ruta.origen.placeholder": "Departure station",
+    "ruta.destino.placeholder": "Arrival station",
+    "ruta.intercambiar": "Swap origin and destination",
+    "ruta.intercambiar.titulo": "Swap",
+    "ruta.criterio": "Which route do you prefer",
+    "ruta.rapida": "Fastest",
+    "ruta.menosTransbordos": "Fewest changes",
+    "ruta.ajustes": "Closures and settings",
+    "ruta.ajustesActivos": ({ n }) => `Closures and settings (${n} active)`,
+    "ruta.lineasCerradas": "Closed lines (tap to close)",
+    "ruta.estacionesTachadas": "Closed stations",
+    "ruta.tachar": "Close",
+    "ruta.tachar.placeholder": "Station",
+    "ruta.tachar.aria": "Station to close",
+    "ruta.pasoSinParar":
+      "Trains run through closed stations without stopping (otherwise the track is cut)",
+    "ruta.transbordoAndando": "Walking between platforms",
+    "ruta.esperaAlSubir": "Wait when boarding",
+    "ruta.esperaMedia": "Each line's average",
+    "ruta.sinEspera": "No wait (I'm on the platform)",
+    "ruta.reabrirLinea": ({ numero }) => `Reopen line ${numero}`,
+    "ruta.cerrarLinea": ({ numero }) => `Close line ${numero}`,
+    "ruta.reabrirEstacion": "Reopen this station",
+    "ruta.eligeEstaciones": "Choose the origin and destination from the Metro stations.",
+    "ruta.mismaEstacion": "Origin and destination are the same station.",
+    "ruta.error": "Couldn't calculate the route. Check your connection and try again.",
+    "ruta.sinCaminoConCortes":
+      "With these closures there's no way to get there by Metro. Reopen a line or station.",
+    "ruta.sinCamino": "There's no way to get between these two stations by Metro.",
+    "ruta.sinTransbordos": "no changes",
+    "ruta.nTransbordos": ({ n }) => (n === 1 ? "1 change" : `${n} changes`),
+    "ruta.nParadas": ({ n }) => (n === 1 ? "1 stop" : `${n} stops`),
+    "ruta.transbordoEn": ({ estacion }) => `Change at ${estacion}`,
+    "ruta.direccion": ({ destino }) => `towards ${destino}`,
+    "ruta.circular": "circle line",
+    "ruta.estimado": "estimated time",
+    "ruta.nota": ({ n }) =>
+      `Includes ${n} min of waiting to board. These are average weekday times: Metro publishes frequencies, not timetables.`,
+    "ruta.notaL3":
+      "Line 3 isn't in the Consorcio's official data: its times are estimated from the distance between stations.",
+    "ruta.posibles": "Possible routes",
+    "ruta.laMasRapida": "Fastest",
+    "ruta.igualDeRapida": "Just as fast",
+    "ruta.andandoHasta": ({ estacion }) => `Walk to ${estacion}`,
+    "ruta.porLaCalle": " along the street",
+    "ruta.aproximada": " · approximate distance",
+    "ruta.minAndando": ({ n }) => `${n} min walk`,
+
+    "pie.rutas": "Metro trips",
+    "pie.planos": "Maps and fares",
+    "pie.privacidad": "Privacy",
+    "pie.privacidad.titulo": "Privacy and terms of use",
+    "divisor": "Resize the panel",
+    "divisor.titulo": "Drag to resize the panel (double-click to reset)",
+    "ubicacion": "My location",
+  },
+};
+
+const IDIOMAS = ["es", "en"];
+const CLAVE_IDIOMA = "moom:idioma";
+
+// Español para quien tenga el navegador en español o en otra lengua de
+// España (un madrileño con el móvil en catalán lee español sin problema);
+// inglés para todos los demás, que es el caso del turista. Elegido a mano,
+// se recuerda y manda sobre lo anterior.
+function idiomaInicial() {
+  try {
+    const guardado = localStorage.getItem(CLAVE_IDIOMA);
+    if (IDIOMAS.includes(guardado)) return guardado;
+  } catch {
+    // Sin localStorage (navegación privada estricta): se decide por el navegador.
+  }
+  const preferido = (navigator.languages?.[0] ?? navigator.language ?? "es").toLowerCase();
+  return /^(es|ca|eu|gl)\b/.test(preferido) ? "es" : "en";
+}
+
+let IDIOMA = idiomaInicial();
+
+// El texto de una clave en el idioma activo. Las claves con datos son
+// funciones: t("linea.paradas", { n: 3 }). Si falta en inglés, sale en
+// español antes que una clave vacía.
+function t(clave, datos = {}) {
+  const valor = TEXTOS[IDIOMA][clave] ?? TEXTOS.es[clave];
+  if (valor === undefined) {
+    console.warn("Texto sin traducir:", clave);
+    return clave;
+  }
+  return typeof valor === "function" ? valor(datos) : valor;
+}
+
+// Las etiquetas de días de los horarios vienen ya escritas en español del
+// precalculado (scripts/precalcular_horarios.py): las fijas por nombre y las
+// raras por iniciales («V, S» = viernes y sábado).
+const DIAS_EN_INGLES = {
+  "Laborables": "Weekdays",
+  "Lunes a jueves": "Monday to Thursday",
+  "Viernes": "Friday",
+  "Lunes a sábado": "Monday to Saturday",
+  "Sábados": "Saturdays",
+  "Fines de semana": "Weekends",
+  "Domingos y festivos": "Sundays and holidays",
+  "Todos los días": "Every day",
+  "Sin servicio": "No service",
+};
+const INICIALES_EN_INGLES = { L: "Mon", M: "Tue", X: "Wed", J: "Thu", V: "Fri", S: "Sat", D: "Sun" };
+
+function diasEnIdioma(dias) {
+  if (IDIOMA === "es") return dias;
+  if (DIAS_EN_INGLES[dias]) return DIAS_EN_INGLES[dias];
+  return dias
+    .split(", ")
+    .map((inicial) => INICIALES_EN_INGLES[inicial] ?? inicial)
+    .join(", ");
+}
+
+// Para los textos de contenido que viven en las propias tablas de app.js
+// (planos, tarifas): cada uno es { es: "...", en: "..." }.
+function enIdioma(texto) {
+  return typeof texto === "object" && texto !== null ? texto[IDIOMA] ?? texto.es : texto;
+}
+
+// Los textos fijos del HTML llevan su clave en atributos data-t:
+//   data-t           -> textContent
+//   data-t-html      -> innerHTML (solo textos propios de este archivo)
+//   data-t-placeholder, data-t-title, data-t-aria-label -> ese atributo
+function aplicarTextosFijos() {
+  document.documentElement.lang = IDIOMA;
+  document.title = t("pagina.titulo");
+  document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
+  document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));
+  [
+    ["data-t-placeholder", "placeholder"],
+    ["data-t-title", "title"],
+    ["data-t-aria-label", "aria-label"],
+  ].forEach(([marca, atributo]) =>
+    document
+      .querySelectorAll(`[${marca}]`)
+      .forEach((el) => el.setAttribute(atributo, t(el.getAttribute(marca))))
+  );
+}
+
+// Cambiar de idioma recarga la página: lo que hay pintado (llegadas, ruta,
+// avisos) se vuelve a pintar entero en el idioma nuevo sin tener que
+// rehacerlo vista a vista. La dirección (#/parada/72) se conserva, así que
+// se vuelve exactamente al mismo sitio. Es algo que se hace una vez.
+function cambiarIdioma(nuevo) {
+  try {
+    localStorage.setItem(CLAVE_IDIOMA, nuevo);
+  } catch {
+    // Sin localStorage el cambio dura lo que la página.
+  }
+  location.reload();
+}

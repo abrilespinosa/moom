@@ -70,11 +70,15 @@
       <!-- El logo va dentro del h1 y con alt: sigue siendo el título de la
            página para un lector de pantalla, aunque se vea como imagen. -->
       <h1><img id="logo" src="assets/logo.svg" alt="Moom" /></h1>
+      <!-- Cambio de idioma: enseña el OTRO idioma («EN» en español). Arriba
+           y a la vista nada más abrir, que es cuando lo busca un turista. -->
+      <button id="boton-idioma" type="button" data-t="idioma.otro"
+              data-t-aria-label="idioma.cambiar" data-t-title="idioma.cambiar">EN</button>
     </header>
 
     <!-- Fuera de la banda naranja: es texto que cambia con la vista
          (buscador / recorrido / llegadas), no parte del logotipo. -->
-    <p id="subtitulo-header">Busca una parada o una línea</p>
+    <p id="subtitulo-header" data-t="subtitulo.buscar">Busca una parada o una línea</p>
 
     <!-- Aviso de que los datos no se están pudiendo refrescar. Va aquí, por
          encima de las tres vistas, porque el fallo puede ocurrir en
@@ -85,13 +89,11 @@
     <!-- VISTA 1: buscador -->
     <div id="vista-busqueda">
       <div class="fila-buscador">
-        <label class="solo-lector" for="input-buscar">
-          Buscar una parada o una línea
-        </label>
+        <label class="solo-lector" for="input-buscar"><span data-t="buscador.etiqueta">Buscar una parada o una línea</span></label>
         <input
           type="text"
           id="input-buscar"
-          placeholder="Buscar parada o línea..."
+          placeholder="Buscar parada o línea..." data-t-placeholder="buscador.placeholder"
           autocomplete="off"
         />
       </div>
@@ -104,8 +106,8 @@
            Cada uno lleva el mismo icono con el que se dibuja esa fuente en el
            mapa, para que la correspondencia se vea sin explicarla. -->
       <div class="fila-filtros">
-        <div id="filtros-fuente" role="group" aria-label="Filtrar por red">
-          <button class="filtro-boton activo" aria-pressed="true" data-filtro="todos" title="Todos los modos">
+        <div id="filtros-fuente" role="group" aria-label="Filtrar por red" data-t-aria-label="filtros.grupo">
+          <button class="filtro-boton activo" aria-pressed="true" data-filtro="todos" title="Todos los modos" data-t-title="filtros.todos.titulo">
             <span class="filtro-icono">
               <!-- "Todos" no tiene icono propio de transporte, así que usa una
                    cuadrícula. Va en SVG y no en PNG para que herede el color
@@ -117,22 +119,22 @@
                 <rect x="13" y="13" width="8" height="8" rx="2" />
               </svg>
             </span>
-            <span class="filtro-etiqueta">Todos</span>
+            <span class="filtro-etiqueta" data-t="filtros.todos">Todos</span>
           </button>
 
-          <button class="filtro-boton" aria-pressed="false" data-filtro="EMT" title="Autobús urbano (EMT)">
+          <button class="filtro-boton" aria-pressed="false" data-filtro="EMT" title="Autobús urbano (EMT)" data-t-title="filtros.urbano.titulo">
             <span class="filtro-icono"><img src="assets/tesela-emt.svg" alt="" /></span>
-            <span class="filtro-etiqueta">Urbano</span>
+            <span class="filtro-etiqueta" data-t="filtros.urbano">Urbano</span>
           </button>
 
-          <button class="filtro-boton" aria-pressed="false" data-filtro="CRTM" title="Autobús interurbano (CRTM)">
+          <button class="filtro-boton" aria-pressed="false" data-filtro="CRTM" title="Autobús interurbano (CRTM)" data-t-title="filtros.interurbano.titulo">
             <span class="filtro-icono"><img src="assets/tesela-interurbano.svg" alt="" /></span>
-            <span class="filtro-etiqueta">Interurbano</span>
+            <span class="filtro-etiqueta" data-t="filtros.interurbano">Interurbano</span>
           </button>
 
-          <button class="filtro-boton" aria-pressed="false" data-filtro="METRO" title="Metro de Madrid">
+          <button class="filtro-boton" aria-pressed="false" data-filtro="METRO" title="Metro de Madrid" data-t-title="filtros.metro.titulo">
             <span class="filtro-icono"><img src="assets/tesela-metro.svg" alt="" /></span>
-            <span class="filtro-etiqueta">Metro</span>
+            <span class="filtro-etiqueta" data-t="filtros.metro">Metro</span>
           </button>
         </div>
 
@@ -146,8 +148,8 @@
            grupo vuelve a tener cuatro opciones, que es el límite de lo que
            cabe en la memoria de trabajo. -->
         <button id="filtro-accesibles" type="button" aria-pressed="false"
-                aria-label="Ver solo estaciones de Metro con ascensor o rampa"
-                title="Solo estaciones de Metro con ascensor o rampa">
+                aria-label="Ver solo estaciones de Metro con ascensor o rampa" data-t-aria-label="accesibles.aria"
+                title="Solo estaciones de Metro con ascensor o rampa" data-t-title="accesibles.titulo">
           <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19"
                fill="none" stroke="currentColor" stroke-width="2"
                stroke-linecap="round" stroke-linejoin="round">
@@ -156,7 +158,7 @@
             <path d="M16.5 13l2 5" />
             <path d="M15.5 15.5a5 5 0 1 1-5.5-4" />
           </svg>
-          <span class="accesibles-etiqueta">Accesible</span>
+          <span class="accesibles-etiqueta" data-t="accesibles.etiqueta">Accesible</span>
         </button>
       </div>
 
@@ -165,7 +167,7 @@
            accesibles, que es lo contrario de lo que pasa: la flota de la EMT
            es la única 100% accesible de Madrid. Lo que no existe es el dato
            de cada parada. -->
-      <p id="nota-accesibles" hidden>
+      <p id="nota-accesibles" hidden data-t-html="accesibles.nota">
         Solo el Metro publica si cada estación tiene ascensor o rampa.
         <strong>Los autobuses de la EMT llevan rampa en toda la flota</strong>
         y todas sus paradas tienen código NaviLens, pero del bordillo y la
@@ -183,7 +185,7 @@
     <!-- VISTA 2: recorrido de una línea (oculta al inicio) -->
     <div id="vista-linea">
       <div id="cabecera-linea">
-        <button id="boton-volver-linea" class="boton-volver">← Volver a buscar</button>
+        <button id="boton-volver-linea" class="boton-volver" data-t="volver.aBuscar">← Volver a buscar</button>
 
         <div id="tarjeta-linea">
           <span id="distintivo-linea" class="tarjeta-linea"></span>
@@ -204,7 +206,7 @@
            normalmente quiere ver por dónde pasa, no la tabla entera; y en
            una interurbana esa tabla son cincuenta filas. -->
       <details id="horarios-linea">
-        <summary>Horarios de paso</summary>
+        <summary data-t="horarios.titulo">Horarios de paso</summary>
         <div id="contenido-horarios"></div>
       </details>
 
@@ -223,7 +225,7 @@
              que en móvil quedaba al 83% de la pantalla (crítica 2026-12-04). -->
         <div id="tarjeta-parada">
           <button id="boton-volver" class="boton-volver boton-volver-ficha" type="button"
-                  aria-label="Volver" title="Volver">←</button>
+                  aria-label="Volver" title="Volver" data-t-aria-label="volver" data-t-title="volver">←</button>
           <img id="icono-parada-actual" alt="" />
           <div id="datos-parada">
             <h2 id="nombre-parada-actual" tabindex="-1"></h2>
@@ -240,12 +242,12 @@
            estación ya puesta como origen. Lo enseña app.js. Va DEBAJO de
            los tiempos: estaba entre la estación y sus llegadas, empujando
            hacia abajo el dato por el que se abre la ficha (principio 6). -->
-      <button id="boton-ir-desde" type="button" hidden>Cómo llegar desde aquí en Metro</button>
+      <button id="boton-ir-desde" type="button" hidden data-t="comoLlegarDesdeAqui">Cómo llegar desde aquí en Metro</button>
     </div>
 
     <!-- VISTA 4: incidencias (oculta al inicio) -->
     <div id="vista-incidencias">
-      <button id="boton-volver-incidencias" class="boton-volver">← Volver</button>
+      <button id="boton-volver-incidencias" class="boton-volver" data-t="volver.flecha">← Volver</button>
       <h2 id="titulo-incidencias" tabindex="-1"></h2>
       <ul id="lista-incidencias"></ul>
     </div>
@@ -253,59 +255,59 @@
     <!-- VISTA: cómo llegar en Metro. Se entra desde el pie o desde la ficha
          de una estación; ver la sección PLANIFICADOR DE METRO de app.js. -->
     <div id="vista-ruta-metro">
-      <button id="boton-volver-ruta" class="boton-volver">← Volver</button>
+      <button id="boton-volver-ruta" class="boton-volver" data-t="volver.flecha">← Volver</button>
 
       <div class="ruta-extremos">
         <label class="ruta-campo">
-          <span>Origen <em id="ruta-origen-auto" hidden>· la más cercana a ti</em></span>
+          <span><span data-t="ruta.origen">Origen</span> <em id="ruta-origen-auto" hidden data-t="ruta.origenAuto">· la más cercana a ti</em></span>
           <input id="ruta-origen" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación de salida" />
+                 placeholder="Estación de salida" data-t-placeholder="ruta.origen.placeholder" />
         </label>
         <button id="ruta-intercambiar" type="button"
-                aria-label="Intercambiar origen y destino" title="Intercambiar">⇅</button>
+                aria-label="Intercambiar origen y destino" title="Intercambiar" data-t-aria-label="ruta.intercambiar" data-t-title="ruta.intercambiar.titulo">⇅</button>
         <label class="ruta-campo">
-          <span>Destino</span>
+          <span data-t="ruta.destino">Destino</span>
           <input id="ruta-destino" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación de llegada" />
+                 placeholder="Estación de llegada" data-t-placeholder="ruta.destino.placeholder" />
         </label>
       </div>
       <datalist id="ruta-estaciones"></datalist>
 
-      <div id="ruta-criterio" role="group" aria-label="Qué ruta prefieres">
-        <button type="button" data-criterio="rapida" aria-pressed="true">Más rápida</button>
-        <button type="button" data-criterio="menos_transbordos" aria-pressed="false">Menos transbordos</button>
+      <div id="ruta-criterio" role="group" aria-label="Qué ruta prefieres" data-t-aria-label="ruta.criterio">
+        <button type="button" data-criterio="rapida" aria-pressed="true" data-t="ruta.rapida">Más rápida</button>
+        <button type="button" data-criterio="menos_transbordos" aria-pressed="false" data-t="ruta.menosTransbordos">Menos transbordos</button>
       </div>
 
       <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por
            debajo del pliegue, que es lo que se ha venido a ver. -->
       <details id="ruta-ajustes">
-        <summary>Cortes y ajustes</summary>
+        <summary data-t="ruta.ajustes">Cortes y ajustes</summary>
 
-        <p class="ruta-ajuste-titulo" id="titulo-lineas-cerradas">Líneas cerradas (pulsa para cerrar)</p>
+        <p class="ruta-ajuste-titulo" id="titulo-lineas-cerradas" data-t="ruta.lineasCerradas">Líneas cerradas (pulsa para cerrar)</p>
         <div id="ruta-lineas" role="group" aria-labelledby="titulo-lineas-cerradas"></div>
 
-        <p class="ruta-ajuste-titulo">Estaciones tachadas</p>
+        <p class="ruta-ajuste-titulo" data-t="ruta.estacionesTachadas">Estaciones tachadas</p>
         <div class="ruta-tachar">
           <input id="ruta-tachar" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación" aria-label="Estación que tachar" />
-          <button id="ruta-boton-tachar" type="button">Tachar</button>
+                 placeholder="Estación" aria-label="Estación que tachar" data-t-placeholder="ruta.tachar.placeholder" data-t-aria-label="ruta.tachar.aria" />
+          <button id="ruta-boton-tachar" type="button" data-t="ruta.tachar">Tachar</button>
         </div>
         <div id="ruta-tachadas"></div>
         <label class="ruta-casilla">
           <input type="checkbox" id="ruta-paso" />
-          <span>Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)</span>
+          <span data-t="ruta.pasoSinParar">Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)</span>
         </label>
 
         <label class="ruta-deslizador">
-          <span>Transbordo andando <b id="ruta-valor-transbordo">4 min</b></span>
+          <span><span data-t="ruta.transbordoAndando">Transbordo andando</span> <b id="ruta-valor-transbordo">4 min</b></span>
           <input type="range" id="ruta-transbordo" min="1" max="10" step="0.5" value="4" />
         </label>
 
         <label class="ruta-deslizador">
-          <span>Espera al subir</span>
+          <span data-t="ruta.esperaAlSubir">Espera al subir</span>
           <select id="ruta-espera">
-            <option value="">La media de cada línea</option>
-            <option value="0">Sin espera (ya estoy en el andén)</option>
+            <option value="" data-t="ruta.esperaMedia">La media de cada línea</option>
+            <option value="0" data-t="ruta.sinEspera">Sin espera (ya estoy en el andén)</option>
             <option value="120">2 min</option>
             <option value="240">4 min</option>
             <option value="360">6 min</option>
@@ -317,7 +319,7 @@
     </div>
 
     <div id="vista-informacion">
-      <button id="boton-volver-informacion" class="boton-volver">← Volver</button>
+      <button id="boton-volver-informacion" class="boton-volver" data-t="volver.flecha">← Volver</button>
       <div id="contenido-informacion"></div>
     </div>
 
@@ -332,13 +334,13 @@
          Medido: los dos botones ocupaban 104px de los 333 que había por
          delante del primer resultado. -->
     <p id="pie-legal">
-      <button id="boton-ruta-metro" type="button">Rutas en Metro</button>
-      <button id="boton-informacion" type="button">Planos y tarifas</button>
+      <button id="boton-ruta-metro" type="button" data-t="pie.rutas">Rutas en Metro</button>
+      <button id="boton-informacion" type="button" data-t="pie.planos">Planos y tarifas</button>
       <!-- Solo "Privacidad": con el texto entero el pie se partía en dos
            líneas, y es fijo en todas las vistas, encima de los tiempos. La
            página se titula "Privacidad y condiciones de uso", y el title lo
            dice para quien pase el ratón. -->
-      <a href="privacidad.html" title="Privacidad y condiciones de uso">Privacidad</a>
+      <a href="privacidad.html" id="enlace-privacidad" title="Privacidad y condiciones de uso" data-t="pie.privacidad" data-t-title="pie.privacidad.titulo">Privacidad</a>
     </p>
 
   </main>
@@ -350,8 +352,8 @@
     id="divisor"
     role="separator"
     aria-orientation="vertical"
-    aria-label="Ajustar el ancho del panel"
-    title="Arrastra para ajustar el panel (doble clic para restablecer)"
+    aria-label="Ajustar el ancho del panel" data-t-aria-label="divisor"
+    title="Arrastra para ajustar el panel (doble clic para restablecer)" data-t-title="divisor.titulo"
     tabindex="0"
   ></div>
 
@@ -366,7 +368,7 @@
   <!-- Botón flotante sobre el mapa, no dentro del panel -->
   <!-- La flecha de «navegar» del kit de marca, en SVG: el emoji 📍 era el
        único glifo sin dibujar de la interfaz y cambiaba según el sistema. -->
-  <button id="boton-ubicacion" type="button" title="Mi ubicación" aria-label="Mi ubicación">
+  <button id="boton-ubicacion" type="button" title="Mi ubicación" aria-label="Mi ubicación" data-t-title="ubicacion" data-t-aria-label="ubicacion">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path d="M21 3L3 10.5l7.5 3 3 7.5z" fill="currentColor" />
     </svg>
@@ -378,6 +380,7 @@
   <!-- Nuestra propia lógica, separada en su propio archivo.
        Va al final del body para que, cuando se ejecute, los elementos
        del HTML (input, mapa, etc.) ya existan en la página. -->
+  <script src="textos.js"></script>
   <script src="app.js"></script>
 
 </body>
