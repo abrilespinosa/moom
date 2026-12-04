@@ -1353,38 +1353,39 @@ body {
   margin-left: auto;
 }
 
-/* --- MARCADOR DE "MI UBICACIÓN" (punto azul tipo Google Maps) ---
+/* --- MARCADOR DE "MI UBICACIÓN" ---
    Dos capas: un halo translúcido grande (igual que Google Maps marca
    el margen de error del GPS) y un punto sólido pequeño encima,
-   centrado con position:absolute + transform.
-
-   Se queda azul a propósito, fuera de la paleta naranja: es la convención
-   universal de "estás aquí" y, siendo un punto más sobre el mapa, conviene
-   que no se confunda ni con una parada ni con un vehículo. */
+   centrado con position:absolute + transform. */
 .icono-ubicacion {
   background: transparent;
   border: none;
 }
 
+/* «Estás aquí» en el naranja de marca (decisión de la autora, 2026-12-04;
+   antes era el azul de sistema por convención cartográfica). No se confunde
+   con la parada elegida porque esa es un CUADRADO (su tesela) y esto un
+   círculo. El canto blanco y la sombra lo despegan de las calles amarillas
+   de los tiles de CARTO, que tienen un tono parecido. */
 .halo-ubicacion {
   width: 36px;
   height: 36px;
-  background: rgba(24, 144, 255, 0.25);
+  background: rgba(245, 166, 35, 0.28);
   border-radius: 50%;
   position: relative;
 }
 
 .punto-ubicacion {
-  width: 14px;
-  height: 14px;
-  background: var(--azul);
-  border: 2px solid white;
+  width: 16px;
+  height: 16px;
+  background: var(--acento);
+  border: 3px solid white;
   border-radius: 50%;
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 1px 4px rgba(31, 41, 55, 0.45);
 }
 /* ============================================================
    MÓVIL — HOJA INFERIOR DESLIZABLE
