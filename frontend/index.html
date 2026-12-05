@@ -70,10 +70,21 @@
       <!-- El logo va dentro del h1 y con alt: sigue siendo el título de la
            página para un lector de pantalla, aunque se vea como imagen. -->
       <h1><img id="logo" src="assets/logo.svg" alt="Moom" /></h1>
-      <!-- Cambio de idioma: enseña el OTRO idioma («EN» en español). Arriba
-           y a la vista nada más abrir, que es cuando lo busca un turista. -->
-      <button id="boton-idioma" type="button" data-t="idioma.otro"
-              data-t-aria-label="idioma.cambiar" data-t-title="idioma.cambiar">EN</button>
+      <!-- Cambio de idioma. Arriba y a la vista nada más abrir, que es cuando
+           lo busca un turista. Se ve una pastilla con el idioma ACTUAL; encima,
+           transparente, un <select> nativo, que en el móvil abre el selector
+           del sistema. Iniciales y no banderas: un idioma no es un país (el
+           inglés no es ni Reino Unido ni Estados Unidos), y la interfaz no
+           lleva emojis. Cada idioma se escribe en su propia lengua, que es como
+           lo busca quien no lee las otras. -->
+      <div id="selector-idioma">
+        <span id="idioma-actual" aria-hidden="true">ES</span>
+        <select id="boton-idioma" data-t-aria-label="idioma.elegir" data-t-title="idioma.elegir">
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+        </select>
+      </div>
     </header>
 
     <!-- Fuera de la banda naranja: es texto que cambia con la vista

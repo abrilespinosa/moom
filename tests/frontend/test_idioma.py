@@ -1,5 +1,5 @@
 """
-La aplicación en inglés, para quien no lee español (turistas). Los tests van
+La aplicación en inglés y en francés, para quien no lee español (turistas). Los tests van
 en español (conftest fija «moom:idioma»); este lo cambia a mano.
 """
 
@@ -22,7 +22,7 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
           filtro: document.querySelector('[data-filtro="EMT"] .filtro-etiqueta').textContent,
-          boton: document.getElementById("boton-idioma").textContent,
+          boton: document.getElementById("idioma-actual").textContent,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
           parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
@@ -33,11 +33,40 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["lang"] == "en"
     assert resultado["placeholder"] == "Search stop or line..."
     assert resultado["filtro"] == "City bus"
-    assert resultado["boton"] == "ES", "el botón ofrece el OTRO idioma"
+    assert resultado["boton"] == "EN", "la pastilla enseña el idioma ACTUAL"
     assert "Stops" in resultado["grupos"]
     # El nombre de la parada no se traduce: es el que está en la calle.
     assert "Cibeles" in resultado["parada"]
     assert resultado["minutos"] == "Arriving"
+
+
+def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
+    resultado = render("""
+        IDIOMA = "fr";
+        aplicarTextosFijos();
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((g) => g.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+        });
+    """)
+
+    assert resultado["lang"] == "fr"
+    assert resultado["placeholder"] == "Arrêt ou ligne..."
+    assert resultado["boton"] == "FR"
+    assert "Arrêts" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Ven, Sam"
+    assert resultado["precio"] == "1,50 € à 2,00 €"
 
 
 def test_en_espanol_por_defecto_en_los_tests(render):
