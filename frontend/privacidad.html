@@ -81,6 +81,14 @@
       text-decoration: underline;
     }
 
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
     h1 {
       font-size: 28px;
       line-height: 1.25;
@@ -167,8 +175,9 @@
 
   <main>
     <a class="volver" href="index.html" id="volver">← Volver al mapa</a>
+    <p class="otro-idioma"><a href="privacy.html" lang="en" hreflang="en">Read in English</a></p>
     <h1>Privacidad y condiciones de uso</h1>
-    <p class="actualizado">Última actualización: 1 de septiembre de 2026</p>
+    <p class="actualizado">Última actualización: 4 de diciembre de 2026</p>
 
     <p>
       Moom es un proyecto personal sin ánimo de lucro que muestra en un mapa el
@@ -219,7 +228,7 @@
 
     <h3>Lo que se guarda en tu navegador</h3>
     <p>
-      Moom <strong>no usa cookies</strong>. Guarda tres cosas con
+      Moom <strong>no usa cookies</strong>. Guarda cuatro cosas con
       <code>localStorage</code>, que es almacenamiento del propio navegador y
       nunca viaja a ningún servidor:
     </p>
@@ -236,6 +245,10 @@
       <li>
         <strong>El ancho del panel</strong> (<code>moom:ancho-panel</code>): la
         anchura que elijes arrastrando el divisor.
+      </li>
+      <li>
+        <strong>El idioma</strong> (<code>moom:idioma</code>): español o
+        inglés, solo si lo cambias con el botón de la cabecera.
       </li>
     </ul>
     <p>
@@ -317,9 +330,10 @@
       </p>
     </div>
     <p>
-      La distancia y el tiempo andando son una <strong>estimación</strong>: se
-      calculan en línea recta más un margen por el rodeo de las manzanas, no
-      con una ruta a pie real. Ante cualquier duda, la información válida es la
+      La distancia y el tiempo andando son una <strong>estimación</strong>. En
+      «Cerca de ti» se calculan en línea recta más un margen por el rodeo de
+      las manzanas; en las rutas de Metro, por las calles de OpenStreetMap,
+      que pueden no reflejar una obra o un paso cerrado. Ante cualquier duda, la información válida es la
       de los canales oficiales de
       <a href="https://www.emtmadrid.es">EMT Madrid</a>,
       <a href="https://www.metromadrid.es">Metro de Madrid</a> y el
@@ -357,7 +371,8 @@
       condiciones de uso de la EMT, se cita expresamente a
       <strong>EMT Madrid MobilityLabs</strong> como fuente de sus datos. La
       cartografía es de <strong>OpenStreetMap</strong> y
-      <strong>CARTO</strong>. La tipografía es
+      <strong>CARTO</strong>, y las calles de las rutas a pie son © colaboradores
+      de OpenStreetMap bajo la licencia ODbL. La tipografía es
       <strong>Inter</strong>, de Rasmus Andersson, bajo SIL Open Font License
       1.1.
     </p>

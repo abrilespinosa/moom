@@ -474,6 +474,17 @@ def _sustituir_leaflet(ruta_index):
         '<script src="leaflet_falso.js"></script>',
     )
 
+    # Los tests leen los textos en español. El Chrome de los tests tiene el
+    # navegador en inglés, y la app elegiría inglés sola (textos.js), así que
+    # se fija el idioma antes de que cargue. Un test que quiera probar el
+    # inglés lo cambia él mismo.
+    html = html.replace(
+        '<script src="textos.js"></script>',
+        '<script>localStorage.setItem("moom:idioma", "es");</script>\n'
+        '  <script src="textos.js"></script>',
+    )
+    assert 'moom:idioma' in html, "No se fijó el idioma de los tests en index.html"
+
     # Su hoja de estilos tampoco hace falta y solo mete ruido en las medidas.
     html = html.replace('<link rel="stylesheet" href="assets/leaflet/leaflet.css" />', "")
 

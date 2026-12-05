@@ -29,7 +29,9 @@
 // v5: logo en blanco, favicon e iconos con el isotipo del kit y teselas de
 // red. Logo y favicon cambian de contenido sin cambiar de nombre, y van caché
 // primero: sin subir esto, quien ya los tuviera los vería viejos para siempre.
-const VERSION = "moom-v5";
+// v6: la versión en inglés añade textos.js (sin él app.js no arranca) y
+// privacy.html a la concha.
+const VERSION = "moom-v6";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -38,8 +40,10 @@ const CONCHA = [
   "/index.html",
   "/style.css",
   "/tipografia.css",
+  "/textos.js",
   "/app.js",
   "/privacidad.html",
+  "/privacy.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",

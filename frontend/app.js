@@ -10,6 +10,18 @@
 // relativa apuntaría al 5500, donde no hay backend. De ahí la distinción.
 const EN_DESARROLLO_LOCAL = location.port === "5500";
 
+// Los textos fijos del HTML, en el idioma elegido (ver textos.js), antes de
+// que nada más se pinte.
+aplicarTextosFijos();
+document.getElementById("boton-idioma").addEventListener("click", () =>
+  cambiarIdioma(IDIOMA === "es" ? "en" : "es")
+);
+
+// La página de privacidad tiene su versión en inglés.
+if (IDIOMA === "en") {
+  document.getElementById("enlace-privacidad").href = "privacy.html";
+}
+
 const URL_BACKEND = EN_DESARROLLO_LOCAL ? "http://127.0.0.1:8000" : "/api";
 
 // Número de parada que vamos a consultar
@@ -180,7 +192,7 @@ async function dibujarParadas() {
   } catch (error) {
     console.error("No se pudieron cargar las paradas:", error);
     mostrarAvisoConexion(
-      "No se ha podido conectar con el servidor, así que el mapa está vacío. Comprueba que el backend está arrancado y recarga la página."
+      t("error.sinServidor")
     );
     return;
   }
@@ -695,7 +707,7 @@ const ESTRELLA_SVG = `
 `;
 
 function pintarEstadoFavorito(boton, guardado) {
-  const etiqueta = guardado ? "Quitar de favoritos" : "Guardar en favoritos";
+  const etiqueta = guardado ? t("favoritos.quitar") : t("favoritos.guardar");
 
   boton.classList.toggle("activo", guardado);
   boton.setAttribute("aria-pressed", guardado ? "true" : "false");
@@ -857,9 +869,9 @@ function crearBotonDeResultado(alPulsar, etiqueta) {
 // Nombre legible de cada red, para distinguir en los resultados una línea
 // de otra con el mismo número: la 1 existe en EMT y en Metro a la vez.
 const NOMBRE_DE_FUENTE = {
-  EMT: "Bus urbano",
-  CRTM: "Bus interurbano",
-  METRO: "Metro",
+  EMT: t("red.EMT"),
+  CRTM: t("red.CRTM"),
+  METRO: t("red.METRO"),
 };
 
 function crearResultadoDeLinea(linea) {
@@ -877,7 +889,7 @@ function crearResultadoDeLinea(linea) {
 
   const boton = crearBotonDeResultado(
     () => seleccionarLinea(linea),
-    `Línea ${linea.numero}, ${linea.nombre}, ${fuente}. Ver su recorrido.`
+    t("ficha.linea", { numero: linea.numero, nombre: linea.nombre, red: fuente })
   );
   boton.innerHTML = `
     <span class="tarjeta-linea"${estilo}>${escaparHTML(linea.numero)}</span>
@@ -971,7 +983,7 @@ function describirDistancia(metros) {
   const minutos = Math.round(metros / VELOCIDAD_ANDANDO * 60);
 
   // Por debajo de un minuto el número sobra y encima suena raro ("0 min").
-  const tiempo = minutos < 1 ? "aquí al lado" : `${minutos} min`;
+  const tiempo = minutos < 1 ? t("distancia.alLado") : `${minutos} min`;
 
   const distancia =
     metros < 1000
@@ -991,7 +1003,7 @@ function crearEtiquetaDistancia(parada) {
   const etiqueta = document.createElement("span");
   etiqueta.className = "distancia-andando";
   etiqueta.textContent = describirDistancia(metros);
-  etiqueta.title = "Tiempo andando aproximado, en línea recta más un margen";
+  etiqueta.title = t("distancia.titulo");
   return etiqueta;
 }
 
@@ -1022,7 +1034,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   const lineas = lineasDeLaParada(parada.id);
   // El código solo en autobús, que es donde está escrito en la marquesina y
   // sirve para buscarla.
-  const codigo = parada.fuente === "METRO" ? null : `Parada ${codigoDeParada(parada)}`;
+  const codigo = parada.fuente === "METRO" ? null : t("ficha.codigo", { codigo: codigoDeParada(parada) });
   const chips = crearChipsDeParada(lineas, codigo);
   if (chips) {
     texto.appendChild(chips);
@@ -1038,9 +1050,9 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   // tres. La píldora de silla de ruedas —hecha justo para quien depende de
   // ella— era inaudible con lector de pantalla.
   const partes = [parada.nombre, fuente];
-  if (parada.fuente !== "METRO") partes.push(`parada ${codigoDeParada(parada)}`);
+  if (parada.fuente !== "METRO") partes.push(t("ficha.codigoAria", { codigo: codigoDeParada(parada) }));
   if (lineas.length > 0) {
-    partes.push(`líneas ${lineas.map((linea) => linea.numero).join(", ")}`);
+    partes.push(t("ficha.lineasAria", { lineas: lineas.map((linea) => linea.numero).join(", ") }));
   }
 
   const grado = GRADOS_DE_ACCESIBILIDAD[parada.accesibilidad];
@@ -1050,12 +1062,12 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
 
   const metros = distanciaAndando(parada);
   if (metros !== null) {
-    partes.push(`a ${describirDistancia(metros)}`);
+    partes.push(t("ficha.distanciaAria", { distancia: describirDistancia(metros) }));
   }
 
   const boton = crearBotonDeResultado(
     () => seleccionarParada(parada),
-    `${partes.join(", ")}. Ver próximas llegadas.`
+    t("ficha.parada", { partes: partes.join(", ") })
   );
 
   // El icono de la red, en el mismo hueco de 34px donde las líneas llevan su
@@ -1099,7 +1111,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
     const ruta = document.createElement("button");
     ruta.type = "button";
     ruta.className = "boton-ruta";
-    ruta.title = `Cómo llegar a ${parada.nombre} en Metro`;
+    ruta.title = t("ficha.comoLlegar", { nombre: parada.nombre });
     ruta.setAttribute("aria-label", ruta.title);
     ruta.innerHTML = SVG_RUTA;
     ruta.addEventListener("click", () => irEnMetroA(parada));
@@ -1136,7 +1148,7 @@ function pintarFavoritos() {
     return [];
   }
 
-  listaResultados.appendChild(encabezadoDeGrupo("Favoritos"));
+  listaResultados.appendChild(encabezadoDeGrupo(t("grupo.favoritos")));
   lineas.forEach((l) => listaResultados.appendChild(crearResultadoDeLinea(l)));
   paradas.forEach((p, i) =>
     listaResultados.appendChild(
@@ -1213,7 +1225,7 @@ async function rellenarTiempoFavorito(hueco) {
 
   hueco.innerHTML = "";
   if (!llegada) {
-    hueco.textContent = "Sin llegadas";
+    hueco.textContent = t("favoritos.sinLlegadas");
     return;
   }
 
@@ -1247,7 +1259,7 @@ function actualizarResultadosBusqueda() {
       const cercanas = paradasCercanas().filter((p) => !yaListadas.includes(p));
 
       if (cercanas.length > 0) {
-        listaResultados.appendChild(encabezadoDeGrupo("Cerca de ti"));
+        listaResultados.appendChild(encabezadoDeGrupo(t("grupo.cerca")));
         cercanas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
         yaListadas = [...yaListadas, ...cercanas];
       }
@@ -1265,7 +1277,7 @@ function actualizarResultadosBusqueda() {
       .slice(0, MAXIMO_RECIENTES);
 
     if (recientes.length > 0) {
-      listaResultados.appendChild(encabezadoDeGrupo("Recientes"));
+      listaResultados.appendChild(encabezadoDeGrupo(t("grupo.recientes")));
       recientes.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
     }
 
@@ -1274,8 +1286,7 @@ function actualizarResultadosBusqueda() {
     if (FAVORITOS.paradas.size === 0 && FAVORITOS.lineas.size === 0) {
       const pista = document.createElement("li");
       pista.className = "pista-favoritos";
-      pista.textContent =
-        "Aquí aparecerán tus paradas y líneas favoritas. Guárdalas con la estrella.";
+      pista.textContent = t("favoritos.pista");
       listaResultados.appendChild(pista);
     }
     return;
@@ -1285,17 +1296,17 @@ function actualizarResultadosBusqueda() {
   const paradas = buscarParadas(texto);
 
   if (lineas.length === 0 && paradas.length === 0) {
-    listaResultados.appendChild(encabezadoDeGrupo("Sin resultados"));
+    listaResultados.appendChild(encabezadoDeGrupo(t("grupo.sinResultados")));
     return;
   }
 
   if (lineas.length > 0) {
-    listaResultados.appendChild(encabezadoDeGrupo("Líneas"));
+    listaResultados.appendChild(encabezadoDeGrupo(t("grupo.lineas")));
     lineas.forEach((l) => listaResultados.appendChild(crearResultadoDeLinea(l)));
   }
 
   if (paradas.length > 0) {
-    listaResultados.appendChild(encabezadoDeGrupo("Paradas"));
+    listaResultados.appendChild(encabezadoDeGrupo(t("grupo.paradas")));
     paradas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
   }
 }
@@ -1444,7 +1455,7 @@ function seleccionarParada(parada, origen = "busqueda") {
   actualizarVisibilidadParadas();
 
   mostrarVista("llegadas");
-  subtituloHeader.textContent = "Próximas llegadas";
+  subtituloHeader.textContent = t("subtitulo.llegadas");
 
   // En móvil la hoja recogida es más alta en llegadas (ver --hoja-recogida
   // en style.css), así que se vuelve a colocar, y la parada se sube a la
@@ -1472,8 +1483,8 @@ function seleccionarParada(parada, origen = "busqueda") {
   // tarjetas en pantalla y sustituirlas por un mensaje sería un parpadeo.
   mostrarMensajeEnPanel(
     parada.fuente === "METRO"
-      ? "Buscando próximos trenes…"
-      : "Buscando próximas llegadas…"
+      ? t("llegadas.buscandoTrenes")
+      : t("llegadas.buscandoBuses")
   );
 
   // Limpiamos el buscador para la próxima vez que se use. Repintar la lista
@@ -1503,8 +1514,8 @@ function soltarLaParadaYVolver(destino = vistaDeOrigen) {
   mostrarVista(destino);
   subtituloHeader.textContent =
     destino === "linea"
-      ? "Recorrido de la línea"
-      : "Busca una parada o una línea";
+      ? t("subtitulo.linea")
+      : t("subtitulo.buscar");
 
   // Quitamos el resaltado, ya no hay una parada "activa"
   if (paradaSeleccionada && paradaSeleccionada.circuloEnMapa) {
@@ -1538,7 +1549,7 @@ let lineaActual = null;
 botonVolverLinea.addEventListener("click", () => {
   lineaActual = null;
   mostrarVista("busqueda");
-  subtituloHeader.textContent = "Busca una parada o una línea";
+  subtituloHeader.textContent = t("subtitulo.buscar");
 });
 
 // Pinta la lista ordenada de paradas de uno de los sentidos, y marca su
@@ -1551,7 +1562,7 @@ function pintarSentido(indice) {
     boton.classList.toggle("activo", i === indice)
   );
 
-  tituloRecorrido.textContent = `${sentido.paradas.length} paradas`;
+  tituloRecorrido.textContent = t("linea.paradas", { n: sentido.paradas.length });
   listaRecorrido.innerHTML = "";
 
   sentido.paradas.forEach((paradaDeLaLinea, posicion) => {
@@ -1573,7 +1584,7 @@ function pintarSentido(indice) {
       // el recorrido se pueda recorrer con el tabulador.
       const boton = crearBotonDeResultado(
         () => seleccionarParada(parada, "linea"),
-        `Parada ${posicion + 1}, ${paradaDeLaLinea.nombre}. Ver próximas llegadas.`
+        t("linea.paradaAria", { n: posicion + 1, nombre: paradaDeLaLinea.nombre })
       );
       boton.innerHTML = contenido;
       item.appendChild(boton);
@@ -1584,7 +1595,7 @@ function pintarSentido(indice) {
       // sin poder abrirla.
       item.style.cursor = "default";
       item.style.opacity = "0.5";
-      item.title = "Esta parada no está en el mapa";
+      item.title = t("linea.paradaFueraDelMapa");
     }
 
     listaRecorrido.appendChild(item);
@@ -1698,7 +1709,9 @@ async function seleccionarLinea(linea) {
       boton.className = "boton-sentido";
       // «Hacia …»: solo con el destino, «Cuatro Caminos / Las Rosas» no
       // decía que eran sentidos y no paradas.
-      boton.textContent = sentido.destino ? `Hacia ${sentido.destino}` : `Sentido ${i + 1}`;
+      boton.textContent = sentido.destino
+        ? t("linea.hacia", { destino: sentido.destino })
+        : t("linea.sentido", { n: i + 1 });
       boton.title = sentido.destino;
       boton.addEventListener("click", () => pintarSentido(i));
       sentidosLinea.appendChild(boton);
@@ -1709,20 +1722,17 @@ async function seleccionarLinea(linea) {
     // Se abren igual, con su nombre y su color, y lo que falta se explica en
     // vez de dejar una lista vacía sin motivo aparente.
     if (datos.sentidos.length === 0) {
-      tituloRecorrido.textContent = "Recorrido no disponible";
-      listaRecorrido.innerHTML = `
-        <li class="recorrido-no-disponible">
-          Los datos abiertos de esta línea no incluyen su lista de paradas.
-          Sus paradas sí están en el mapa y sus tiempos de llegada funcionan
-          con normalidad.
-        </li>
-      `;
+      tituloRecorrido.textContent = t("linea.sinRecorrido");
+      const aviso = document.createElement("li");
+      aviso.className = "recorrido-no-disponible";
+      aviso.textContent = t("linea.sinRecorrido.texto");
+      listaRecorrido.replaceChildren(aviso);
     } else {
       pintarSentido(0);
     }
 
     mostrarVista("linea");
-    subtituloHeader.textContent = "Recorrido de la línea";
+    subtituloHeader.textContent = t("subtitulo.linea");
 
     inputBuscar.value = "";
     actualizarResultadosBusqueda();
@@ -1730,7 +1740,7 @@ async function seleccionarLinea(linea) {
     console.error("Error al cargar el recorrido de la línea:", error);
     // Aquí no hay dato viejo que conservar: se pulsó una línea y no se abrió
     // nada, así que sin aviso el clic parecería no haber funcionado.
-    mostrarAvisoConexion("No se ha podido cargar el recorrido de esta línea.");
+    mostrarAvisoConexion(t("error.recorrido"));
   }
 }
 
@@ -1765,11 +1775,11 @@ function formatearEspera(segundos) {
   if (minutos < 1) {
     // «Llegando» y no «En camino»: todos los autobuses de la lista están en
     // camino; este es el que está a punto de entrar en la parada.
-    return { valor: "Llegando", unidad: "" };
+    return { valor: t("llegadas.llegando"), unidad: "" };
   }
 
   if (minutos < 60) {
-    return { valor: `${minutos}`, unidad: "min" };
+    return { valor: `${minutos}`, unidad: t("llegadas.min") };
   }
 
   // Reconstruimos la hora de llegada sumando la espera al reloj actual.
@@ -1888,7 +1898,7 @@ function pintarChipsLineas(codLines) {
     const chip = crearChipLinea(codLinea, "button");
     if (chip) {
       chip.type = "button";
-      chip.title = `Ver el recorrido de la línea ${chip.textContent}`;
+      chip.title = t("llegadas.verRecorridoLinea", { numero: chip.textContent });
       chip.setAttribute("aria-label", chip.title);
       chip.addEventListener("click", () => seleccionarLinea({ id: `METRO-${codLinea}` }));
       chipsLineas.appendChild(chip);
@@ -1908,7 +1918,7 @@ function crearChipLinea(codLinea, etiqueta = "span") {
   const chip = document.createElement(etiqueta);
   chip.className = "chip-linea";
   chip.textContent = linea.numero;
-  chip.title = `Línea ${linea.numero}`;
+  chip.title = t("llegadas.linea", { numero: linea.numero });
   // Inline y no por clase CSS: los colores salen del GTFS, así que no
   // queremos una regla de estilo por cada línea.
   chip.style.backgroundColor = `#${linea.color}`;
@@ -1954,23 +1964,23 @@ function pintarFrescura() {
   const segundos = Math.round((Date.now() - ultimaRespuestaLlegadas) / 1000);
   const hace =
     segundos < 5
-      ? "ahora mismo"
+      ? t("llegadas.ahoraMismo")
       : segundos < 60
-        ? `hace ${segundos} s`
-        : `hace ${Math.floor(segundos / 60)} min`;
+        ? t("llegadas.haceSegundos", { n: segundos })
+        : t("llegadas.haceMinutos", { n: Math.floor(segundos / 60) });
 
   const frescura = document.createElement("span");
   frescura.className = "frescura";
   // Pasado un minuto sin respuesta buena el punto deja de ser verde: los
   // refrescos van cada 10-20 s, así que algo está fallando.
   frescura.classList.toggle("vieja", segundos >= 60);
-  frescura.textContent = `Actualizado ${hace}`;
+  frescura.textContent = t("llegadas.actualizado", { hace });
   tituloSeccion.appendChild(frescura);
 
   const andando = segundosAndandoALaParadaActual();
   if (andando !== null) {
     const tardas = document.createElement("span");
-    tardas.textContent = `Tú tardas ${Math.max(1, Math.round(andando / 60))} min`;
+    tardas.textContent = t("llegadas.tuTardas", { n: Math.max(1, Math.round(andando / 60)) });
     tituloSeccion.appendChild(tardas);
   }
 }
@@ -2038,15 +2048,15 @@ function crearTarjetaLlegada({
     <div class="tarjeta-info">
       <div class="tarjeta-destino">${escaparHTML(destino)}</div>
       <div class="tiempo-proximo${esTexto ? " es-texto" : ""}${tiempos[0] < 60 ? " llegando" : ""}">${valor}<span class="unidad">${unidad}</span>${
-    soloHorario ? '<span class="etiqueta-horario">horario</span>' : ""
+    soloHorario ? `<span class="etiqueta-horario">${t("llegadas.horario")}</span>` : ""
   }${
     // En la fila del tiempo y no debajo del destino: así la tarjeta no
     // crece y el aviso queda pegado al número al que se refiere.
-    noLlegas ? '<span class="nota-no-llegas">No te da tiempo</span>' : ""
+    noLlegas ? `<span class="nota-no-llegas">${t("llegadas.noTeDaTiempo")}</span>` : ""
   }</div>
       ${
         tiemposSecundarios
-          ? `<div class="tarjeta-tiempos"><span class="tiempos-luego">Luego</span>${tiemposSecundarios}</div>`
+          ? `<div class="tarjeta-tiempos"><span class="tiempos-luego">${t("llegadas.luego")}</span>${tiemposSecundarios}</div>`
           : ""
       }
     </div>
@@ -2062,7 +2072,7 @@ function crearTarjetaLlegada({
     boton.innerHTML = contenido;
     const activa = rutaDeLlegada?.idLinea === idLinea && rutaDeLlegada?.destino === destino;
     boton.setAttribute("aria-pressed", String(activa));
-    boton.title = activa ? "Quitar la ruta del mapa" : "Ver la ruta de este autobús en el mapa";
+    boton.title = activa ? t("llegadas.quitarRuta") : t("llegadas.verRuta");
     boton.addEventListener("click", () => alternarRutaDeLlegada(idLinea, destino, color, boton));
     item.appendChild(boton);
   } else {
@@ -2249,7 +2259,7 @@ function pintarCabeceraParada(parada) {
   iconoParadaActual.src = `assets/${archivo}`;
   nombreParadaActual.textContent = parada.nombre;
   codigoParadaActual.textContent =
-    parada.fuente === "METRO" ? "" : `Parada ${codigoDeParada(parada)}`;
+    parada.fuente === "METRO" ? "" : t("ficha.codigo", { codigo: codigoDeParada(parada) });
   codigoParadaActual.classList.toggle("sin-codigo", parada.fuente === "METRO");
 
   // La distancia también aquí: es donde se mira justo antes de decidir si
@@ -2296,18 +2306,18 @@ function pintarCabeceraParada(parada) {
 //   silla: sería justo el error que más daño hace.
 const GRADOS_DE_ACCESIBILIDAD = {
   universal: {
-    texto: "Accesibilidad universal",
-    detalle: "Ascensor o rampa, con medidas complementarias",
+    texto: t("acc.universal"),
+    detalle: t("acc.universal.detalle"),
     silla: true,
   },
   solo_ascensor: {
-    texto: "Con ascensor o rampa",
-    detalle: "Sin medidas complementarias de accesibilidad",
+    texto: t("acc.ascensor"),
+    detalle: t("acc.ascensor.detalle"),
     silla: true,
   },
   solo_medidas: {
-    texto: "Sin ascensor ni rampa",
-    detalle: "Tiene medidas complementarias, pero no ascensor ni rampa",
+    texto: t("acc.medidas"),
+    detalle: t("acc.medidas.detalle"),
     silla: false,
   },
 };
@@ -2414,13 +2424,17 @@ function textoDelGlobo(bus) {
   const minutos = Math.floor(bus.estimateArrive / 60);
   const cuando =
     minutos < 1
-      ? "Está llegando"
+      ? t("llegadas.estaLlegando")
       : unidad
-        ? `Llega en ${valor} ${unidad}`
-        : `Llega a las ${valor}`;
+        ? t("globo.llegaEn", { tiempo: `${valor} ${unidad}` })
+        : t("globo.llegaA", { hora: valor });
 
   const globo = document.createElement("div");
-  globo.append(`Línea ${bus.line} → ${bus.destination}`, document.createElement("br"), cuando);
+  globo.append(
+    t("globo.linea", { linea: bus.line, destino: bus.destination }),
+    document.createElement("br"),
+    cuando
+  );
   return globo;
 }
 
@@ -2451,7 +2465,7 @@ async function actualizarAutobuses() {
       limpiarMarcadoresAutobuses();
       pintarLlegadasAgrupadas(
         datos.llegadas,
-        "No hay autobuses en camino ahora mismo.",
+        t("llegadas.sinBuses"),
         COLOR_LINEA_INTERURBANA
       );
       return;
@@ -2461,7 +2475,7 @@ async function actualizarAutobuses() {
     // una parada sin tiempo real, se muestra su mensaje en vez de fallar.
     if (datos.tiempo_real_disponible === false) {
       limpiarMarcadoresAutobuses();
-      mostrarMensajeEnPanel(datos.mensaje);
+      mostrarMensajeEnPanel(IDIOMA === "es" && datos.mensaje ? datos.mensaje : t("llegadas.errorParada"));
       return;
     }
 
@@ -2471,7 +2485,7 @@ async function actualizarAutobuses() {
     const autobuses = datos?.data?.[0]?.Arrive;
     if (!autobuses) {
       limpiarMarcadoresAutobuses();
-      mostrarMensajeEnPanel("No se pudieron obtener las llegadas de esta parada.");
+      mostrarMensajeEnPanel(t("llegadas.errorParada"));
       return;
     }
 
@@ -2529,7 +2543,7 @@ async function actualizarAutobuses() {
     listaLlegadas.innerHTML = "";
 
     if (tarjetas.length === 0) {
-      mostrarMensajeEnPanel("No hay autobuses en camino ahora mismo.");
+      mostrarMensajeEnPanel(t("llegadas.sinBuses"));
       return;
     }
 
@@ -2548,7 +2562,7 @@ async function actualizarAutobuses() {
   } catch (error) {
     console.error("Error al actualizar los autobuses:", error);
     mostrarAvisoConexion(
-      "No se han podido actualizar las llegadas. Los tiempos que ves pueden estar desfasados."
+      t("error.llegadas")
     );
   }
 }
@@ -2588,7 +2602,7 @@ async function actualizarTiemposMetro() {
     // datos.llegadas, que en ese caso no existe.
     if (!datos.llegadas) {
       mostrarMensajeEnPanel(
-        datos.mensaje ?? "No se pudieron obtener los tiempos de esta estación."
+        (IDIOMA === "es" && datos.mensaje) || t("llegadas.errorEstacion")
       );
       return;
     }
@@ -2603,12 +2617,12 @@ async function actualizarTiemposMetro() {
     // diccionario no hubiera cargado, quedaría el azul que pone el CSS.
     pintarLlegadasAgrupadas(
       datos.llegadas,
-      "No hay trenes en camino ahora mismo."
+      t("llegadas.sinTrenes")
     );
   } catch (error) {
     console.error("Error al actualizar los tiempos de Metro:", error);
     mostrarAvisoConexion(
-      "No se han podido actualizar los tiempos. Los que ves pueden estar desfasados."
+      t("error.tiemposMetro")
     );
   }
 }
@@ -2708,7 +2722,7 @@ async function actualizarTrenesMetro() {
           icon: iconoTren,
           zIndexOffset: Z_INDEX_VEHICULOS,
         }).addTo(mapa);
-        marcador.bindTooltip(`Sentido ${destino}`);
+        marcador.bindTooltip(t("tren.sentido", { destino }));
 
         marcadoresTrenesActuales.push(marcador);
       });
@@ -2719,7 +2733,7 @@ async function actualizarTrenesMetro() {
     // con los tiempos: una posición de hace un minuto informa más que un
     // mapa vacío, mientras el aviso deje claro que no está al día.
     mostrarAvisoConexion(
-      "No se ha podido actualizar la posición de los trenes."
+      t("error.trenes")
     );
   }
 }
@@ -2836,7 +2850,7 @@ botonUbicacion.addEventListener("click", () => {
   // geolocation puede no existir en navegadores muy antiguos o en
   // contextos no seguros (http:// que no sea localhost).
   if (!navigator.geolocation) {
-    alert("Tu navegador no admite geolocalización.");
+    alert(t("error.sinGeolocalizacion"));
     return;
   }
 
@@ -2845,7 +2859,7 @@ botonUbicacion.addEventListener("click", () => {
     // Error: permiso denegado, GPS no disponible, timeout, etc.
     (error) => {
       console.error("Error de geolocalización:", error);
-      alert("No se pudo obtener tu ubicación. Revisa los permisos del navegador.");
+      alert(t("error.ubicacion"));
     }
   );
 });
@@ -3230,16 +3244,14 @@ function pintarHorarios(datos) {
 
   if (!datos.disponible || datos.sentidos.length === 0) {
     contenidoHorarios.innerHTML =
-      '<p class="horarios-vacio">Los datos abiertos no incluyen horarios para esta línea.</p>';
+      `<p class="horarios-vacio">${t("horarios.sinDatos")}</p>`;
     return;
   }
 
   if (datos.sinTiposDeDia) {
     const aviso = document.createElement("p");
     aviso.className = "horarios-aviso";
-    aviso.textContent =
-      "Los datos abiertos de esta línea no distinguen entre días laborables, " +
-      "sábados y domingos, así que estas son todas sus salidas juntas.";
+    aviso.textContent = t("horarios.sinTiposDeDia");
     contenidoHorarios.appendChild(aviso);
   }
 
@@ -3249,13 +3261,13 @@ function pintarHorarios(datos) {
 
     const destino = document.createElement("h3");
     destino.className = "horario-destino";
-    destino.textContent = `Hacia ${sentido.destino || "el otro extremo"}`;
+    destino.textContent = t("horarios.hacia", { destino: sentido.destino || t("horarios.otroExtremo") });
     bloque.appendChild(destino);
 
     sentido.dias.forEach((dia) => {
       const titulo = document.createElement("div");
       titulo.className = "horario-dias";
-      titulo.textContent = dia.dias;
+      titulo.textContent = diasEnIdioma(dia.dias);
       bloque.appendChild(titulo);
 
       if (datos.tipo === "horas") {
@@ -3277,7 +3289,7 @@ function pintarHorarios(datos) {
           const item = document.createElement("li");
           item.innerHTML =
             `<span class="franja-horas">${escaparHTML(franja.desde)}–${escaparHTML(franja.hasta)}</span>` +
-            `<span class="franja-cada">cada ${escaparHTML(franja.cada)} min</span>`;
+            `<span class="franja-cada">${t("horarios.cada", { n: escaparHTML(franja.cada) })}</span>`;
           lista.appendChild(item);
         });
 
@@ -3310,15 +3322,13 @@ function pintarImagenesDeHorario(imagenes, datos) {
   enlace.className = "enlace-horario";
   enlace.target = "_blank";
   enlace.rel = "noopener";
-  enlace.textContent = "Abrir la hoja a tamaño completo ↗";
+  enlace.textContent = t("horarios.abrirHoja");
 
   function mostrar(indice) {
     const elegida = imagenes[indice];
 
     imagen.src = elegida.url;
-    imagen.alt =
-      `Hoja de horarios oficial del Consorcio para el sentido ` +
-      `${elegida.sentido.toLowerCase()} de esta línea.`;
+    imagen.alt = t("horarios.hojaAlt", { sentido: elegida.sentido.toLowerCase() });
     enlace.href = elegida.url;
 
     [...selector.children].forEach((boton, i) =>
@@ -3342,9 +3352,7 @@ function pintarImagenesDeHorario(imagenes, datos) {
   // El enlace se deja a la vista precisamente para este caso: aunque la imagen
   // no se pueda incrustar, abrirla en otra pestaña suele funcionar.
   imagen.addEventListener("error", () => {
-    marco.innerHTML =
-      '<p class="horarios-vacio">No se ha podido cargar la hoja de este ' +
-      "sentido. Prueba a abrirla en una pestaña nueva.</p>";
+    marco.innerHTML = `<p class="horarios-vacio">${t("horarios.hojaError")}</p>`;
   });
 
   contenidoHorarios.appendChild(selector);
@@ -3361,7 +3369,7 @@ async function cargarHorarios(linea) {
     return;
   }
 
-  contenidoHorarios.innerHTML = '<p class="horarios-vacio">Buscando horarios…</p>';
+  contenidoHorarios.innerHTML = `<p class="horarios-vacio">${t("horarios.buscando")}</p>`;
 
   try {
     const datos = await pedirJson(
@@ -3373,7 +3381,7 @@ async function cargarHorarios(linea) {
   } catch (error) {
     console.error("No se pudieron cargar los horarios:", error);
     contenidoHorarios.innerHTML =
-      '<p class="horarios-vacio">No se han podido cargar los horarios.</p>';
+      `<p class="horarios-vacio">${t("horarios.error")}</p>`;
   }
 }
 
@@ -3399,10 +3407,10 @@ const tituloIncidencias = document.getElementById("titulo-incidencias");
 const botonVolverIncidencias = document.getElementById("boton-volver-incidencias");
 
 const ESTADOS_DE_INCIDENCIA = {
-  en_curso: { texto: "En curso", clase: "en-curso" },
-  programada: { texto: "Programada", clase: "programada" },
-  terminada: { texto: "Ya terminada", clase: "terminada" },
-  desconocida: { texto: "Sin fechas", clase: "desconocida" },
+  en_curso: { texto: t("avisos.enCurso"), clase: "en-curso" },
+  programada: { texto: t("avisos.programada"), clase: "programada" },
+  terminada: { texto: t("avisos.terminada"), clase: "terminada" },
+  desconocida: { texto: t("avisos.sinFechas"), clase: "desconocida" },
 };
 
 let incidenciasCargadas = null;
@@ -3420,7 +3428,7 @@ function pintarIncidencias(datos) {
   const partes = [];
 
   if (enCurso > 0) {
-    partes.push(`${enCurso} ${enCurso === 1 ? "aviso en curso" : "avisos en curso"}`);
+    partes.push(t("avisos.nEnCurso", { n: enCurso }));
   }
 
   if (programadas > 0) {
@@ -3428,16 +3436,26 @@ function pintarIncidencias(datos) {
     // basta "1 programado" para no repetir la palabra.
     partes.push(
       partes.length
-        ? `${programadas} ${programadas === 1 ? "programado" : "programados"}`
-        : `${programadas} ${programadas === 1 ? "aviso programado" : "avisos programados"}`
+        ? t("avisos.nProgramados", { n: programadas })
+        : t("avisos.nAvisosProgramados", { n: programadas })
     );
   }
 
   tituloIncidencias.textContent = partes.length
     ? partes.join(" · ")
-    : "Ningún aviso activo ahora mismo";
+    : t("avisos.ninguno");
 
   vistaIncidenciasLista.innerHTML = "";
+
+  // En inglés se avisa de que el texto de cada aviso sigue en español: es
+  // el que publica la EMT, y una traducción automática podría equivocar una
+  // calle o una hora, que es justo lo que importa en un desvío.
+  if (t("avisos.enEspanol")) {
+    const nota = document.createElement("li");
+    nota.className = "incidencias-idioma";
+    nota.textContent = t("avisos.enEspanol");
+    vistaIncidenciasLista.appendChild(nota);
+  }
 
   datos.incidencias.forEach((incidencia) => {
     const estado = ESTADOS_DE_INCIDENCIA[incidencia.estado] ?? ESTADOS_DE_INCIDENCIA.desconocida;
@@ -3477,7 +3495,7 @@ function pintarIncidencias(datos) {
       enlace.href = incidencia.masInfo;
       enlace.target = "_blank";
       enlace.rel = "noopener";
-      enlace.textContent = "Ver el aviso oficial (PDF) ↗";
+      enlace.textContent = t("avisos.verPdf");
       item.appendChild(enlace);
     }
 
@@ -3567,11 +3585,11 @@ function pintarBotonIncidencias() {
   if (teAfectan > 0) {
     const numeros = [...afectadas].slice(0, 3).join(", ");
     botonIncidencias.textContent =
-      (teAfectan === 1 ? "1 aviso en tus líneas" : `${teAfectan} avisos en tus líneas`) +
+      t("avisos.enTusLineas", { n: teAfectan }) +
       (numeros ? ` · ${numeros}` : "");
   } else {
     botonIncidencias.textContent =
-      vigentes.length === 1 ? "1 aviso de servicio" : `${vigentes.length} avisos de servicio`;
+      t("avisos.deServicio", { n: vigentes.length });
   }
 }
 
@@ -3612,7 +3630,7 @@ botonIncidencias.addEventListener("click", () => {
 
   pintarIncidencias(incidenciasCargadas);
   mostrarVista("incidencias");
-  subtituloHeader.textContent = "Avisos de servicio de la EMT";
+  subtituloHeader.textContent = t("subtitulo.avisos");
   escribirRuta(RUTAS.avisos());
 });
 
@@ -3621,10 +3639,10 @@ botonVolverIncidencias.addEventListener("click", () => {
   mostrarVista(vistaAntesDeIncidencias);
   subtituloHeader.textContent =
     vistaAntesDeIncidencias === "linea"
-      ? "Recorrido de la línea"
+      ? t("subtitulo.linea")
       : vistaAntesDeIncidencias === "llegadas"
-      ? "Próximas llegadas"
-      : "Busca una parada o una línea";
+      ? t("subtitulo.llegadas")
+      : t("subtitulo.buscar");
 });
 
 // Cuál de las vistas se está viendo AHORA. La usan los botones de avisos y de
@@ -3678,44 +3696,44 @@ cargarIncidencias();
 // es ir a la página de planos de Metro y coger la URL nueva.
 const PLANOS = [
   {
-    titulo: "Plano de Metro y Metro Ligero",
-    detalle: "El esquemático de toda la red, con las zonas tarifarias",
+    titulo: { es: "Plano de Metro y Metro Ligero", en: "Metro and Light Rail map" },
+    detalle: { es: "El esquemático de toda la red, con las zonas tarifarias", en: "Diagram of the whole network, with the fare zones" },
     peso: "PDF · 6,2 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/planoesquematico_0.pdf",
   },
   {
-    titulo: "Plano de Metro sobre callejero",
-    detalle: "Las mismas líneas, pero situadas sobre el mapa de la ciudad",
+    titulo: { es: "Plano de Metro sobre callejero", en: "Metro map on the street map" },
+    detalle: { es: "Las mismas líneas, pero situadas sobre el mapa de la ciudad", en: "The same lines, placed on the city map" },
     peso: "PDF · 3,6 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/planometrocartografico_mar2026.pdf",
   },
   {
-    titulo: "Plano turístico",
-    detalle: "Con los museos y las zonas de interés señalados",
+    titulo: { es: "Plano turístico", en: "Tourist map" },
+    detalle: { es: "Con los museos y las zonas de interés señalados", en: "With museums and places of interest marked" },
     peso: "PDF · 1,6 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/Planoturistico.pdf",
   },
   {
-    titulo: "Planos de autobuses urbanos (EMT)",
-    detalle: "La red de la EMT, en la web del Consorcio",
+    titulo: { es: "Planos de autobuses urbanos (EMT)", en: "City bus maps (EMT)" },
+    detalle: { es: "La red de la EMT, en la web del Consorcio", en: "The EMT network, on the Consorcio's website" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/autobuses-emt/planos/",
   },
   {
-    titulo: "Planos de autobuses interurbanos",
-    detalle: "Los verdes, los que salen de Madrid",
+    titulo: { es: "Planos de autobuses interurbanos", en: "Intercity bus maps" },
+    detalle: { es: "Los verdes, los que salen de Madrid", en: "The green buses that leave Madrid" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/autobuses-interurbanos/planos/",
   },
   {
-    titulo: "Plano de Cercanías",
-    detalle: "La red de tren, que esta aplicación no cubre",
+    titulo: { es: "Plano de Cercanías", en: "Cercanías commuter rail map" },
+    detalle: { es: "La red de tren, que esta aplicación no cubre", en: "The train network, which this app doesn't cover" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/cercanias-renfe/planos/",
   },
   {
-    titulo: "Planos por municipio",
-    detalle: "El transporte de un municipio concreto, en un solo plano",
+    titulo: { es: "Planos por municipio", en: "Maps by town" },
+    detalle: { es: "El transporte de un municipio concreto, en un solo plano", en: "Transport in one town, on a single map" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/info-por-municipio/planos",
   },
@@ -3728,79 +3746,89 @@ const PLANOS = [
 // LLEVAN FECHA A LA VISTA A PROPÓSITO. Cambian al menos una vez al año —en
 // 2025 cambiaron dos veces— y aquí no hay forma de enterarse solo. Un precio
 // viejo sin fecha es una mentira; con la fecha delante, sigue informando.
-// Al actualizarlos hay que tocar VIGENCIA_TARIFAS también.
-const VIGENCIA_TARIFAS = "Precios vigentes desde el 1 de enero de 2026";
+// Al actualizarlos hay que tocar también "info.vigencia" en textos.js.
 
 const TARIFAS = [
   {
-    grupo: "Un viaje suelto",
+    grupo: { es: "Un viaje suelto", en: "Single ticket" },
     filas: [
-      { que: "Autobús de la EMT", precio: "1,50 €" },
-      { que: "Metro, zona A", precio: "1,50 € a 2,00 €", nota: "según cuántas estaciones" },
-      { que: "Metro + Metro Ligero (combinado)", precio: "3,00 €" },
-      { que: "Autobús interurbano", precio: "1,50 € a 3,00 €", nota: "según las zonas que cruces" },
-      { que: "Exprés Aeropuerto (EMT)", precio: "5,00 €" },
+      { que: { es: "Autobús de la EMT", en: "EMT city bus" }, precio: "1,50 €" },
+      { que: { es: "Metro, zona A", en: "Metro, zone A" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations" } },
+      { que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)" }, precio: "3,00 €" },
+      { que: { es: "Autobús interurbano", en: "Intercity bus" }, precio: "1,50 € a 3,00 €", nota: { es: "según las zonas que cruces", en: "depending on the zones you cross" } },
+      { que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)" }, precio: "5,00 €" },
     ],
   },
   {
-    grupo: "Diez viajes",
+    grupo: { es: "Diez viajes", en: "Ten trips" },
     filas: [
-      { que: "Metro zona A, EMT y ML1", precio: "7,30 €", nota: "el antiguo Metrobús" },
-      { que: "MetroEste, MetroNorte y MetroSur", precio: "6,70 €" },
-      { que: "Combinado Metro", precio: "10,90 €" },
+      { que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús" } },
+      { que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur" }, precio: "6,70 €" },
+      { que: { es: "Combinado Metro", en: "Metro combined" }, precio: "10,90 €" },
     ],
   },
   {
-    grupo: "Abono de 30 días",
+    grupo: { es: "Abono de 30 días", en: "30-day pass" },
     filas: [
-      { que: "Zona A", precio: "32,70 €" },
-      { que: "Zona B1", precio: "38,20 €" },
-      { que: "Zona B2", precio: "43,20 €" },
-      { que: "Zonas B3, C1 y C2", precio: "49,20 €" },
-      { que: "Abono Joven, hasta 25 años", precio: "10,00 €", nota: "cualquier zona" },
-      { que: "Tarjeta Azul", precio: "3,70 €" },
+      { que: { es: "Zona A", en: "Zone A" }, precio: "32,70 €" },
+      { que: { es: "Zona B1", en: "Zone B1" }, precio: "38,20 €" },
+      { que: { es: "Zona B2", en: "Zone B2" }, precio: "43,20 €" },
+      { que: { es: "Zonas B3, C1 y C2", en: "Zones B3, C1 and C2" }, precio: "49,20 €" },
+      { que: { es: "Abono Joven, hasta 25 años", en: "Youth pass, up to age 25" }, precio: "10,00 €", nota: { es: "cualquier zona", en: "any zone" } },
+      { que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)" }, precio: "3,70 €" },
     ],
   },
   {
-    grupo: "Gratis",
+    grupo: { es: "Gratis", en: "Free" },
     filas: [
-      { que: "De 7 a 14 años", precio: "0 €" },
-      { que: "Menores de 7 años", precio: "0 €" },
+      { que: { es: "De 7 a 14 años", en: "Ages 7 to 14" }, precio: "0 €" },
+      { que: { es: "Menores de 7 años", en: "Under 7" }, precio: "0 €" },
     ],
   },
 ];
 
 const ENLACES_DE_TARIFAS = [
   {
-    titulo: "Todos los precios, en el CRTM",
-    detalle: "Incluye familias numerosas, discapacidad y el resto de zonas",
+    titulo: { es: "Todos los precios, en el CRTM", en: "All prices, on the CRTM website" },
+    detalle: { es: "Incluye familias numerosas, discapacidad y el resto de zonas", en: "Includes large families, disability and the other zones" },
     url: "https://www.crtm.es/billetes-y-tarifas/",
   },
   {
-    titulo: "La tarifa oficial (BOCM)",
-    detalle: "El boletín del que salen estas cifras",
+    titulo: { es: "La tarifa oficial (BOCM)", en: "The official fares (BOCM)" },
+    detalle: { es: "El boletín del que salen estas cifras", en: "The official bulletin these prices come from (in Spanish)" },
     peso: "PDF · 0,15 MB",
     url: "https://www.crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf",
   },
 ];
+
+// Precios y pesos se escriben una vez, en formato español («1,50 €»,
+// «6,2 MB»), y en inglés se adaptan al leerlos: «€1.50», «6.2 MB».
+function cifraEnIdioma(texto) {
+  if (IDIOMA === "es" || !texto) return texto;
+  return texto
+    .replace(/(\d+),(\d+) €/g, "€$1.$2")
+    .replace(/(\d+) €/g, "€$1")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/ a €/g, " to €");
+}
 
 // Las fuentes de lo que se afirma sobre accesibilidad. Van enlazadas porque
 // son afirmaciones sobre accesibilidad y quien dependa de ellas tiene derecho
 // a comprobarlas, no a creerme.
 const ENLACES_DE_ACCESIBILIDAD = [
   {
-    titulo: "Accesibilidad de Metro de Madrid",
-    detalle: "La lista oficial de estaciones, de donde salen los distintivos",
+    titulo: { es: "Accesibilidad de Metro de Madrid", en: "Madrid Metro accessibility" },
+    detalle: { es: "La lista oficial de estaciones, de donde salen los distintivos", en: "The official list of stations the badges come from" },
     url: "https://www.metromadrid.es/es/accesibilidad",
   },
   {
-    titulo: "Accesibilidad de la EMT",
-    detalle: "Flota, rampas y medidas para personas con movilidad reducida",
+    titulo: { es: "Accesibilidad de la EMT", en: "EMT accessibility" },
+    detalle: { es: "Flota, rampas y medidas para personas con movilidad reducida", en: "Fleet, ramps and measures for people with reduced mobility" },
     url: "https://www.emtmadrid.es/Empresa/RSC/Accesibilidad",
   },
   {
-    titulo: "NaviLens en las paradas de la EMT",
-    detalle: "La nota que anunció el despliegue, de marzo de 2023",
+    titulo: { es: "NaviLens en las paradas de la EMT", en: "NaviLens at EMT stops" },
+    detalle: { es: "La nota que anunció el despliegue, de marzo de 2023", en: "The March 2023 announcement of the rollout" },
     url: "https://www.emtmadrid.es/Noticias/EMT-instala-codigos-NaviLens-en-sus-paradas-para-m.aspx",
   },
 ];
@@ -3831,13 +3859,13 @@ function crearEnlaceExterno({ titulo, detalle, peso, url }) {
 
   const nombre = document.createElement("span");
   nombre.className = "ficha-titulo";
-  nombre.textContent = titulo;
+  nombre.textContent = enIdioma(titulo);
   texto.appendChild(nombre);
 
   if (detalle) {
     const sub = document.createElement("span");
     sub.className = "ficha-detalle";
-    sub.textContent = detalle;
+    sub.textContent = enIdioma(detalle);
     texto.appendChild(sub);
   }
 
@@ -3846,7 +3874,7 @@ function crearEnlaceExterno({ titulo, detalle, peso, url }) {
   if (peso) {
     const etiqueta = document.createElement("span");
     etiqueta.className = "ficha-peso";
-    etiqueta.textContent = peso;
+    etiqueta.textContent = cifraEnIdioma(peso);
     enlace.appendChild(etiqueta);
   }
 
@@ -3854,7 +3882,7 @@ function crearEnlaceExterno({ titulo, detalle, peso, url }) {
   // de pantalla es esta parte del nombre accesible.
   const aviso = document.createElement("span");
   aviso.className = "solo-lector";
-  aviso.textContent = " (se abre en una pestaña nueva)";
+  aviso.textContent = t("info.pestanaNueva");
   enlace.appendChild(aviso);
 
   item.appendChild(enlace);
@@ -3870,7 +3898,7 @@ function pintarInformacion() {
 
   const titulo = document.createElement("h2");
   titulo.className = "informacion-titulo";
-  titulo.textContent = "Planos";
+  titulo.textContent = t("info.planos");
   contenidoInformacion.appendChild(titulo);
 
   const listaPlanos = document.createElement("ul");
@@ -3880,18 +3908,18 @@ function pintarInformacion() {
 
   const tituloTarifas = document.createElement("h2");
   tituloTarifas.className = "informacion-titulo";
-  tituloTarifas.textContent = "Billetes y tarifas";
+  tituloTarifas.textContent = t("info.tarifas");
   contenidoInformacion.appendChild(tituloTarifas);
 
   const vigencia = document.createElement("p");
   vigencia.className = "informacion-vigencia";
-  vigencia.textContent = VIGENCIA_TARIFAS;
+  vigencia.textContent = t("info.vigencia");
   contenidoInformacion.appendChild(vigencia);
 
   TARIFAS.forEach((bloque) => {
     const encabezado = document.createElement("h3");
     encabezado.className = "tarifa-grupo";
-    encabezado.textContent = bloque.grupo;
+    encabezado.textContent = enIdioma(bloque.grupo);
     contenidoInformacion.appendChild(encabezado);
 
     const lista = document.createElement("ul");
@@ -3903,18 +3931,18 @@ function pintarInformacion() {
 
       const que = document.createElement("span");
       que.className = "tarifa-que";
-      que.textContent = fila.que;
+      que.textContent = enIdioma(fila.que);
 
       if (fila.nota) {
         const nota = document.createElement("span");
         nota.className = "tarifa-nota";
-        nota.textContent = fila.nota;
+        nota.textContent = enIdioma(fila.nota);
         que.appendChild(nota);
       }
 
       const precio = document.createElement("span");
       precio.className = "tarifa-precio";
-      precio.textContent = fila.precio;
+      precio.textContent = cifraEnIdioma(fila.precio);
 
       item.append(que, precio);
       lista.appendChild(item);
@@ -3930,38 +3958,12 @@ function pintarInformacion() {
 
   const tituloAcceso = document.createElement("h2");
   tituloAcceso.className = "informacion-titulo";
-  tituloAcceso.textContent = "Accesibilidad";
+  tituloAcceso.textContent = t("info.accesibilidad");
   contenidoInformacion.appendChild(tituloAcceso);
 
   const explicacion = document.createElement("div");
   explicacion.className = "bloque-accesibilidad";
-  explicacion.innerHTML = `
-    <p>
-      En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa,
-      y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la
-      lista oficial.
-    </p>
-    <p>
-      En <strong>autobús no existe ese dato por parada</strong>: la EMT no lo
-      publica y el CRTM marca casi todas sus paradas con un valor por defecto.
-      Así que aquí no se afirma nada del bordillo ni de la acera.
-    </p>
-    <p>
-      Lo que sí vale para <strong>todas</strong> las paradas de la EMT:
-    </p>
-    <ul>
-      <li>
-        Sus autobuses tienen <strong>piso bajo y rampa</strong>, en el 100% de
-        la flota. Es el único modo de transporte de Madrid que lo declara.
-      </li>
-      <li>
-        Todas llevan <strong>código NaviLens</strong> desde mayo de 2023
-        —4.499 marquesinas y 1.041 postes—, validado por la ONCE y el CERMI.
-        Se lee con la cámara del móvil hasta a 15 metros y en movimiento, y
-        dice en voz las líneas y los tiempos de espera.
-      </li>
-    </ul>
-  `;
+  explicacion.innerHTML = t("info.accesibilidad.html");
   contenidoInformacion.appendChild(explicacion);
 
   const listaAcceso = document.createElement("ul");
@@ -3985,7 +3987,7 @@ botonInformacion.addEventListener("click", () => {
   }
   pintarInformacion();
   mostrarVista("informacion");
-  subtituloHeader.textContent = "Planos y tarifas";
+  subtituloHeader.textContent = t("subtitulo.planos");
   escribirRuta(RUTAS.planos());
 });
 
@@ -3994,7 +3996,7 @@ botonVolverInformacion.addEventListener("click", () => {
   mostrarVista(vistaAntesDeInformacion);
   subtituloHeader.textContent =
     vistaAntesDeInformacion === "busqueda"
-      ? "Busca una parada o una línea"
+      ? t("subtitulo.buscar")
       : subtituloHeader.textContent;
 });
 
@@ -4098,7 +4100,9 @@ function pintarLineasCerrables() {
       chip.classList.add("chip-cerrable");
       chip.classList.toggle("cerrada", cerrada);
       chip.setAttribute("aria-pressed", String(cerrada));
-      chip.title = `${cerrada ? "Reabrir" : "Cerrar"} la línea ${COLORES_LINEAS_METRO[codLinea].numero}`;
+      chip.title = t(cerrada ? "ruta.reabrirLinea" : "ruta.cerrarLinea", {
+        numero: COLORES_LINEAS_METRO[codLinea].numero,
+      });
       chip.addEventListener("click", () => {
         cerrada ? estadoRuta.cerradas.delete(codLinea) : estadoRuta.cerradas.add(codLinea);
         pintarLineasCerrables();
@@ -4116,7 +4120,7 @@ function pintarTachadas() {
     boton.type = "button";
     boton.className = "ruta-tachada";
     boton.textContent = `${PARADAS_POR_ID.get(id)?.nombre ?? id} ✕`;
-    boton.title = "Reabrir esta estación";
+    boton.title = t("ruta.reabrirEstacion");
     boton.addEventListener("click", () => {
       estadoRuta.tachadas.delete(id);
       pintarTachadas();
@@ -4129,7 +4133,7 @@ function pintarTachadas() {
   // sin explicación parece un fallo. El resumen lo cuenta.
   const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
   ajustesRuta.querySelector("summary").textContent =
-    cortes > 0 ? `Cortes y ajustes (${cortes} activos)` : "Cortes y ajustes";
+    cortes > 0 ? t("ruta.ajustesActivos", { n: cortes }) : t("ruta.ajustes");
 }
 
 async function calcularRutaMetro() {
@@ -4147,12 +4151,12 @@ async function calcularRutaMetro() {
 
   if (!origen || !destino) {
     limpiarRutaEnMapa();
-    pintarMensajeRuta("Elige el origen y el destino entre las estaciones de Metro.");
+    pintarMensajeRuta(t("ruta.eligeEstaciones"));
     return;
   }
   if (origen.id === destino.id) {
     limpiarRutaEnMapa();
-    pintarMensajeRuta("El origen y el destino son la misma estación.");
+    pintarMensajeRuta(t("ruta.mismaEstacion"));
     return;
   }
 
@@ -4178,7 +4182,7 @@ async function calcularRutaMetro() {
     if (numero !== ultimoCalculoRuta) return;
     console.error("No se pudo calcular la ruta de Metro:", error);
     limpiarRutaEnMapa();
-    pintarMensajeRuta("No se ha podido calcular la ruta. Comprueba la conexión y vuelve a intentarlo.");
+    pintarMensajeRuta(t("ruta.error"));
     return;
   }
 
@@ -4217,8 +4221,8 @@ function pintarRutaElegida() {
     limpiarRutaEnMapa();
     pintarMensajeRuta(
       estadoRuta.cerradas.size || estadoRuta.tachadas.size
-        ? "Con estos cortes no hay forma de llegar en Metro. Reabre alguna línea o estación."
-        : "No hay forma de llegar en Metro entre estas dos estaciones."
+        ? t("ruta.sinCaminoConCortes")
+        : t("ruta.sinCamino")
     );
     return;
   }
@@ -4236,7 +4240,7 @@ function pintarRutaElegida() {
     elemento(
       "span",
       "ruta-resumen",
-      `${transbordos === 0 ? "sin transbordos" : `${transbordos} ${transbordos === 1 ? "transbordo" : "transbordos"}`} · ${paradas} ${paradas === 1 ? "parada" : "paradas"}`
+      `${transbordos === 0 ? t("ruta.sinTransbordos") : t("ruta.nTransbordos", { n: transbordos })} · ${t("ruta.nParadas", { n: paradas })}`
     )
   );
   resultadoRuta.appendChild(total);
@@ -4247,7 +4251,7 @@ function pintarRutaElegida() {
     if (i > 0) {
       const transbordo = ruta.transbordos[i - 1];
       const fila = elemento("li", "ruta-transbordo");
-      fila.appendChild(elemento("span", "", `Transbordo en ${transbordo.nombre}`));
+      fila.appendChild(elemento("span", "", t("ruta.transbordoEn", { estacion: transbordo.nombre })));
       fila.appendChild(elemento("span", "ruta-paso-min", `${minutos(transbordo.segundos)} min`));
       pasos.appendChild(fila);
     }
@@ -4265,10 +4269,10 @@ function pintarRutaElegida() {
     texto.appendChild(elemento("strong", "", `${primera} → ${ultima}`));
     const n = tramo.paradas.length - 1;
     const detalle = [
-      `${n} ${n === 1 ? "parada" : "paradas"}`,
-      tramo.hacia ? `dirección ${tramo.hacia}` : "línea circular",
+      t("ruta.nParadas", { n }),
+      tramo.hacia ? t("ruta.direccion", { destino: tramo.hacia }) : t("ruta.circular"),
     ];
-    if (tramo.estimado) detalle.push("tiempo estimado");
+    if (tramo.estimado) detalle.push(t("ruta.estimado"));
     texto.appendChild(elemento("small", "", detalle.join(" · ")));
     fila.appendChild(texto);
 
@@ -4281,7 +4285,7 @@ function pintarRutaElegida() {
     elemento(
       "p",
       "ruta-nota",
-      `Incluye ${minutos(ruta.esperaInicial)} min de espera al subir. Son tiempos medios de un día laborable: Metro publica frecuencias, no horarios.`
+      t("ruta.nota", { n: minutos(ruta.esperaInicial) })
     )
   );
   if (ruta.estimada) {
@@ -4289,13 +4293,13 @@ function pintarRutaElegida() {
       elemento(
         "p",
         "ruta-nota ruta-nota-aviso",
-        "La línea 3 no está en los datos oficiales del Consorcio: sus tiempos son una estimación a partir de la distancia entre estaciones."
+        t("ruta.notaL3")
       )
     );
   }
 
   if (rutas.length > 1) {
-    resultadoRuta.appendChild(elemento("p", "ruta-ajuste-titulo", "Rutas posibles"));
+    resultadoRuta.appendChild(elemento("p", "ruta-ajuste-titulo", t("ruta.posibles")));
     const lista = elemento("ul", "ruta-alternativas");
 
     rutas.forEach((alternativa, i) => {
@@ -4312,7 +4316,7 @@ function pintarRutaElegida() {
 
       const diferencia = minutos(alternativa.segundos) - minutos(rutas[0].segundos);
       boton.appendChild(
-        elemento("span", "ruta-alternativa-diferencia", i === 0 ? "La más rápida" : diferencia > 0 ? `+${diferencia} min` : "Igual de rápida")
+        elemento("span", "ruta-alternativa-diferencia", i === 0 ? t("ruta.laMasRapida") : diferencia > 0 ? `+${diferencia} min` : t("ruta.igualDeRapida"))
       );
       boton.appendChild(elemento("strong", "", `${minutos(alternativa.segundos)} min`));
 
@@ -4584,12 +4588,12 @@ async function pintarPaseo(ruta) {
 
   const fila = elemento("li", "ruta-paso ruta-andando");
   const texto = elemento("div", "ruta-paso-texto");
-  texto.appendChild(elemento("strong", "", `Andando hasta ${origen.nombre}`));
+  texto.appendChild(elemento("strong", "", t("ruta.andandoHasta", { estacion: origen.nombre })));
   texto.appendChild(
     elemento(
       "small",
       "",
-      `${Math.round(camino.metros / 10) * 10} m${camino.aproximado ? " · distancia aproximada" : " por la calle"}`
+      `${Math.round(camino.metros / 10) * 10} m${camino.aproximado ? t("ruta.aproximada") : t("ruta.porLaCalle")}`
     )
   );
   fila.appendChild(texto);
@@ -4600,7 +4604,7 @@ async function pintarPaseo(ruta) {
   const total = resultadoRuta.querySelector(".ruta-minutos");
   if (total) total.textContent = String(minutos(ruta.segundos + segundos));
   const resumen = resultadoRuta.querySelector(".ruta-resumen");
-  if (resumen) resumen.textContent = `${minutos(segundos)} min andando · ${resumen.textContent}`;
+  if (resumen) resumen.textContent = `${t("ruta.minAndando", { n: minutos(segundos) })} · ${resumen.textContent}`;
 
   capasRutaMetro.push(
     L.polyline(camino.puntos, {
@@ -4679,7 +4683,7 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
     if (actual !== "rutaMetro") paradaAntesDeRuta = null;
     mostrarVista("rutaMetro");
   }
-  subtituloHeader.textContent = "Cómo llegar en Metro";
+  subtituloHeader.textContent = t("subtitulo.ruta");
 
   // La dirección se escribe ya, aunque falte el destino. Si no, se quedaba
   // la de la estación de la que se venía, y recargar (o el gesto de atrás)
@@ -4727,7 +4731,7 @@ botonVolverRuta.addEventListener("click", () => {
   escribirRuta(RUTAS.busqueda());
   mostrarVista(vistaAntesDeRuta);
   subtituloHeader.textContent =
-    vistaAntesDeRuta === "linea" ? "Recorrido de la línea" : "Busca una parada o una línea";
+    vistaAntesDeRuta === "linea" ? t("subtitulo.linea") : t("subtitulo.buscar");
 });
 
 // "input" y no "change": "change" no salta en Chrome al elegir una opción del
@@ -4770,7 +4774,8 @@ inputTachar.addEventListener("keydown", (evento) => {
 casillaPaso.addEventListener("change", calcularRutaMetro);
 selectorEspera.addEventListener("change", calcularRutaMetro);
 deslizadorTransbordo.addEventListener("input", () => {
-  valorTransbordo.textContent = `${deslizadorTransbordo.value.replace(".", ",")} min`;
+  const valor = IDIOMA === "es" ? deslizadorTransbordo.value.replace(".", ",") : deslizadorTransbordo.value;
+  valorTransbordo.textContent = `${valor} min`;
   calcularRutaMetro();
 });
 
@@ -4863,7 +4868,7 @@ async function irADondeDigaLaRuta() {
     vistaAntesDeIncidencias = "busqueda";
     pintarIncidencias(incidenciasCargadas);
     mostrarVista("incidencias");
-    subtituloHeader.textContent = "Avisos de servicio de la EMT";
+    subtituloHeader.textContent = t("subtitulo.avisos");
     return;
   }
 
@@ -4877,7 +4882,7 @@ async function irADondeDigaLaRuta() {
     vistaAntesDeInformacion = "busqueda";
     pintarInformacion();
     mostrarVista("informacion");
-    subtituloHeader.textContent = "Planos y tarifas";
+    subtituloHeader.textContent = t("subtitulo.planos");
     return;
   }
 

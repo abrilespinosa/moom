@@ -1,0 +1,45 @@
+"""
+La aplicación en inglés, para quien no lee español (turistas). Los tests van
+en español (conftest fija «moom:idioma»); este lo cambia a mano.
+"""
+
+import pytest
+
+pytestmark = pytest.mark.navegador
+
+
+def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
+    resultado = render("""
+        // El idioma se lee al cargar textos.js: se cambia la variable y se
+        // vuelven a aplicar los textos, como haría la recarga de verdad.
+        IDIOMA = "en";
+        aplicarTextosFijos();
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          filtro: document.querySelector('[data-filtro="EMT"] .filtro-etiqueta').textContent,
+          boton: document.getElementById("boton-idioma").textContent,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((g) => g.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          minutos: formatearEspera(30).valor,
+        });
+    """)
+
+    assert resultado["lang"] == "en"
+    assert resultado["placeholder"] == "Search stop or line..."
+    assert resultado["filtro"] == "City bus"
+    assert resultado["boton"] == "ES", "el botón ofrece el OTRO idioma"
+    assert "Stops" in resultado["grupos"]
+    # El nombre de la parada no se traduce: es el que está en la calle.
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["minutos"] == "Arriving"
+
+
+def test_en_espanol_por_defecto_en_los_tests(render):
+    resultado = render("""responder({ idioma: IDIOMA, placeholder: document.getElementById("input-buscar").placeholder });""")
+    assert resultado == {"idioma": "es", "placeholder": "Buscar parada o línea..."}
