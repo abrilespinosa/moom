@@ -210,19 +210,19 @@ body {
   position: relative;
   padding: 18px 16px;
   /* La «línea en movimiento» del kit: un recorrido que cruza la banda por
-     debajo del logo y se cierra en una parada. Blanco al 35%, para que se
-     lea como fondo y no compita con el nombre; el nodo sí va entero porque
-     es el punto de la marca. Escalado con slice: en la hoja de móvil, más
-     ancha, el trazo se recorta en vez de deformar el círculo. */
+     debajo del logo, de borde a borde. Blanco al 35%, para que se lea como
+     fondo y no compita con el nombre. Sin el nodo del final, que la autora
+     quitó: la raya sola basta. Escalado con slice para que el trazo no se
+     deforme en la hoja de móvil, más ancha. */
   background: var(--acento)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M-10 60C70 60 120 76 200 70S318 40 352 28' fill='none' stroke='%23fff' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='356' cy='26' r='8' fill='%23f5a623' stroke='%23fff' stroke-width='4.5'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='xMidYMid slice'%3E%3Cpath d='M-10 60C70 60 120 76 200 70S330 38 410 4' fill='none' stroke='%23fff' stroke-opacity='.35' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
     center / cover no-repeat;
   display: flex;
   justify-content: center;
 }
 
 /* Cambio de idioma, arriba a la izquierda de la banda (la derecha la ocupa
-   el nodo de la línea del kit). Tinta sobre blanco translúcido: sobre el
+   la raya de la línea del kit). Tinta sobre blanco translúcido: sobre el
    naranja, un texto blanco no llegaría a 3:1. 44px de zona táctil. */
 #selector-idioma {
   position: absolute;
