@@ -425,6 +425,23 @@ def cargar_horarios():
     return _leer_precalculado("horarios.json") or {}
 
 
+def cargar_afluencia_linea(cod_linea):
+    """
+    Lo concurrida que suele ir una línea de la EMT, o None si no hay datos.
+
+    Un archivo por línea (son 6 MB entre todas) para no cargar en memoria las
+    275 cuando se pide una. Lo genera scripts/precalcular_afluencia.py, que
+    explica qué mide y qué no. El id ya viene validado contra LINEAS_POR_ID,
+    así que no puede salirse de la carpeta.
+    """
+    return _leer_precalculado(os.path.join("afluencia", f"{cod_linea}.json"))
+
+
+def cargar_calendario_afluencia():
+    """Los días especiales de los próximos años, o {} si no está."""
+    return _leer_precalculado(os.path.join("afluencia", "_calendario.json")) or {}
+
+
 # Caché en memoria: igual que las paradas, los colores de las líneas no
 # cambian durante la ejecución del servidor, así que los cargamos una
 # sola vez la primera vez que se pidan y reutilizamos el resultado.

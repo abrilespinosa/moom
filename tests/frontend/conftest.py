@@ -352,6 +352,23 @@ RUTA_METRO = {
     ],
 }
 
+# Todas las horas de servicio con dato, subiendo de 10 a 100 viajeros por
+# autobús: así la hora actual siempre tiene nivel, sea cuando sea que se
+# ejecute el test, y los tres niveles salen con umbrales 40 y 70.
+# El guion puede sustituir esta respuesta en afluenciaCacheada para probar
+# eventos y avisos.
+AFLUENCIA_27 = {
+    "disponible": True,
+    "fecha": "2026-12-10",
+    "porAutobus": [10 + 3 * h for h in range(31)],
+    "madrugada": [None] * 7,
+    "umbrales": [40, 70],
+    "perfil": "LA",
+    "evento": None,
+    "desde": "2023-01-01",
+    "hasta": "2025-12-31",
+}
+
 RESPUESTAS = {
     "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,
@@ -363,6 +380,7 @@ RESPUESTAS = {
     "/metro/lineas/colores": COLORES_METRO,
     "/linea/EMT-027": RECORRIDO_27,
     "/linea/EMT-027/forma": FORMA_27,
+    "/linea/EMT-027/afluencia": AFLUENCIA_27,
     "/parada/72": LLEGADAS_EMT,
 }
 

@@ -17,6 +17,7 @@ import re
 import unicodedata
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 import requests
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -25,6 +26,8 @@ from fastapi.responses import JSONResponse
 from backend.emt_client import incidencias_de, obtener_llegadas_parada
 from backend.gtfs_loader import (
     cargar_accesibilidad,
+    cargar_afluencia_linea,
+    cargar_calendario_afluencia,
     cargar_todas_las_paradas,
     cargar_colores_lineas_metro,
     cargar_formas,
@@ -117,6 +120,10 @@ for _linea in LINEAS:
 # Los horarios de paso, indexados por el mismo id de línea. Se cargan una vez
 # aquí, como todo lo demás del volcado.
 HORARIOS = cargar_horarios()
+
+# Los días especiales (festivos, Nochebuena, Orgullo...) de los años que vienen,
+# para la afluencia de la EMT. Los perfiles de cada línea se leen al pedirlos.
+CALENDARIO_AFLUENCIA = cargar_calendario_afluencia()
 
 
 @app.exception_handler(requests.RequestException)
@@ -602,6 +609,95 @@ def horarios_linea(cod_linea: str, respuesta: Response):
         # de pantalla no puede leer un PNG.
         "imagenes": _imagenes_de_horario(cod_linea),
         **horarios,
+    }
+
+
+# Una por línea abierta; 64 cubren de sobra las que se miran en un rato, y
+# acotarla evita que la memoria crezca con cada línea distinta.
+@lru_cache(maxsize=64)
+def _afluencia_de(cod_linea):
+    return cargar_afluencia_linea(cod_linea)
+
+
+def _perfil_del_dia(datos, dia):
+    """
+    Las 31 horas de viajeros por autobús de un día, y de dónde salen.
+
+    Un día especial usa el perfil de ese mismo evento en otros años; si la
+    línea no tiene datos de ese evento (no circulaba, o es un festivo que esos
+    años cayó en domingo), cae al perfil normal, y si era festivo, al de
+    domingo, que es como se comporta.
+    """
+    evento = CALENDARIO_AFLUENCIA.get("especiales", {}).get(dia.isoformat())
+    if evento and evento["clave"] in datos["especiales"]:
+        return datos["especiales"][evento["clave"]], "evento", evento
+
+    tipo = {5: "SA", 6: "FE"}.get(dia.weekday(), "LA")
+    if evento and "nombre" in evento:
+        tipo = "FE"
+    semana = min(dia.isocalendar()[1], 52)
+    horas = datos["normal"].get(tipo, [[None] * 31] * 52)[semana - 1]
+    return horas, tipo, evento
+
+
+@app.get("/linea/{cod_linea}/afluencia")
+def afluencia_linea(cod_linea: str, fecha: str, respuesta: Response):
+    """
+    Lo concurrida que suele ir una línea de la EMT un día concreto, por horas.
+
+    Ejemplo de uso: GET /linea/EMT-027/afluencia?fecha=2026-12-24
+
+    Es una PREDICCIÓN por histórico (2023-2025), no un dato en vivo, en
+    viajeros por autobús: las subidas de la línea en una hora divididas entre
+    los autobuses que circulaban. Para un día normal, su semana del año y las
+    dos vecinas; para un día especial, el mismo evento de otros años.
+
+    La fecha la manda el frontend, que sabe qué día es en Madrid: así el
+    servidor no depende de tener la base de datos de zonas horarias.
+
+    - "porAutobus": 31 horas de SERVICIO, de 0 a 30, porque los búhos siguen
+      perteneciendo a su día pasada la medianoche.
+    - "madrugada": las horas 24 a 30 del día ANTERIOR, que son las que
+      circulan de 0:00 a 6:00 de la fecha pedida.
+    - "umbrales": dónde pasa la línea de tranquila a normal y de normal a
+      concurrida; son los terciles de sus propias horas normales.
+    - "perfil": "evento" o el tipo de día (LA, SA, FE) que se ha usado.
+    - "evento": el día especial, si lo es, con "cortes" si suele haber calles
+      cortadas, porque entonces el nivel engaña: baja aunque haya gente.
+
+    Solo la EMT publica estos datos: el resto responde "disponible": false.
+    """
+    if cod_linea not in LINEAS_POR_ID:
+        raise HTTPException(status_code=404, detail="Línea desconocida")
+
+    try:
+        dia = datetime.date.fromisoformat(fecha)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Fecha no válida (AAAA-MM-DD)")
+
+    datos = _afluencia_de(cod_linea)
+
+    if datos is None or datos.get("umbrales") is None:
+        return {"disponible": False}
+
+    horas, perfil, evento = _perfil_del_dia(datos, dia)
+    anterior, _, _ = _perfil_del_dia(datos, dia - datetime.timedelta(days=1))
+
+    if evento:
+        evento = {**evento, "cortes": evento["clave"] in CALENDARIO_AFLUENCIA.get("conCortes", [])}
+
+    respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
+
+    return {
+        "disponible": True,
+        "fecha": dia.isoformat(),
+        "porAutobus": horas,
+        "madrugada": anterior[24:],
+        "umbrales": datos["umbrales"],
+        "perfil": perfil,
+        "evento": evento,
+        "desde": CALENDARIO_AFLUENCIA.get("desde"),
+        "hasta": CALENDARIO_AFLUENCIA.get("hasta"),
     }
 
 

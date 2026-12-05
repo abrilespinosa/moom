@@ -1674,6 +1674,11 @@ async function seleccionarLinea(linea) {
     // el mapa, y el más dañino, porque parece un dato bueno.
     detallesHorarios.open = false;
     contenidoHorarios.innerHTML = "";
+    detallesAfluencia.open = false;
+    detallesAfluencia.hidden = datos.fuente !== "EMT";
+    contenidoAfluencia.innerHTML = "";
+    fechaAfluencia = null;
+    horaAfluencia = null;
 
     const fondo = colorSeguro(datos.color);
     const estilo = fondo
@@ -3389,6 +3394,238 @@ async function cargarHorarios(linea) {
 detallesHorarios.addEventListener("toggle", () => {
   if (detallesHorarios.open && lineaActual) {
     cargarHorarios(lineaActual);
+  }
+});
+
+// --- AFLUENCIA (beta, solo EMT) ---
+//
+// Lo concurrida que suele ir la línea, hora a hora, en el día elegido. Es una
+// predicción por histórico (scripts/precalcular_afluencia.py), en viajeros
+// por autobús: las subidas de la línea divididas entre los autobuses que
+// circulaban. El nivel se mide contra la propia línea, así que «concurrida» en
+// una línea poco usada es su hora punta, no un autobús a reventar.
+//
+// Arriba de todo va lo que manda sobre el histórico, en este orden: un aviso
+// de la EMT que mencione la línea, y si no, la nota de un día de cortes
+// (Orgullo, Maratón, cabalgata). Esos días el nivel ENGAÑA: baja porque la
+// línea va desviada o no pasa, no porque haya poca gente.
+const detallesAfluencia = document.getElementById("afluencia-linea");
+const contenidoAfluencia = document.getElementById("contenido-afluencia");
+
+// Por línea y fecha: un día ya pedido no cambia.
+const afluenciaCacheada = new Map();
+let fechaAfluencia = null; // null = hoy
+let horaAfluencia = null; // null = la hora actual
+
+const NIVELES = ["tranquila", "normal", "concurrida"];
+
+// La fecha y la hora en Madrid, sea cual sea la zona del dispositivo: un
+// turista con el móvil en hora de Nueva York sigue esperando aquí.
+function ahoraEnMadrid() {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Madrid",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date())
+      .map((p) => [p.type, p.value])
+  );
+  return { fecha: `${partes.year}-${partes.month}-${partes.day}`, hora: Number(partes.hour) };
+}
+
+function nivelDe(valor, [bajo, alto]) {
+  if (valor == null) return null;
+  return valor <= bajo ? "tranquila" : valor <= alto ? "normal" : "concurrida";
+}
+
+function nombreDelEvento(evento) {
+  // Los festivos traen su nombre oficial, que es nombre propio y no se
+  // traduce; el resto tiene texto propio en cada idioma.
+  return evento.nombre ?? t(`afluencia.evento.${evento.clave}`);
+}
+
+// Los avisos EN CURSO de la EMT que mencionan esta línea. Reutiliza la misma
+// lectura del texto que el botón de avisos del buscador.
+function avisosDeLaLinea(numero) {
+  return (incidenciasCargadas?.incidencias ?? []).filter(
+    (aviso) => aviso.estado === "en_curso" && lineasDelAviso(aviso).has(numero)
+  );
+}
+
+// La hora más cercana (a dos como mucho) en que suele ir más holgada. Si hay
+// empate, la de después: es la que todavía se puede coger.
+function horaMasTranquila(valores, umbrales, hora) {
+  const actual = NIVELES.indexOf(nivelDe(valores[hora], umbrales));
+  let mejor = null;
+  for (const distancia of [1, 2]) {
+    for (const h of [hora + distancia, hora - distancia]) {
+      const nivel = NIVELES.indexOf(nivelDe(valores[h], umbrales));
+      if (mejor === null && nivel !== -1 && nivel < actual) mejor = h;
+    }
+  }
+  return mejor;
+}
+
+function parrafo(clase, texto) {
+  const p = document.createElement("p");
+  p.className = clase;
+  p.textContent = texto;
+  return p;
+}
+
+function pintarAfluencia(linea, datos) {
+  if (!datos.disponible) {
+    contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.sinDatos")));
+    return;
+  }
+
+  const ahora = ahoraEnMadrid();
+  const esHoy = datos.fecha === ahora.fecha;
+  const hora = horaAfluencia ?? ahora.hora;
+  // De madrugada, un búho todavía circula con el servicio del día anterior.
+  const valor = datos.porAutobus[hora] ?? (hora < 7 ? datos.madrugada[hora] : null);
+  const nivel = nivelDe(valor, datos.umbrales);
+  const partes = [];
+
+  // 1. Lo que manda sobre el histórico.
+  const avisos = esHoy ? avisosDeLaLinea(linea.numero) : [];
+  if (avisos.length > 0) {
+    const aviso = parrafo("afluencia-aviso", t("afluencia.hayAvisos") + " ");
+    const enlace = document.createElement("button");
+    enlace.type = "button";
+    enlace.className = "afluencia-enlace";
+    enlace.textContent = t("afluencia.verAviso");
+    enlace.addEventListener("click", () => botonIncidencias.click());
+    aviso.appendChild(enlace);
+    partes.push(aviso);
+  } else if (datos.evento?.cortes) {
+    partes.push(
+      parrafo("afluencia-aviso", t("afluencia.cortes", { evento: nombreDelEvento(datos.evento) }))
+    );
+  }
+
+  // 2. El titular.
+  partes.push(
+    parrafo(
+      "afluencia-titular",
+      nivel
+        ? t("afluencia.titular", { hora: hora % 24, nivel: t(`afluencia.nivel.${nivel}`) })
+        : t("afluencia.sinServicio", { hora: hora % 24 })
+    )
+  );
+
+  // 3. El día.
+  const etiqueta = document.createElement("label");
+  etiqueta.className = "afluencia-dia";
+  etiqueta.textContent = t("afluencia.dia");
+  const selector = document.createElement("input");
+  selector.type = "date";
+  selector.min = ahora.fecha;
+  selector.value = datos.fecha;
+  selector.addEventListener("change", () => {
+    if (!selector.value) return;
+    fechaAfluencia = selector.value;
+    horaAfluencia = null;
+    cargarAfluencia(linea);
+  });
+  etiqueta.appendChild(selector);
+  partes.push(etiqueta);
+
+  // 4. Las barras: una por hora con servicio, alto por viajeros por autobús
+  // y color por nivel. Son botones: tocar una cambia el titular a esa hora.
+  const maximo = Math.max(...datos.porAutobus.filter((v) => v != null));
+  const barras = document.createElement("div");
+  barras.className = "afluencia-barras";
+  barras.setAttribute("role", "group");
+  barras.setAttribute("aria-label", t("afluencia.barrasEtiqueta"));
+  datos.porAutobus.forEach((v, h) => {
+    if (v == null) return;
+    const barra = document.createElement("button");
+    barra.type = "button";
+    barra.className = `nivel-${nivelDe(v, datos.umbrales)}`;
+    barra.classList.toggle("elegida", h === hora);
+    barra.setAttribute("aria-pressed", String(h === hora));
+    barra.setAttribute(
+      "aria-label",
+      t("afluencia.barra", { hora: h % 24, nivel: t(`afluencia.nivel.${nivelDe(v, datos.umbrales)}`) })
+    );
+    barra.style.setProperty("--alto", `${(v / maximo) * 100}%`);
+    barra.innerHTML = `<span class="columna"><span class="barra"></span></span>
+      <span class="etiqueta">${h % 3 === 0 ? h % 24 : ""}</span>`;
+    barra.addEventListener("click", () => {
+      horaAfluencia = h;
+      pintarAfluencia(linea, datos);
+      contenidoAfluencia.querySelector(".afluencia-barras .elegida")?.focus();
+    });
+    barras.appendChild(barra);
+  });
+  partes.push(barras);
+
+  const leyenda = document.createElement("p");
+  leyenda.className = "afluencia-leyenda";
+  leyenda.innerHTML = NIVELES.map(
+    (n) => `<span class="nivel-${n}"><i></i>${t(`afluencia.nivel.${n}`)}</span>`
+  ).join("");
+  partes.push(leyenda);
+
+  // 5. La sugerencia.
+  const mejor = nivel ? horaMasTranquila(datos.porAutobus, datos.umbrales, hora) : null;
+  if (mejor !== null) {
+    partes.push(parrafo("afluencia-sugerencia", t("afluencia.sugerencia", { hora: mejor % 24 })));
+  }
+
+  // 6. Qué mide y de dónde sale.
+  partes.push(
+    parrafo(
+      "afluencia-nota",
+      t("afluencia.nota", {
+        perfil:
+          datos.perfil === "evento"
+            ? t("afluencia.perfil.evento", { evento: nombreDelEvento(datos.evento) })
+            : t(`afluencia.perfil.${datos.perfil}`),
+        desde: datos.desde.slice(0, 4),
+        hasta: datos.hasta.slice(0, 4),
+      })
+    )
+  );
+
+  contenidoAfluencia.replaceChildren(...partes);
+}
+
+async function cargarAfluencia(linea) {
+  const fecha = fechaAfluencia ?? ahoraEnMadrid().fecha;
+  const clave = `${linea.id}|${fecha}`;
+
+  if (!afluenciaCacheada.has(clave)) {
+    contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.buscando")));
+    try {
+      afluenciaCacheada.set(
+        clave,
+        await pedirJson(
+          `${URL_BACKEND}/linea/${encodeURIComponent(linea.id)}/afluencia?fecha=${fecha}`
+        )
+      );
+    } catch (error) {
+      console.error("No se pudo cargar la afluencia:", error);
+      contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.error")));
+      return;
+    }
+  }
+
+  // Misma carrera que los pollers: si mientras tanto se cambió de línea o de
+  // día, esta respuesta ya no es la que se está mirando.
+  if (lineaActual?.id === linea.id && (fechaAfluencia ?? ahoraEnMadrid().fecha) === fecha) {
+    pintarAfluencia(linea, afluenciaCacheada.get(clave));
+  }
+}
+
+detallesAfluencia.addEventListener("toggle", () => {
+  if (detallesAfluencia.open && lineaActual) {
+    cargarAfluencia(lineaActual);
   }
 });
 
