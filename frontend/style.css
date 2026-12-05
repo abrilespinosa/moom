@@ -1210,12 +1210,14 @@ body {
    y la crítica del 2026-12-04 lo subió al cuerpo del número porque era el
    estado más urgente con menos peso que «1 min». En uso (2026-12-05) se vio
    que la palabra al cuerpo entero ocupaba el triple que «3 min» y con
-   varias seguidas la lista dejaba de leerse pareja: va al 80% para medir
-   como «12 min», y lo que lo destaca es el color. La hora de paso
-   («16:45») va al cuerpo normal, en tinta: no es urgente. */
+   varias seguidas la lista dejaba de leerse pareja: va a unos 4/5 del
+   número para medir como «12 min», y lo que lo destaca es el color. En px y
+   no en em: em se mide contra el CONTENEDOR (15px), no contra el número, y
+   salía a 12px. La hora de paso («16:45») va al cuerpo normal, en tinta:
+   no es urgente. */
 .tiempo-proximo.llegando {
   color: var(--acento-texto);
-  font-size: 0.8em;
+  font-size: 18px;
 }
 
 /* La etiqueta delante de las píldoras: sin ella, «Llegando» con «1 min»
@@ -1752,6 +1754,10 @@ body {
   .tiempo-proximo .unidad {
     font-size: 14px;
   }
+
+  .tiempo-proximo.llegando {
+    font-size: 20px;
+  }
 }
 
 /* En una tableta vertical la pantalla es mucho más alta que un móvil, así
@@ -2148,7 +2154,8 @@ body {
 /* Tres grises de la tinta para los niveles: el significado lo dan el alto de
    la barra y el texto, el color solo lo refuerza. El naranja se reserva para
    la hora elegida, que aquí es relleno y no texto. */
-#afluencia-linea {
+#afluencia-linea,
+.caja-afluencia {
   --nivel-tranquila: rgba(31, 41, 55, 0.16);
   --nivel-normal: rgba(31, 41, 55, 0.34);
   --nivel-concurrida: rgba(31, 41, 55, 0.6);
@@ -3381,4 +3388,56 @@ body {
 .ruta-alternativa-diferencia {
   flex: 1;
   color: var(--texto-suave);
+}
+
+/* --- AFLUENCIA DESDE UNA PARADA ---
+   El botón va al lado del de la llegada y no dentro (un botón dentro de otro
+   es HTML inválido); la caja se despliega debajo, a lo ancho de la tarjeta. */
+.tarjeta-bus.con-afluencia {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+
+.tarjeta-bus.con-afluencia > .boton-llegada {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Mismo aspecto que «Cómo llegar» en las fichas de Metro: 34px visibles y
+   44 de zona de pulsación con el pseudo-elemento. */
+.boton-afluencia {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-right: 14px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  cursor: pointer;
+}
+
+.boton-afluencia::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+.boton-afluencia:hover {
+  background: #fbe7c8;
+}
+
+/* Abierta: relleno de marca con texto oscuro, como lo activo. */
+.boton-afluencia[aria-expanded="true"] {
+  background: var(--acento);
+  color: var(--texto);
+}
+
+.caja-afluencia {
+  flex-basis: 100%;
+  padding: 0 14px 14px;
 }

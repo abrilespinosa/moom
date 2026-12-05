@@ -1454,6 +1454,7 @@ function seleccionarParada(parada, origen = "busqueda") {
   paradaSeleccionada = parada;
   recordarParadaReciente(parada.id);
   quitarRutaDeLlegada(); // era de la parada anterior
+  cerrarAfluenciaEnParada(); // igual
 
   // La dirección de esta parada. Es lo que permite guardarla en marcadores o
   // en la pantalla de inicio y abrir directamente en sus llegadas, en vez de
@@ -1692,8 +1693,8 @@ async function seleccionarLinea(linea) {
     detallesAfluencia.open = false;
     detallesAfluencia.hidden = datos.fuente !== "EMT";
     contenidoAfluencia.innerHTML = "";
-    fechaAfluencia = null;
-    horaAfluencia = null;
+    afluenciaDeLinea.fecha = null;
+    afluenciaDeLinea.hora = null;
 
     const fondo = colorSeguro(datos.color);
     const estilo = fondo
@@ -2089,6 +2090,13 @@ function crearTarjetaLlegada({
     boton.title = activa ? t("llegadas.quitarRuta") : t("llegadas.verRuta");
     boton.addEventListener("click", () => alternarRutaDeLlegada(idLinea, destino, color, boton));
     item.appendChild(boton);
+
+    if (idLinea.startsWith("EMT-") && LINEAS_POR_ID.has(idLinea)) {
+      item.classList.add("con-afluencia");
+      // Se añade después del botón y antes de la caja, que la pone él.
+      const afluencia = crearBotonAfluencia(idLinea, destino, item);
+      item.insertBefore(afluencia, item.querySelector(".caja-afluencia"));
+    }
   } else {
     item.innerHTML = contenido;
   }
@@ -3421,8 +3429,20 @@ const contenidoAfluencia = document.getElementById("contenido-afluencia");
 
 // Por línea y fecha: un día ya pedido no cambia.
 const afluenciaCacheada = new Map();
-let fechaAfluencia = null; // null = hoy
-let horaAfluencia = null; // null = la hora actual
+
+// Se pinta en dos sitios —la vista de línea y, desplegada, bajo una tarjeta de
+// llegada— y cada uno lleva su propio día y hora elegidos. Cada sitio es un
+// objeto así:
+//   caja      el elemento donde se pinta
+//   fecha     el día elegido, o null = hoy
+//   hora      la hora elegida, o null = la actual
+//   vigente() si la respuesta que llega todavía es la que se está mirando
+const afluenciaDeLinea = {
+  caja: contenidoAfluencia,
+  fecha: null,
+  hora: null,
+  vigente: (linea) => lineaActual?.id === linea.id,
+};
 
 const NIVELES = ["tranquila", "normal", "concurrida"];
 
@@ -3484,15 +3504,15 @@ function parrafo(clase, texto) {
   return p;
 }
 
-function pintarAfluencia(linea, datos) {
+function pintarAfluencia(linea, datos, sitio) {
   if (!datos.disponible) {
-    contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.sinDatos")));
+    sitio.caja.replaceChildren(parrafo("horarios-vacio", t("afluencia.sinDatos")));
     return;
   }
 
   const ahora = ahoraEnMadrid();
   const esHoy = datos.fecha === ahora.fecha;
-  const hora = horaAfluencia ?? ahora.hora;
+  const hora = sitio.hora ?? ahora.hora;
   // De madrugada, un búho todavía circula con el servicio del día anterior.
   const valor = datos.porAutobus[hora] ?? (hora < 7 ? datos.madrugada[hora] : null);
   const nivel = nivelDe(valor, datos.umbrales);
@@ -3535,9 +3555,9 @@ function pintarAfluencia(linea, datos) {
   selector.value = datos.fecha;
   selector.addEventListener("change", () => {
     if (!selector.value) return;
-    fechaAfluencia = selector.value;
-    horaAfluencia = null;
-    cargarAfluencia(linea);
+    sitio.fecha = selector.value;
+    sitio.hora = null;
+    cargarAfluencia(linea, sitio);
   });
   etiqueta.appendChild(selector);
   partes.push(etiqueta);
@@ -3564,9 +3584,9 @@ function pintarAfluencia(linea, datos) {
     barra.innerHTML = `<span class="columna"><span class="barra"></span></span>
       <span class="etiqueta">${h % 3 === 0 ? h % 24 : ""}</span>`;
     barra.addEventListener("click", () => {
-      horaAfluencia = h;
-      pintarAfluencia(linea, datos);
-      contenidoAfluencia.querySelector(".afluencia-barras .elegida")?.focus();
+      sitio.hora = h;
+      pintarAfluencia(linea, datos, sitio);
+      sitio.caja.querySelector(".afluencia-barras .elegida")?.focus();
     });
     barras.appendChild(barra);
   });
@@ -3600,15 +3620,15 @@ function pintarAfluencia(linea, datos) {
     )
   );
 
-  contenidoAfluencia.replaceChildren(...partes);
+  sitio.caja.replaceChildren(...partes);
 }
 
-async function cargarAfluencia(linea) {
-  const fecha = fechaAfluencia ?? ahoraEnMadrid().fecha;
+async function cargarAfluencia(linea, sitio) {
+  const fecha = sitio.fecha ?? ahoraEnMadrid().fecha;
   const clave = `${linea.id}|${fecha}`;
 
   if (!afluenciaCacheada.has(clave)) {
-    contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.buscando")));
+    sitio.caja.replaceChildren(parrafo("horarios-vacio", t("afluencia.buscando")));
     try {
       afluenciaCacheada.set(
         clave,
@@ -3618,23 +3638,80 @@ async function cargarAfluencia(linea) {
       );
     } catch (error) {
       console.error("No se pudo cargar la afluencia:", error);
-      contenidoAfluencia.replaceChildren(parrafo("horarios-vacio", t("afluencia.error")));
+      sitio.caja.replaceChildren(parrafo("horarios-vacio", t("afluencia.error")));
       return;
     }
   }
 
   // Misma carrera que los pollers: si mientras tanto se cambió de línea o de
   // día, esta respuesta ya no es la que se está mirando.
-  if (lineaActual?.id === linea.id && (fechaAfluencia ?? ahoraEnMadrid().fecha) === fecha) {
-    pintarAfluencia(linea, afluenciaCacheada.get(clave));
+  if (sitio.vigente(linea) && (sitio.fecha ?? ahoraEnMadrid().fecha) === fecha) {
+    pintarAfluencia(linea, afluenciaCacheada.get(clave), sitio);
   }
 }
 
 detallesAfluencia.addEventListener("toggle", () => {
   if (detallesAfluencia.open && lineaActual) {
-    cargarAfluencia(lineaActual);
+    cargarAfluencia(lineaActual, afluenciaDeLinea);
   }
 });
+
+// --- AFLUENCIA DESDE UNA PARADA ---
+//
+// Cada tarjeta de llegada de la EMT lleva un botón que despliega la afluencia
+// de su línea debajo de ella misma, para no tener que ir a la vista de línea.
+// Decidido por la autora el 2026-12-05 entre esto, un bloque plegable al pie
+// de las llegadas y un enlace a la vista de línea.
+//
+// Solo una abierta a la vez, y la caja es UN nodo que se reutiliza: las
+// tarjetas se rehacen enteras cada 10 s, y si la caja se rehiciera con ellas
+// se perdería el día elegido y se cerraría el calendario a medio usar.
+const afluenciaEnParada = {
+  caja: document.createElement("div"),
+  fecha: null,
+  hora: null,
+  clave: null, // `${idLinea}|${destino}` de la tarjeta que la tiene abierta
+  vigente: (linea) => afluenciaEnParada.clave?.startsWith(`${linea.id}|`) ?? false,
+};
+afluenciaEnParada.caja.className = "caja-afluencia";
+
+function cerrarAfluenciaEnParada() {
+  afluenciaEnParada.clave = null;
+  afluenciaEnParada.caja.remove();
+}
+
+function crearBotonAfluencia(idLinea, destino, item) {
+  const linea = LINEAS_POR_ID.get(idLinea);
+  const clave = `${idLinea}|${destino}`;
+  const abierta = afluenciaEnParada.clave === clave;
+
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "boton-afluencia";
+  boton.innerHTML = SVG_AFLUENCIA;
+  boton.title = t("afluencia.verEnParada", { linea: linea.numero });
+  boton.setAttribute("aria-label", boton.title);
+  boton.setAttribute("aria-expanded", String(abierta));
+
+  boton.addEventListener("click", () => {
+    const yaAbierta = afluenciaEnParada.clave === clave;
+    listaLlegadas
+      .querySelectorAll(".boton-afluencia[aria-expanded='true']")
+      .forEach((b) => b.setAttribute("aria-expanded", "false"));
+    cerrarAfluenciaEnParada();
+    if (yaAbierta) return;
+
+    afluenciaEnParada.clave = clave;
+    afluenciaEnParada.fecha = null;
+    afluenciaEnParada.hora = null;
+    boton.setAttribute("aria-expanded", "true");
+    item.appendChild(afluenciaEnParada.caja);
+    cargarAfluencia(linea, afluenciaEnParada);
+  });
+
+  if (abierta) item.appendChild(afluenciaEnParada.caja);
+  return boton;
+}
 
 // --- INCIDENCIAS DE LA EMT ---
 //
@@ -4586,6 +4663,10 @@ function pintarRutaElegida() {
 // El icono de ruta de cada estación abre el planificador con ella de
 // destino y, si sabemos dónde estás, con tu estación más cercana de origen.
 // Entonces el primer paso de la ruta es el paseo hasta ella, por las calles.
+
+// Tres barras de alturas distintas: la forma de la gráfica que despliega.
+const SVG_AFLUENCIA = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
+  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 20v-6M12 20V8M18 20v-9"/></svg>`;
 
 const SVG_RUTA = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"
   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
