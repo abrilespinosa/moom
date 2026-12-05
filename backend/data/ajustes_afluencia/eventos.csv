@@ -1,0 +1,25 @@
+# Días con cortes de calle que no salen del calendario de festivos.
+# Lo lee scripts/precalcular_afluencia.py; se edita a mano.
+#
+# Hay que añadir el año que viene cuando se publique: la agenda en datos
+# abiertos de esMadrid (datos.madrid.es 300028) devuelve su web en vez del XML
+# desde que la rehicieron, así que no se puede bajar sola. El script avisa si
+# falta algún evento para el año siguiente al último de datos.
+#
+# Las de 2023-2025 las confirman los propios datos de la EMT: el Orgullo baja
+# un 33-37 % las subidas de la tarde en las líneas del centro, y el Maratón un
+# 60-71 % las de la mañana. Bajan, no suben: las calles se cortan y los
+# autobuses se desvían.
+#
+# Orgullo: el sábado de la manifestación estatal (primer sábado de julio).
+# Maratón: el domingo del Maratón de Madrid (no el Medio Maratón de Recoletos).
+evento;fecha;fuente
+orgullo;2023-07-01;
+orgullo;2024-07-06;
+orgullo;2025-07-05;
+orgullo;2026-07-04;
+orgullo;2027-07-03;esmadrid.com, por confirmar
+maraton;2023-04-23;
+maraton;2024-04-28;
+maraton;2025-04-27;
+maraton;2027-04-25;esmadrid.com

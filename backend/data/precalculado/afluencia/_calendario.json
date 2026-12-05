@@ -1,0 +1,186 @@
+{
+ "desde": "2023-01-01",
+ "hasta": "2025-12-31",
+ "conCortes": [
+  "maraton",
+  "orgullo",
+  "vispera-reyes"
+ ],
+ "especiales": {
+  "2026-01-01": {
+   "clave": "ano-nuevo",
+   "nombre": "Año Nuevo"
+  },
+  "2026-01-06": {
+   "clave": "epifania-del-senor",
+   "nombre": "Epifanía del Señor"
+  },
+  "2026-04-02": {
+   "clave": "jueves-santo",
+   "nombre": "Jueves Santo"
+  },
+  "2026-04-03": {
+   "clave": "viernes-santo",
+   "nombre": "Viernes Santo"
+  },
+  "2026-05-01": {
+   "clave": "fiesta-del-trabajo",
+   "nombre": "Fiesta del Trabajo"
+  },
+  "2026-05-02": {
+   "clave": "dos-de-mayo-fiesta-de-la-comunidad-de-madrid",
+   "nombre": "Dos de Mayo. Fiesta de la Comunidad de Madrid"
+  },
+  "2026-05-15": {
+   "clave": "san-isidro-labrador",
+   "nombre": "San Isidro Labrador"
+  },
+  "2026-08-15": {
+   "clave": "asuncion-de-la-virgen",
+   "nombre": "Asunción de la Virgen"
+  },
+  "2026-10-12": {
+   "clave": "fiesta-nacional-de-espana",
+   "nombre": "Fiesta Nacional de España"
+  },
+  "2026-11-02": {
+   "clave": "todos-los-santos",
+   "nombre": "Traslado del día de Todos los Santos"
+  },
+  "2026-11-09": {
+   "clave": "nuestra-senora-de-la-almudena",
+   "nombre": "Nuestra Señora de la Almudena"
+  },
+  "2026-12-07": {
+   "clave": "constitucion-espanola",
+   "nombre": "Traslado del día de la Constitución Española"
+  },
+  "2026-12-08": {
+   "clave": "inmaculada-concepcion",
+   "nombre": "Día de la Inmaculada Concepción"
+  },
+  "2026-12-25": {
+   "clave": "natividad-del-senor",
+   "nombre": "Natividad del Señor"
+  },
+  "2027-01-01": {
+   "clave": "ano-nuevo",
+   "nombre": "Año Nuevo"
+  },
+  "2027-01-06": {
+   "clave": "epifania-del-senor",
+   "nombre": "Epifanía del Señor"
+  },
+  "2027-03-19": {
+   "clave": "san-jose",
+   "nombre": "San José"
+  },
+  "2027-03-25": {
+   "clave": "jueves-santo",
+   "nombre": "Jueves Santo"
+  },
+  "2027-03-26": {
+   "clave": "viernes-santo",
+   "nombre": "Viernes Santo"
+  },
+  "2027-05-01": {
+   "clave": "fiesta-del-trabajo",
+   "nombre": "Fiesta del Trabajo"
+  },
+  "2027-05-15": {
+   "clave": "san-isidro-labrador",
+   "nombre": "San Isidro Labrador"
+  },
+  "2027-08-16": {
+   "clave": "asuncion-de-la-virgen",
+   "nombre": "Traslado de Asunción de la Virgen"
+  },
+  "2027-10-12": {
+   "clave": "fiesta-nacional-de-espana",
+   "nombre": "Fiesta Nacional de España"
+  },
+  "2027-11-01": {
+   "clave": "todos-los-santos",
+   "nombre": "Todos los Santos"
+  },
+  "2027-11-09": {
+   "clave": "nuestra-senora-de-la-almudena",
+   "nombre": "Nuestra Señora de la Almudena"
+  },
+  "2027-12-06": {
+   "clave": "constitucion-espanola",
+   "nombre": "Día de la Constitución Española"
+  },
+  "2027-12-08": {
+   "clave": "inmaculada-concepcion",
+   "nombre": "Día de la Inmaculada Concepción"
+  },
+  "2027-12-25": {
+   "clave": "natividad-del-senor",
+   "nombre": "Natividad del Señor"
+  },
+  "2026-07-04": {
+   "clave": "orgullo"
+  },
+  "2027-07-03": {
+   "clave": "orgullo"
+  },
+  "2027-04-25": {
+   "clave": "maraton"
+  },
+  "2026-12-24": {
+   "clave": "nochebuena"
+  },
+  "2026-12-31": {
+   "clave": "nochevieja"
+  },
+  "2026-01-05": {
+   "clave": "vispera-reyes"
+  },
+  "2027-12-24": {
+   "clave": "nochebuena"
+  },
+  "2027-12-31": {
+   "clave": "nochevieja"
+  },
+  "2027-01-05": {
+   "clave": "vispera-reyes"
+  },
+  "2026-03-30": {
+   "clave": "semana-santa"
+  },
+  "2026-03-31": {
+   "clave": "semana-santa"
+  },
+  "2026-04-01": {
+   "clave": "semana-santa"
+  },
+  "2026-04-06": {
+   "clave": "lunes-de-pascua"
+  },
+  "2027-03-22": {
+   "clave": "semana-santa"
+  },
+  "2027-03-23": {
+   "clave": "semana-santa"
+  },
+  "2027-03-24": {
+   "clave": "semana-santa"
+  },
+  "2027-03-29": {
+   "clave": "lunes-de-pascua"
+  },
+  "2026-01-02": {
+   "clave": "puente"
+  },
+  "2027-10-11": {
+   "clave": "puente"
+  },
+  "2027-11-08": {
+   "clave": "puente"
+  },
+  "2027-12-07": {
+   "clave": "puente"
+  }
+ }
+}
