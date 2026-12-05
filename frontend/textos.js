@@ -14,8 +14,7 @@
 const TEXTOS = {
   es: {
     "pagina.titulo": "Moom — Transporte de Madrid en tiempo real",
-    "idioma.cambiar": "Switch to English",
-    "idioma.otro": "EN",
+    "idioma.elegir": "Idioma",
 
     // Cabecera y buscador
     "subtitulo.buscar": "Busca una parada o una línea",
@@ -241,8 +240,7 @@ const TEXTOS = {
 
   en: {
     "pagina.titulo": "Moom — Madrid public transport in real time",
-    "idioma.cambiar": "Passer en français",
-    "idioma.otro": "FR",
+    "idioma.elegir": "Language",
 
     "subtitulo.buscar": "Search for a stop or a line",
     "subtitulo.llegadas": "Next arrivals",
@@ -450,8 +448,7 @@ const TEXTOS = {
 
   fr: {
     "pagina.titulo": "Moom — Transports de Madrid en temps réel",
-    "idioma.cambiar": "Cambiar a español",
-    "idioma.otro": "ES",
+    "idioma.elegir": "Langue",
 
     "subtitulo.buscar": "Cherchez un arrêt ou une ligne",
     "subtitulo.llegadas": "Prochains passages",
@@ -658,8 +655,6 @@ const TEXTOS = {
   },
 };
 
-// En este orden los recorre el botón de la cabecera: cada pulsación pasa al
-// siguiente, y el botón enseña cuál es.
 const IDIOMAS = ["es", "en", "fr"];
 const CLAVE_IDIOMA = "moom:idioma";
 
@@ -747,6 +742,9 @@ function enIdioma(texto) {
 function aplicarTextosFijos() {
   document.documentElement.lang = IDIOMA;
   document.title = t("pagina.titulo");
+  // El selector de la cabecera: la pastilla enseña el idioma activo.
+  document.getElementById("idioma-actual").textContent = IDIOMA.toUpperCase();
+  document.getElementById("boton-idioma").value = IDIOMA;
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));
   [

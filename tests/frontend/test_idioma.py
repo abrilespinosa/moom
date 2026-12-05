@@ -22,7 +22,7 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
           filtro: document.querySelector('[data-filtro="EMT"] .filtro-etiqueta').textContent,
-          boton: document.getElementById("boton-idioma").textContent,
+          boton: document.getElementById("idioma-actual").textContent,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
           parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
@@ -33,7 +33,7 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["lang"] == "en"
     assert resultado["placeholder"] == "Search stop or line..."
     assert resultado["filtro"] == "City bus"
-    assert resultado["boton"] == "FR", "el botón ofrece el SIGUIENTE idioma"
+    assert resultado["boton"] == "EN", "la pastilla enseña el idioma ACTUAL"
     assert "Stops" in resultado["grupos"]
     # El nombre de la parada no se traduce: es el que está en la calle.
     assert "Cibeles" in resultado["parada"]
@@ -51,7 +51,7 @@ def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
         responder({
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("boton-idioma").textContent,
+          boton: document.getElementById("idioma-actual").textContent,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
           parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
@@ -62,7 +62,7 @@ def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
 
     assert resultado["lang"] == "fr"
     assert resultado["placeholder"] == "Arrêt ou ligne..."
-    assert resultado["boton"] == "ES", "desde el francés se vuelve al español"
+    assert resultado["boton"] == "FR"
     assert "Arrêts" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
     assert resultado["dias"] == "Ven, Sam"

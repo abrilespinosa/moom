@@ -224,33 +224,54 @@ body {
 /* Cambio de idioma, arriba a la izquierda de la banda (la derecha la ocupa
    el nodo de la línea del kit). Tinta sobre blanco translúcido: sobre el
    naranja, un texto blanco no llegaría a 3:1. 44px de zona táctil. */
-#boton-idioma {
+#selector-idioma {
   position: absolute;
   top: 50%;
   left: 12px;
   transform: translateY(-50%);
-  min-width: 44px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   min-height: 32px;
-  padding: 0 10px;
-  border: 0;
+  padding: 0 10px 0 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.82);
   color: var(--texto);
-  font: inherit;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  cursor: pointer;
 }
 
-#boton-idioma::after {
+/* La flecha que dice «esto se despliega», dibujada con dos bordes. */
+#selector-idioma::after {
   content: "";
+  width: 5px;
+  height: 5px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+#selector-idioma:hover {
+  background: var(--superficie);
+}
+
+#selector-idioma:focus-within {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+/* El <select> de verdad, invisible y encima de la pastilla: lo que se pulsa
+   es él. Desborda 6px arriba y abajo para llegar a 44px de zona táctil, y
+   lleva 16px de letra porque con menos Safari en iOS hace zoom al enfocarlo. */
+#boton-idioma {
   position: absolute;
   inset: -6px 0;
-}
-
-#boton-idioma:hover {
-  background: var(--superficie);
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
 }
 
 /* El h1 ya no lleva texto, solo el logo: se queda como contenedor para no
@@ -1659,7 +1680,7 @@ body {
   }
 
   /* En la banda reducida no cabe: el idioma se cambia desde la búsqueda. */
-  body:not([data-vista="busqueda"]) #boton-idioma {
+  body:not([data-vista="busqueda"]) #selector-idioma {
     display: none;
   }
 

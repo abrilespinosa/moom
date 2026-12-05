@@ -13,9 +13,8 @@ const EN_DESARROLLO_LOCAL = location.port === "5500";
 // Los textos fijos del HTML, en el idioma elegido (ver textos.js), antes de
 // que nada más se pinte.
 aplicarTextosFijos();
-document.getElementById("boton-idioma").addEventListener("click", () =>
-  cambiarIdioma(IDIOMAS[(IDIOMAS.indexOf(IDIOMA) + 1) % IDIOMAS.length])
-);
+const selectorIdioma = document.getElementById("boton-idioma");
+selectorIdioma.addEventListener("change", () => cambiarIdioma(selectorIdioma.value));
 
 // La página de privacidad tiene su versión en inglés y en francés.
 const PAGINA_PRIVACIDAD = { en: "privacy.html", fr: "confidentialite.html" };
