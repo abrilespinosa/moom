@@ -19,7 +19,7 @@ def test_calcula_dibuja_y_borra_la_ruta_al_volver(render):
     resultado = render(f"""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0 && Object.keys(COLORES_LINEAS_METRO).length > 0);
 
-        document.getElementById("boton-ruta-metro").click();
+        abrirRutaMetro();
         await esperarA(() => vistaVisible() === "vista-ruta-metro");
         const alAbrir = document.activeElement.id;
 

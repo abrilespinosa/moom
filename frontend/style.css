@@ -1185,7 +1185,10 @@ body {
 /* El tiempo más próximo es el dato principal de la tarjeta: va debajo del
    destino y en grande, como en la app oficial. */
 .tiempo-proximo {
-  font-size: 26px;
+  /* 22 y no 26: con 26 el número y «Llegando» se comían la tarjeta y el
+     destino quedaba en segundo plano (revisado con la autora el
+     2026-12-05). */
+  font-size: 22px;
   font-weight: 700;
   color: var(--texto);
   margin-top: 3px;
@@ -1203,13 +1206,18 @@ body {
   margin-left: 2px;
 }
 
-/* «Llegando» va AL MISMO cuerpo que un número y en ámbar legible (5,5:1).
-   Estuvo más pequeño «para no gritar», y la crítica del 2026-12-04 lo vio al
-   revés: era el estado más urgente con menos peso que «1 min». Una palabra
-   de 8 letras cabe de sobra a 26-30px. La hora de paso («16:45») va también
-   a ese cuerpo, pero en tinta: no es urgente. */
+/* «Llegando» en ámbar legible (5,5:1). Estuvo más pequeño «para no gritar»,
+   y la crítica del 2026-12-04 lo subió al cuerpo del número porque era el
+   estado más urgente con menos peso que «1 min». En uso (2026-12-05) se vio
+   que la palabra al cuerpo entero ocupaba el triple que «3 min» y con
+   varias seguidas la lista dejaba de leerse pareja: va a unos 4/5 del
+   número para medir como «12 min», y lo que lo destaca es el color. En px y
+   no en em: em se mide contra el CONTENEDOR (15px), no contra el número, y
+   salía a 12px. La hora de paso («16:45») va al cuerpo normal, en tinta:
+   no es urgente. */
 .tiempo-proximo.llegando {
   color: var(--acento-texto);
+  font-size: 18px;
 }
 
 /* La etiqueta delante de las píldoras: sin ella, «Llegando» con «1 min»
@@ -1737,14 +1745,18 @@ body {
      el trazo más grueso se sostiene mejor que el fino. En escritorio se queda
      como estaba, porque allí se mira de cerca y en interior. */
   .tiempo-proximo {
-    /* 30 y no 34. Con 34 el tiempo medía 2,4 veces el destino y la tarjeta se
-       desequilibraba; 30 sigue leyéndose a un brazo y con sol, que era el
-       motivo de agrandarlo, sin comerse el resto. */
-    font-size: 30px;
+    /* Fue 34, luego 30. Con 30 seguía comiéndose la tarjeta (revisado con la
+       autora el 2026-12-05); 24 es un poco más que escritorio, que es lo que
+       pedía leerlo a un brazo y con sol. */
+    font-size: 24px;
   }
 
   .tiempo-proximo .unidad {
-    font-size: 15px;
+    font-size: 14px;
+  }
+
+  .tiempo-proximo.llegando {
+    font-size: 20px;
   }
 }
 
@@ -1870,7 +1882,7 @@ body {
   padding-right: 12px;
 }
 
-/* Las tres entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
+/* Las dos entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
    lateral: la separación la pone el column-gap de arriba. */
 #pie-legal > * {
   position: relative;
@@ -1893,7 +1905,6 @@ body {
 }
 
 #pie-legal a,
-#boton-ruta-metro,
 #boton-informacion {
   color: var(--texto-suave);
   text-decoration: none;
@@ -1904,7 +1915,6 @@ body {
    viajero tenía que leer las dos para saber cuál era el campo. Aquí es una
    fila de texto más, al lado del enlace legal, que es donde vive lo que se
    consulta de vez en cuando. */
-#boton-ruta-metro,
 #boton-informacion {
   padding: 0;
   border: 0;
@@ -1914,7 +1924,6 @@ body {
   cursor: pointer;
 }
 
-#boton-ruta-metro:hover,
 #boton-informacion:hover,
 #pie-legal a:hover {
   color: var(--acento-texto);
@@ -2145,7 +2154,8 @@ body {
 /* Tres grises de la tinta para los niveles: el significado lo dan el alto de
    la barra y el texto, el color solo lo refuerza. El naranja se reserva para
    la hora elegida, que aquí es relleno y no texto. */
-#afluencia-linea {
+#afluencia-linea,
+.caja-afluencia {
   --nivel-tranquila: rgba(31, 41, 55, 0.16);
   --nivel-normal: rgba(31, 41, 55, 0.34);
   --nivel-concurrida: rgba(31, 41, 55, 0.6);
@@ -3378,4 +3388,56 @@ body {
 .ruta-alternativa-diferencia {
   flex: 1;
   color: var(--texto-suave);
+}
+
+/* --- AFLUENCIA DESDE UNA PARADA ---
+   El botón va al lado del de la llegada y no dentro (un botón dentro de otro
+   es HTML inválido); la caja se despliega debajo, a lo ancho de la tarjeta. */
+.tarjeta-bus.con-afluencia {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+
+.tarjeta-bus.con-afluencia > .boton-llegada {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Mismo aspecto que «Cómo llegar» en las fichas de Metro: 34px visibles y
+   44 de zona de pulsación con el pseudo-elemento. */
+.boton-afluencia {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-right: 14px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  cursor: pointer;
+}
+
+.boton-afluencia::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+.boton-afluencia:hover {
+  background: #fbe7c8;
+}
+
+/* Abierta: relleno de marca con texto oscuro, como lo activo. */
+.boton-afluencia[aria-expanded="true"] {
+  background: var(--acento);
+  color: var(--texto);
+}
+
+.caja-afluencia {
+  flex-basis: 100%;
+  padding: 0 14px 14px;
 }

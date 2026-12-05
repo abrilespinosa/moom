@@ -121,3 +121,47 @@ def _afluencia_js():
     from tests.frontend.conftest import AFLUENCIA_27
 
     return json.dumps(AFLUENCIA_27)
+
+
+def test_desde_una_parada_se_despliega_bajo_su_tarjeta_y_sobrevive_al_refresco(render):
+    """
+    El botón de cada llegada de la EMT despliega la afluencia de su línea
+    debajo de esa tarjeta. Las tarjetas se rehacen cada 10 s: si la caja se
+    rehiciera con ellas, se cerraría o perdería el día elegido.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        seleccionarParada(PARADAS_POR_ID.get("72"));
+        await esperarA(() => document.querySelector(".boton-afluencia"));
+
+        const boton = () => document.querySelector(".boton-afluencia");
+        boton().click();
+        await esperarA(() => document.querySelector(".caja-afluencia .afluencia-titular"));
+        const caja = document.querySelector(".caja-afluencia");
+        caja.querySelectorAll(".afluencia-barras button")[5].click();
+        const titular = caja.querySelector(".afluencia-titular").textContent;
+
+        await actualizarAutobuses();
+        const tras = {
+          misma: document.querySelector(".caja-afluencia") === caja,
+          enSuTarjeta: caja.closest(".tarjeta-bus") !== null,
+          titularTras: caja.querySelector(".afluencia-titular").textContent,
+          alto: caja.getBoundingClientRect().height,
+          abierto: boton().getAttribute("aria-expanded"),
+        };
+
+        boton().click();
+        responder({
+          titular,
+          ...tras,
+          trasCerrar: document.querySelectorAll(".caja-afluencia").length,
+        });
+    """)
+
+    assert resultado["misma"] and resultado["enSuTarjeta"]
+    assert resultado["alto"] > 0
+    assert resultado["abierto"] == "true"
+    # La hora elegida (las 5) sigue elegida tras el refresco.
+    assert "5" in resultado["titular"]
+    assert resultado["titularTras"] == resultado["titular"]
+    assert resultado["trasCerrar"] == 0
