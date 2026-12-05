@@ -236,7 +236,6 @@ METRO_ALSACIA = {
             "linea": "2",
             "destino": "LAS ROSAS",
             "tiempos": ["2026-08-31T21:05:00+02:00"],
-            "enVivo": None,
         }
     ],
 }

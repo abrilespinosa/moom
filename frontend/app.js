@@ -2000,16 +2000,12 @@ function pintarFrescura() {
 //   color       fondo del distintivo en hexadecimal sin "#", opcional:
 //               si no se pasa, se queda el azul de la EMT que define el CSS
 //   colorTexto  color del número, para que se lea sobre ese fondo
-//   soloHorario si es cierto, esta hora sale de la tabla de horarios y no
-//               de un seguimiento en vivo: se avisa con una etiqueta para
-//               no dar a entender más precisión de la que hay
 function crearTarjetaLlegada({
   etiqueta,
   destino,
   tiempos,
   color,
   colorTexto,
-  soloHorario = false,
   idLinea = null,
 }) {
   const item = document.createElement("li");
@@ -2053,8 +2049,6 @@ function crearTarjetaLlegada({
     <div class="tarjeta-info">
       <div class="tarjeta-destino">${escaparHTML(destino)}</div>
       <div class="tiempo-proximo${esTexto ? " es-texto" : ""}${tiempos[0] < 60 ? " llegando" : ""}">${valor}<span class="unidad">${unidad}</span>${
-    soloHorario ? `<span class="etiqueta-horario">${t("llegadas.horario")}</span>` : ""
-  }${
     // En la fila del tiempo y no debajo del destino: así la tarjeta no
     // crece y el aviso queda pegado al número al que se refiere.
     noLlegas ? `<span class="nota-no-llegas">${t("llegadas.noTeDaTiempo")}</span>` : ""
@@ -2234,8 +2228,6 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
         tiempos: tarjeta.tiempos,
         color: linea?.color ?? colorPorDefecto?.color,
         colorTexto: linea?.color_texto ?? colorPorDefecto?.colorTexto,
-        // Solo el interurbano distingue: en Metro enVivo llega como null.
-        soloHorario: tarjeta.enVivo === false,
         // Solo en interurbano: Metro no tiene trazado por calles.
         idLinea: linea ? null : idDeLineaDeBus("CRTM", tarjeta.codLine),
       })
