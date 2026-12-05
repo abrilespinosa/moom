@@ -826,11 +826,16 @@ function buscarParadas(texto) {
 // Las paradas más cercanas, sin buscar nada. Es lo que enseña el panel
 // cuando ya sabemos dónde estás: de pie en la calle, lo que quieres es
 // "qué tengo alrededor", no escribir un nombre.
+//
+// Cinco y no MAXIMO_PARADAS (12): con doce la lista empujaba a los recientes
+// muy abajo, y para elegir acera o sentido sobran. Decidido por la autora.
+const MAXIMO_CERCANAS = 5;
+
 function paradasCercanas() {
   return TODAS_LAS_PARADAS.filter(pasaElFiltroDeModo)
     .map((parada) => ({ parada, metros: distanciaEnMetros(ubicacionUsuario, parada) }))
     .sort((a, b) => a.metros - b.metros)
-    .slice(0, MAXIMO_PARADAS)
+    .slice(0, MAXIMO_CERCANAS)
     .map((x) => x.parada);
 }
 
@@ -979,11 +984,21 @@ function distanciaAndando(parada) {
   return distanciaEnMetros(ubicacionUsuario, parada) * RODEO_CALLEJERO;
 }
 
+// «452 min» no se lee de un vistazo: pasada la hora va en horas y minutos.
+// «h» y «min» valen igual en español, inglés y francés, así que no pasan por
+// textos.js.
+function duracionLegible(minutos) {
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
 function describirDistancia(metros) {
   const minutos = Math.round(metros / VELOCIDAD_ANDANDO * 60);
 
   // Por debajo de un minuto el número sobra y encima suena raro ("0 min").
-  const tiempo = minutos < 1 ? t("distancia.alLado") : `${minutos} min`;
+  const tiempo = minutos < 1 ? t("distancia.alLado") : duracionLegible(minutos);
 
   const distancia =
     metros < 1000
@@ -1985,7 +2000,7 @@ function pintarFrescura() {
   const andando = segundosAndandoALaParadaActual();
   if (andando !== null) {
     const tardas = document.createElement("span");
-    tardas.textContent = t("llegadas.tuTardas", { n: Math.max(1, Math.round(andando / 60)) });
+    tardas.textContent = t("llegadas.tuTardas", { tiempo: duracionLegible(Math.max(1, Math.round(andando / 60))) });
     tituloSeccion.appendChild(tardas);
   }
 }
@@ -4264,7 +4279,6 @@ const valorTransbordo = document.getElementById("ruta-valor-transbordo");
 const selectorEspera = document.getElementById("ruta-espera");
 const resultadoRuta = document.getElementById("ruta-resultado");
 const botonVolverRuta = document.getElementById("boton-volver-ruta");
-const botonRutaMetro = document.getElementById("boton-ruta-metro");
 
 const estadoRuta = {
   cerradas: new Set(),
@@ -4828,14 +4842,14 @@ async function pintarPaseo(ruta) {
     )
   );
   fila.appendChild(texto);
-  fila.appendChild(elemento("span", "ruta-paso-min", `${minutos(segundos)} min`));
+  fila.appendChild(elemento("span", "ruta-paso-min", duracionLegible(minutos(segundos))));
   resultadoRuta.querySelector(".ruta-pasos")?.prepend(fila);
 
   // El total ya incluye el paseo: es lo que tardas desde donde estás.
   const total = resultadoRuta.querySelector(".ruta-minutos");
   if (total) total.textContent = String(minutos(ruta.segundos + segundos));
   const resumen = resultadoRuta.querySelector(".ruta-resumen");
-  if (resumen) resumen.textContent = `${t("ruta.minAndando", { n: minutos(segundos) })} · ${resumen.textContent}`;
+  if (resumen) resumen.textContent = `${t("ruta.minAndando", { tiempo: duracionLegible(minutos(segundos)) })} · ${resumen.textContent}`;
 
   capasRutaMetro.push(
     L.polyline(camino.puntos, {
@@ -4941,8 +4955,6 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
 
   calcularRutaMetro();
 }
-
-botonRutaMetro.addEventListener("click", () => abrirRutaMetro());
 
 botonIrDesde.addEventListener("click", () => {
   const estacion = PARADAS_POR_ID.get(STOP_ID_METRO);

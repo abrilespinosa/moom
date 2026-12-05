@@ -83,3 +83,13 @@ def test_el_icono_de_ruta_abre_el_planificador_desde_tu_estacion(render):
     # La ruta de mentira dura 1380 s (23 min) en Metro; el total suma el paseo.
     assert resultado["total"] > 23
     assert resultado["puntoDelMapa"], "el paseo se dibuja en punteado"
+
+
+def test_pasada_la_hora_el_paseo_va_en_horas_y_minutos(render):
+    """«452 min» no se lee de un vistazo. Lo usan la distancia de «Cerca de
+    ti», «Tú tardas» y el paseo del planificador."""
+    resultado = render("""
+        responder([1, 59, 60, 72, 452].map(duracionLegible));
+    """)
+
+    assert resultado == ["1 min", "59 min", "1 h", "1 h 12 min", "7 h 32 min"]
