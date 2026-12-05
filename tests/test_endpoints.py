@@ -232,6 +232,51 @@ def test_los_horarios_de_una_linea_desconocida_dan_404():
     assert cliente.get("/linea/NO-EXISTE/horarios").status_code == 404
 
 
+def _afluencia(linea, fecha):
+    return cliente.get(f"/linea/{linea}/afluencia?fecha={fecha}").json()
+
+
+def test_un_laborable_normal_usa_su_tipo_de_dia_y_la_hora_punta_de_la_27():
+    """
+    Fija el precalculado: si un CSV nuevo viniera con las columnas cambiadas,
+    la 27 dejaría de tener su pico de las 8h en un laborable.
+    """
+    datos = _afluencia("EMT-027", "2026-12-10")  # jueves
+
+    assert datos["perfil"] == "LA" and datos["evento"] is None
+    assert len(datos["porAutobus"]) == 31
+    assert max(range(11), key=lambda h: datos["porAutobus"][h] or 0) == 8
+    umbral_bajo, umbral_alto = datos["umbrales"]
+    assert umbral_bajo < umbral_alto
+
+
+def test_nochebuena_usa_el_perfil_de_otras_nochebuenas():
+    datos = _afluencia("EMT-027", "2026-12-24")
+
+    assert datos["perfil"] == "evento"
+    assert datos["evento"] == {"clave": "nochebuena", "cortes": False}
+    # Por la tarde cae en picado: a las 20h no se parece a un jueves normal.
+    assert datos["porAutobus"][20] < _afluencia("EMT-027", "2026-12-17")["porAutobus"][20] / 2
+
+
+def test_el_maraton_avisa_de_cortes():
+    assert _afluencia("EMT-027", "2027-04-25")["evento"]["cortes"] is True
+
+
+def test_un_buho_trae_la_madrugada_del_dia_anterior():
+    madrugada = _afluencia("EMT-501", "2026-12-12")["madrugada"]
+
+    assert len(madrugada) == 7 and all(v is not None for v in madrugada[:4])
+
+
+def test_la_afluencia_solo_existe_en_la_emt_y_con_fecha_valida():
+    metro = next(i for i in main.LINEAS_POR_ID if i.startswith("METRO-"))
+
+    assert _afluencia(metro, "2026-12-10") == {"disponible": False}
+    assert cliente.get("/linea/NO-EXISTE/afluencia?fecha=2026-12-10").status_code == 404
+    assert cliente.get("/linea/EMT-027/afluencia?fecha=mañana").status_code == 400
+
+
 def test_las_hojas_oficiales_se_construyen_bien_para_cada_red():
     """
     El CRTM publica la tabla de horarios de cada línea como imagen, una por
