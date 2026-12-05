@@ -44,7 +44,7 @@ Comprobado sobre los CSV el 2026-12-05:
 | Mismo día de la semana, hace 52 y 104 semanas | 15 % | 26 % |
 | Misma fecha | 25 % | 19 % |
 
-- **Día normal:** su semana ISO y las dos vecinas, mismo tipo de día, datos de 2023–2025.
+- **Día normal:** su semana ISO y las vecinas (una a cada lado en laborables, dos en sábados y domingos, que tienen un solo día por semana), mismo tipo de día, datos de 2023–2025.
 - **Día especial:** el mismo evento en otros años, no la misma fecha. Son los festivos oficiales del [calendario laboral del Ayuntamiento](https://datos.madrid.es/dataset/300082-0-calendario_laboral) (los traslados cuentan como la fiesta original), Nochebuena, Nochevieja, el 5 de enero, de lunes a miércoles santo, el lunes de Pascua, los puentes, el Orgullo y el Maratón.
 - **Orgullo y Maratón:** sus fechas van a mano en `backend/data/ajustes_afluencia/eventos.csv`. La agenda abierta de esMadrid (datos.madrid.es 300028) devuelve la web en vez del XML.
 - **Niveles:** tranquila, normal y concurrida, por terciles de las horas normales de la propia línea.

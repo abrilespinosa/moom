@@ -18,9 +18,10 @@ resto es octubre de 2025, que la EMT no publicó), mediana 50, p99 127.
 
 Cómo se predice, decidido con un backtest (predecir 2025 con 2023-2024):
 
-- Día normal: mediana de su semana ISO y las dos vecinas, mismo tipo de día
-  (laborable, sábado, domingo). Error mediano 12-13 %. Comparar día a día
-  daba 15 % y con la misma fecha 25 %: un día suelto es ruido.
+- Día normal: mediana de su semana ISO y las vecinas (una a cada lado en
+  laborables, dos en fin de semana: ver RADIO_SEMANAS), mismo tipo de día.
+  Error mediano 12-13 %. Comparar día a día daba 15 % y con la misma fecha
+  25 %: un día suelto es ruido.
 - Día especial: mediana del MISMO EVENTO en otros años, no de la misma fecha,
   porque el Jueves Santo cae en marzo un año y en abril otro. En Nochebuena
   la semana fallaba un 55 % y el mismo evento un 19 %.
@@ -76,6 +77,15 @@ SEMANAS = 52
 # 3 años); un evento solo tiene uno por año, así que con dos ya vale.
 MINIMO_NORMAL = 5
 MINIMO_ESPECIAL = 2
+
+# Cuántas semanas a cada lado se juntan con la del día, por tipo de día.
+# Medido el 2026-12-05 (aprender con 2023-2024, predecir 2025, nivel exacto):
+#   laborables  ±1 66,4 %  ±2 66,1 %  ±3 66,0 %   cinco por semana: le sobra
+#   sábados     ±1 63,7 %  ±2 64,2 %  ±3 64,6 %   uno por semana: le faltan
+#   domingos    ±1 59,3 %  ±2 59,7 %  ±3 59,8 %
+# ±2 en fin de semana se lleva casi toda la mejora sin mezclar mes y medio, y
+# en diciembre no borra las compras de Navidad (sábados: 69,2 % -> 69,3 %).
+RADIO_SEMANAS = {"LA": 1, "SA": 2, "FE": 2}
 
 # Los eventos que cortan calles: el panel avisa en vez de fiarse del nivel.
 CON_CORTES = {"orgullo", "maraton", "vispera-reyes"}
@@ -268,7 +278,7 @@ def semana(fecha):
     return min(fecha.isocalendar()[1], SEMANAS)
 
 
-def perfiles(viajeros, coches, especiales):
+def perfiles(viajeros, coches, especiales, radios=None):
     """
     linea -> {"normal": {tipo: [52 semanas][31 horas]}, "especiales": {clave: [31]},
     "umbrales": [t1, t2]}, en viajeros por autobús.
@@ -287,9 +297,10 @@ def perfiles(viajeros, coches, especiales):
             especial[(linea, dia["clave"], hora)].append(valor)
             continue
         fecha = dt.date.fromisoformat(iso)
-        s = semana(fecha)
-        for vecina in (s - 1, s, s + 1):
-            normal[(linea, tipo_de_dia(fecha), (vecina - 1) % SEMANAS + 1, hora)].append(valor)
+        s, tipo = semana(fecha), tipo_de_dia(fecha)
+        radio = (radios or RADIO_SEMANAS)[tipo]
+        for vecina in range(s - radio, s + radio + 1):
+            normal[(linea, tipo, (vecina - 1) % SEMANAS + 1, hora)].append(valor)
 
     def mediana(valores, minimo):
         return round(statistics.median(valores)) if len(valores) >= minimo else None
