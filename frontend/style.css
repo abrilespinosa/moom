@@ -2097,7 +2097,8 @@ body {
 /* --- HORARIOS DE PASO ---
    Plegado por defecto con <details>, que trae el comportamiento de abrir y
    cerrar sin JavaScript y es accesible con teclado de serie. */
-#horarios-linea {
+#horarios-linea,
+#afluencia-linea {
   margin: 4px 12px 8px;
   border-radius: var(--radio-medio);
   background: var(--superficie);
@@ -2105,7 +2106,8 @@ body {
   overflow: hidden;
 }
 
-#horarios-linea summary {
+#horarios-linea summary,
+#afluencia-linea summary {
   padding: 12px 14px;
   font-size: 14px;
   font-weight: 600;
@@ -2119,21 +2121,25 @@ body {
   justify-content: space-between;
 }
 
-#horarios-linea summary::-webkit-details-marker {
+#horarios-linea summary::-webkit-details-marker,
+#afluencia-linea summary::-webkit-details-marker {
   display: none;
 }
 
-#horarios-linea summary::after {
+#horarios-linea summary::after,
+#afluencia-linea summary::after {
   content: "▾";
   color: var(--texto-suave);
   transition: transform 0.16s var(--ease-out);
 }
 
-#horarios-linea[open] summary::after {
+#horarios-linea[open] summary::after,
+#afluencia-linea[open] summary::after {
   transform: rotate(180deg);
 }
 
-#contenido-horarios {
+#contenido-horarios,
+#contenido-afluencia {
   padding: 0 14px 14px;
 }
 
@@ -2147,6 +2153,163 @@ body {
   color: var(--acento-texto);
   font-size: 12px;
   line-height: 1.45;
+}
+
+/* hidden pierde contra la regla de id de arriba si algún día lleva display. */
+#afluencia-linea[hidden] {
+  display: none;
+}
+
+/* Tres grises de la tinta para los niveles: el significado lo dan el alto de
+   la barra y el texto, el color solo lo refuerza. El naranja se reserva para
+   la hora elegida, que aquí es relleno y no texto. */
+#afluencia-linea {
+  --nivel-tranquila: rgba(31, 41, 55, 0.16);
+  --nivel-normal: rgba(31, 41, 55, 0.34);
+  --nivel-concurrida: rgba(31, 41, 55, 0.6);
+}
+
+/* Lo que manda sobre el histórico: un aviso de la EMT o un día de cortes.
+   Ámbar lavado, igual que el aviso de los horarios: informa, no alarma. */
+.afluencia-aviso {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.afluencia-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.afluencia-titular {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.afluencia-dia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.afluencia-dia input {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie);
+  color: var(--texto);
+  /* 16px: por debajo, Safari en iOS hace zoom al enfocar. */
+  font: inherit;
+  font-size: 16px;
+}
+
+.afluencia-barras {
+  display: flex;
+  gap: 2px;
+  height: 104px;
+}
+
+/* Cada barra es un botón a toda la altura, no solo la parte pintada: así
+   también se puede tocar una hora tranquila, que tiene la barra baja. */
+.afluencia-barras button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.afluencia-barras .columna {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.afluencia-barras .barra {
+  width: 100%;
+  height: var(--alto);
+  min-height: 3px;
+  border-radius: 3px 3px 1px 1px;
+}
+
+.nivel-tranquila .barra,
+.nivel-tranquila i {
+  background: var(--nivel-tranquila);
+}
+
+.nivel-normal .barra,
+.nivel-normal i {
+  background: var(--nivel-normal);
+}
+
+.nivel-concurrida .barra,
+.nivel-concurrida i {
+  background: var(--nivel-concurrida);
+}
+
+.afluencia-barras .elegida .barra {
+  background: var(--acento);
+}
+
+.afluencia-barras .etiqueta {
+  height: 16px;
+  padding-top: 3px;
+  font-size: 10px;
+  color: var(--texto-suave);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.afluencia-leyenda {
+  display: flex;
+  gap: 12px;
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.afluencia-leyenda span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.afluencia-leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.afluencia-sugerencia {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.afluencia-nota {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--texto-suave);
 }
 
 .horarios-vacio {
