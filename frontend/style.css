@@ -130,6 +130,12 @@ body {
 }
 
 #mapa {
+  /* Leaflet pinta su contenedor de gris #ddd hasta que llegan los tiles. En
+     Safari de iPhone ese gris acababa en la franja de la Dynamic Island al
+     abrir el buscador: Safari tiñe esa zona con el fondo del elemento fijo
+     que toca el borde de arriba, que en móvil es el mapa. Con el color de
+     fondo de la interfaz no hay franja ni destello gris al cargar. */
+  background: var(--fondo);
   height: 100%;
   width: 100%;
   border-radius: var(--radio-grande);
@@ -700,9 +706,21 @@ body {
      medía 17px, y en una tableta apaisada, que es táctil y usa el diseño de
      escritorio, no había quien lo acertara. */
   min-height: 44px;
-  padding: 0 8px 0 0;
-  margin-bottom: 2px;
-  text-align: left;
+  /* El padding a los dos lados y el margen negativo dejan el texto alineado
+     con el resto del panel y dan sitio al fondo del :hover. */
+  padding: 0 8px;
+  margin: 0 0 2px -8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* El chevrón del kit (i-atras), con el trazo de 2 y los extremos redondos de
+   los demás iconos de la interfaz. Sustituye a la flecha «←» de la fuente,
+   que cambiaba de grosor y de forma con cada tipografía. */
+.icono-volver {
+  flex-shrink: 0;
 }
 
 /* En la ficha de la parada, Volver es una flecha a su izquierda. */
@@ -713,18 +731,14 @@ body {
   margin: -6px -4px -6px -6px;
   padding: 0;
   border-radius: 10px;
-  font-size: 20px;
-  line-height: 1;
-  text-align: center;
+  justify-content: center;
 }
 
-.boton-volver-ficha:hover {
-  text-decoration: none;
-  background: var(--acento-suave);
-}
-
+/* Fondo suave y no subrayado: el subrayado caía también bajo la flecha, y
+   ganaba al text-decoration: none de la ficha por ir declarado después. El
+   foco de teclado lo sigue marcando :focus-visible. */
 .boton-volver:hover {
-  text-decoration: underline;
+  background: var(--acento-suave);
 }
 
 /* --- VISTA: RECORRIDO DE UNA LÍNEA --- */
@@ -1700,12 +1714,14 @@ body {
      logo ya se vio al entrar, y sus ~40px eran sitio que le faltaba a la
      primera llegada (opción A, elegida por la autora el 2026-12-04). El h1
      sigue ahí para los lectores de pantalla. */
-  body:not([data-vista="busqueda"]) #panel-header {
+  body:not([data-vista="busqueda"]) #panel-header,
+  #panel.desplegada #panel-header {
     padding: 6px 16px;
     min-height: 22px;
   }
 
-  body:not([data-vista="busqueda"]) #panel-header h1 {
+  body:not([data-vista="busqueda"]) #panel-header h1,
+  #panel.desplegada #panel-header h1 {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1713,12 +1729,17 @@ body {
     clip: rect(0 0 0 0);
   }
 
-  /* En la banda reducida no cabe: el idioma se cambia desde la búsqueda. */
-  body:not([data-vista="busqueda"]) #selector-idioma {
+  /* En la banda reducida no cabe: el idioma se cambia desde la búsqueda,
+     con la hoja recogida. Con la hoja desplegada (#panel.desplegada, la pone
+     fijarEstadoHoja) la banda también se reduce: la lista gana sitio y la
+     raya sigue haciendo de tirador. Decidido por la autora el 2026-12-07. */
+  body:not([data-vista="busqueda"]) #selector-idioma,
+  #panel.desplegada #selector-idioma {
     display: none;
   }
 
-  body:not([data-vista="busqueda"]) #panel-header::before {
+  body:not([data-vista="busqueda"]) #panel-header::before,
+  #panel.desplegada #panel-header::before {
     top: 9px;
   }
 
@@ -2497,14 +2518,17 @@ body {
 
 /* Verde de sistema: aquí el color SÍ significa algo —se puede entrar en
    silla— que es la única condición bajo la que este proyecto usa color. */
-.accesibilidad-universal {
+.accesibilidad-universal,
+.accesibilidad-cercanias_trenes {
   background: rgba(52, 199, 89, 0.14);
   color: #1c7a35; /* el --verde puro sobre su propio fondo no llega a 4,5:1 */
 }
 
 /* Ascensor sí, medidas complementarias no: se puede entrar, pero no es lo
-   mismo. Neutro a propósito, para no prometer de más. */
-.accesibilidad-solo_ascensor {
+   mismo. Neutro a propósito, para no prometer de más. En Cercanías, igual
+   con la estación accesible cuyos trenes no lo son todos. */
+.accesibilidad-solo_ascensor,
+.accesibilidad-cercanias_estacion {
   background: var(--gris-superficie);
   color: var(--texto-suave);
 }

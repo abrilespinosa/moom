@@ -1,0 +1,130 @@
+"""
+La hoja inferior del móvil. La ventana de los tests mide 756×469, así que la
+página ya corre en modo hoja y la banda naranja es el tirador.
+"""
+
+import pytest
+
+pytestmark = pytest.mark.navegador
+
+GESTO = """
+    const cabecera = document.getElementById("panel-header");
+    const r = cabecera.getBoundingClientRect();
+    const x = r.left + 60, y = r.top + 10;
+    const puntero = (tipo, dy, objetivo = cabecera) => objetivo.dispatchEvent(
+      new PointerEvent(tipo, { bubbles: true, pointerId: 1, clientX: x, clientY: y + dy })
+    );
+    // setPointerCapture exige un puntero activo de verdad; uno sintético no lo es.
+    cabecera.setPointerCapture = () => {};
+    cabecera.releasePointerCapture = () => {};
+"""
+
+
+def test_arrastrar_despliega_y_el_click_de_despues_no_lo_deshace(render):
+    resultado = render(GESTO + """
+        const inicial = posicionHoja;
+        puntero("pointerdown", 0);
+        puntero("pointermove", -150);
+        puntero("pointerup", -150);
+        cabecera.click();  // el click que el navegador manda tras soltar
+        const trasSubir = posicionHoja;
+
+        puntero("pointerdown", 0);
+        puntero("pointermove", 150);
+        puntero("pointerup", 150);
+        // Esta vez sin click: el toque siguiente tiene que seguir alternando.
+        const trasBajar = posicionHoja;
+        puntero("pointerdown", 0);
+        puntero("pointerup", 0);
+        cabecera.click();
+        responder({ inicial, trasSubir, trasBajar, trasToque: posicionHoja });
+    """)
+
+    assert resultado == {
+        "inicial": "recogida", "trasSubir": "desplegada", "trasBajar": "recogida",
+        "trasToque": "desplegada",
+    }
+
+
+def test_tocar_el_idioma_no_mueve_la_hoja(render):
+    resultado = render(GESTO + """
+        const selector = document.getElementById("boton-idioma");
+        puntero("pointerdown", 0, selector);
+        puntero("pointerup", 0, selector);
+        selector.click();
+        responder({ desplegada: posicionHoja, arrastrando: panel.classList.contains("arrastrando") });
+    """)
+
+    assert resultado == {"desplegada": "recogida", "arrastrando": False}
+
+
+def test_un_gesto_cancelado_no_deja_la_hoja_a_medias(render):
+    resultado = render(GESTO + """
+        puntero("pointerdown", 0);
+        puntero("pointermove", -100);
+        puntero("pointercancel", -100);
+        const tras = { arrastrando: panel.classList.contains("arrastrando"), desplegada: posicionHoja };
+        cabecera.click();
+        responder({ ...tras, trasToque: posicionHoja });
+    """)
+
+    assert resultado == {"arrastrando": False, "desplegada": "recogida", "trasToque": "desplegada"}
+
+
+def test_con_la_hoja_desplegada_la_banda_se_queda_en_la_raya(render):
+    resultado = render(GESTO + """
+        const alto = () => Math.round(cabecera.getBoundingClientRect().height);
+        const logo = () => document.querySelector("#panel-header h1").getBoundingClientRect().width;
+        const recogida = { alto: alto(), logo: logo() };
+        fijarEstadoHoja("desplegada");
+        const desplegada = { alto: alto(), logo: logo() };
+        fijarEstadoHoja("recogida");
+        responder({ recogida, desplegada, otraVez: alto() });
+    """)
+
+    assert resultado["desplegada"]["alto"] < resultado["recogida"]["alto"] - 20
+    assert resultado["desplegada"]["logo"] <= 1
+    assert resultado["otraVez"] == resultado["recogida"]["alto"]
+
+
+def test_bajar_desde_la_recogida_deja_solo_la_banda_y_un_toque_la_recupera(render):
+    """
+    La posición mínima: el mapa casi entero y la banda naranja a la vista,
+    entera dentro de la pantalla, para poder volver a subirla.
+    """
+    resultado = render(GESTO + """
+        puntero("pointerdown", 0);
+        puntero("pointermove", 100);
+        puntero("pointerup", 100);
+        const tras = posicionHoja;
+        panel.style.transition = "none";
+        fijarEstadoHoja(posicionHoja);  // recoloca sin animación para medir
+        const banda = cabecera.getBoundingClientRect();
+        const ubicacion = document.getElementById("boton-ubicacion").getBoundingClientRect();
+        const medidas = {
+          bandaDentro: banda.top >= 0 && banda.bottom <= innerHeight + 1,
+          asomaPoco: innerHeight - banda.top < 120,
+          ubicacionEncima: ubicacion.bottom <= banda.top,
+        };
+        puntero("pointerdown", 0);
+        puntero("pointerup", 0);
+        cabecera.click();
+        responder({ tras, ...medidas, trasToque: posicionHoja });
+    """)
+
+    assert resultado == {
+        "tras": "minima", "bandaDentro": True, "asomaPoco": True,
+        "ubicacionEncima": True, "trasToque": "recogida",
+    }
+
+
+def test_un_arrastre_largo_desde_arriba_llega_hasta_abajo(render):
+    resultado = render(GESTO + """
+        fijarEstadoHoja("desplegada");
+        puntero("pointerdown", 0);
+        puntero("pointermove", 2000);
+        puntero("pointerup", 2000);
+        responder({ posicion: posicionHoja });
+    """)
+
+    assert resultado == {"posicion": "minima"}

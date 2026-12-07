@@ -165,3 +165,24 @@ def test_desde_una_parada_se_despliega_bajo_su_tarjeta_y_sobrevive_al_refresco(r
     assert "5" in resultado["titular"]
     assert resultado["titularTras"] == resultado["titular"]
     assert resultado["trasCerrar"] == 0
+
+
+def test_el_refresco_no_cierra_el_calendario_de_la_afluencia(render):
+    """
+    En el móvil el selector de fecha se cierra si el campo pierde el foco, y
+    el refresco de 10 s rehacía las tarjetas y se lo quitaba: no daba tiempo a
+    elegir otro día.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        seleccionarParada(PARADAS_POR_ID.get("72"));
+        await esperarA(() => document.querySelector(".boton-afluencia"));
+        document.querySelector(".boton-afluencia").click();
+        await esperarA(() => document.querySelector(".caja-afluencia .afluencia-titular"));
+        const campo = document.querySelector(".caja-afluencia input");
+        campo.focus();
+        await actualizarAutobuses();
+        responder({ conFoco: document.activeElement === campo });
+    """)
+
+    assert resultado["conFoco"]

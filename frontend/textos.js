@@ -37,10 +37,10 @@ const TEXTOS = {
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Cercanías Renfe",
     "accesibles.etiqueta": "Accesible",
-    "accesibles.aria": "Ver solo estaciones de Metro con ascensor o rampa",
-    "accesibles.titulo": "Solo estaciones de Metro con ascensor o rampa",
+    "accesibles.aria": "Ver solo estaciones de Metro y Cercanías accesibles",
+    "accesibles.titulo": "Solo estaciones de Metro y Cercanías accesibles",
     "accesibles.nota":
-      "Solo el Metro publica si cada estación tiene ascensor o rampa. <strong>Los autobuses de la EMT llevan rampa en toda la flota</strong> y todas sus paradas tienen código NaviLens, pero del bordillo y la acera de cada una no hay dato.",
+      "Solo Metro y Cercanías publican si cada estación es accesible. <strong>Los autobuses de la EMT y los interurbanos son accesibles en toda la flota</strong>, pero del bordillo y la acera de cada parada no hay dato.",
 
     // Grupos de resultados
     "grupo.favoritos": "Favoritos",
@@ -102,12 +102,13 @@ const TEXTOS = {
     "llegadas.estaLlegando": "Está llegando",
     "llegadas.min": "min",
     "llegadas.luego": "Luego",
-    "llegadas.noTeDaTiempo": "No te da tiempo",
+    "llegadas.perderAutobus": "Podrías perder este autobús",
+    "llegadas.perderTren": "Podrías perder este tren",
     "llegadas.ahoraMismo": "ahora mismo",
     "llegadas.haceSegundos": ({ n }) => `hace ${n} s`,
     "llegadas.haceMinutos": ({ n }) => `hace ${n} min`,
     "llegadas.actualizado": ({ hace }) => `Actualizado ${hace}`,
-    "llegadas.tuTardas": ({ tiempo }) => `Tú tardas ${tiempo}`,
+    "llegadas.tuTardas": ({ tiempo }) => `A ${tiempo} a pie`,
     "llegadas.verRuta": "Ver la ruta de este autobús en el mapa",
     "llegadas.quitarRuta": "Quitar la ruta del mapa",
     "llegadas.verRecorridoLinea": ({ numero }) => `Ver el recorrido de la línea ${numero}`,
@@ -117,8 +118,8 @@ const TEXTOS = {
     "globo.linea": ({ linea, destino }) => `Línea ${linea} → ${destino}`,
     "tren.sentido": ({ destino }) => `Sentido ${destino}`,
     "volver": "Volver",
-    "volver.flecha": "← Volver",
-    "volver.aBuscar": "← Volver a buscar",
+    "volver.corto": "Volver",
+    "volver.aBuscar": "Volver a buscar",
     "comoLlegarDesdeAqui": "Cómo llegar desde aquí en Metro",
 
     // Accesibilidad de estaciones
@@ -128,6 +129,10 @@ const TEXTOS = {
     "acc.ascensor.detalle": "Sin medidas complementarias de accesibilidad",
     "acc.medidas": "Sin ascensor ni rampa",
     "acc.medidas.detalle": "Tiene medidas complementarias, pero no ascensor ni rampa",
+    "acc.cercaniasTrenes": "Estación y trenes accesibles",
+    "acc.cercaniasTrenes.detalle": "Según el plano de Renfe",
+    "acc.cercaniasEstacion": "Estación accesible",
+    "acc.cercaniasEstacion.detalle": "No todos los trenes lo son: consúltalo en Renfe",
 
     // Línea
     "linea.paradas": ({ n }) => `${n} paradas`,
@@ -209,12 +214,14 @@ const TEXTOS = {
     "info.web": "Web",
     "info.accesibilidad.html": `
       <p>En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa, y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la lista oficial.</p>
+      <p>En <strong>Cercanías</strong>, 41 de 95 estaciones: las que marca accesibles el plano oficial de Renfe y también sus datos abiertos. Algunas lo son pero no todos sus trenes, y la ficha lo dice.</p>
       <p>En <strong>autobús no existe ese dato por parada</strong>: la EMT no lo publica y el CRTM marca casi todas sus paradas con un valor por defecto. Así que aquí no se afirma nada del bordillo ni de la acera.</p>
       <p>Lo que sí vale para <strong>todas</strong> las paradas de la EMT:</p>
       <ul>
-        <li>Sus autobuses tienen <strong>piso bajo y rampa</strong>, en el 100% de la flota. Es el único modo de transporte de Madrid que lo declara.</li>
+        <li>Sus autobuses tienen <strong>piso bajo y rampa</strong>, en el 100% de la flota.</li>
         <li>Todas llevan <strong>código NaviLens</strong> desde mayo de 2023 —4.499 marquesinas y 1.041 postes—, validado por la ONCE y el CERMI. Se lee con la cámara del móvil hasta a 15 metros y en movimiento, y dice en voz las líneas y los tiempos de espera.</li>
-      </ul>`,
+      </ul>
+      <p>Los <strong>autobuses interurbanos</strong> también son accesibles en el 100% de la flota, según la Comunidad de Madrid. Eso vale para el autobús, no para la parada: de la acera y el bordillo de cada una no hay dato.</p>`,
 
     // Planificador de Metro
     "ruta.origen": "Origen",
@@ -302,10 +309,10 @@ const TEXTOS = {
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Cercanías commuter rail (Renfe)",
     "accesibles.etiqueta": "Step-free",
-    "accesibles.aria": "Show only Metro stations with a lift or ramp",
-    "accesibles.titulo": "Only Metro stations with a lift or ramp",
+    "accesibles.aria": "Show only accessible Metro and Cercanías stations",
+    "accesibles.titulo": "Only accessible Metro and Cercanías stations",
     "accesibles.nota":
-      "Only the Metro publishes whether each station has a lift or ramp. <strong>Every EMT bus has a ramp</strong> and all its stops have a NaviLens code, but there is no data on the kerb and pavement at each stop.",
+      "Only the Metro and Cercanías publish whether each station is accessible. <strong>Every EMT and interurban bus is accessible</strong>, but there is no data on the kerb and pavement at each stop.",
 
     "grupo.favoritos": "Favourites",
     "grupo.cerca": "Near you",
@@ -359,12 +366,13 @@ const TEXTOS = {
     "llegadas.estaLlegando": "Arriving now",
     "llegadas.min": "min",
     "llegadas.luego": "Then",
-    "llegadas.noTeDaTiempo": "You won't make it",
+    "llegadas.perderAutobus": "You might miss this bus",
+    "llegadas.perderTren": "You might miss this train",
     "llegadas.ahoraMismo": "just now",
     "llegadas.haceSegundos": ({ n }) => `${n} s ago`,
     "llegadas.haceMinutos": ({ n }) => `${n} min ago`,
     "llegadas.actualizado": ({ hace }) => `Updated ${hace}`,
-    "llegadas.tuTardas": ({ tiempo }) => `${tiempo} walk for you`,
+    "llegadas.tuTardas": ({ tiempo }) => `${tiempo} walk`,
     "llegadas.verRuta": "Show this bus's route on the map",
     "llegadas.quitarRuta": "Remove the route from the map",
     "llegadas.verRecorridoLinea": ({ numero }) => `See the route of line ${numero}`,
@@ -374,8 +382,8 @@ const TEXTOS = {
     "globo.linea": ({ linea, destino }) => `Line ${linea} → ${destino}`,
     "tren.sentido": ({ destino }) => `Towards ${destino}`,
     "volver": "Back",
-    "volver.flecha": "← Back",
-    "volver.aBuscar": "← Back to search",
+    "volver.corto": "Back",
+    "volver.aBuscar": "Back to search",
     "comoLlegarDesdeAqui": "Get somewhere from here by Metro",
 
     "acc.universal": "Fully accessible",
@@ -384,6 +392,10 @@ const TEXTOS = {
     "acc.ascensor.detalle": "No other accessibility measures",
     "acc.medidas": "No lift or ramp",
     "acc.medidas.detalle": "Has other accessibility measures, but no lift or ramp",
+    "acc.cercaniasTrenes": "Accessible station and trains",
+    "acc.cercaniasTrenes.detalle": "According to the Renfe map",
+    "acc.cercaniasEstacion": "Accessible station",
+    "acc.cercaniasEstacion.detalle": "Not every train is: check with Renfe",
 
     "linea.paradas": ({ n }) => `${n} stops`,
     "linea.hacia": ({ destino }) => `To ${destino}`,
@@ -460,12 +472,14 @@ const TEXTOS = {
     "info.web": "Web",
     "info.accesibilidad.html": `
       <p>On the <strong>Metro</strong>, every station states whether it has a lift or ramp, and you can filter by it. That's 166 of 242; the rest aren't on the official list.</p>
+      <p>On <strong>Cercanías</strong>, 41 of 95 stations: those marked accessible on the official Renfe map and in its open data too. Some are, but not all their trains, and the station card says so.</p>
       <p>For <strong>buses this data doesn't exist per stop</strong>: EMT doesn't publish it and CRTM gives almost all its stops a default value. So nothing is claimed here about the kerb or the pavement.</p>
       <p>What does hold for <strong>every</strong> EMT stop:</p>
       <ul>
-        <li>Their buses have a <strong>low floor and a ramp</strong> across 100% of the fleet. It's the only mode of transport in Madrid that states this.</li>
+        <li>Their buses have a <strong>low floor and a ramp</strong> across 100% of the fleet.</li>
         <li>All of them have a <strong>NaviLens code</strong> since May 2023 (4,499 shelters and 1,041 poles), validated by ONCE and CERMI. The phone camera reads it from up to 15 metres away, even while moving, and it reads out the lines and waiting times.</li>
-      </ul>`,
+      </ul>
+      <p><strong>Interurban buses</strong> are also accessible across 100% of the fleet, according to the Comunidad de Madrid. That applies to the bus, not the stop: there is no data on the pavement or kerb at each one.</p>`,
 
     "ruta.origen": "From",
     "ruta.origenAuto": "· nearest to you",
@@ -550,10 +564,10 @@ const TEXTOS = {
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Trains de banlieue Cercanías (Renfe)",
     "accesibles.etiqueta": "Accessibles",
-    "accesibles.aria": "N’afficher que les stations de Metro avec ascenseur ou rampe",
-    "accesibles.titulo": "Seulement les stations de Metro avec ascenseur ou rampe",
+    "accesibles.aria": "N’afficher que les stations de Metro et de Cercanías accessibles",
+    "accesibles.titulo": "Seulement les stations de Metro et de Cercanías accessibles",
     "accesibles.nota":
-      "Seul le Metro indique si chaque station a un ascenseur ou une rampe. <strong>Tous les bus de l’EMT ont une rampe</strong> et tous ses arrêts ont un code NaviLens, mais il n’existe pas de données sur la bordure et le trottoir de chaque arrêt.",
+      "Seuls le Metro et les Cercanías indiquent si chaque station est accessible. <strong>Tous les bus de l’EMT et les bus interurbains sont accessibles</strong>, mais il n’existe pas de données sur la bordure et le trottoir de chaque arrêt.",
 
     "grupo.favoritos": "Favoris",
     "grupo.cerca": "Près de vous",
@@ -607,12 +621,13 @@ const TEXTOS = {
     "llegadas.estaLlegando": "Arrive maintenant",
     "llegadas.min": "min",
     "llegadas.luego": "Puis",
-    "llegadas.noTeDaTiempo": "Vous ne l’aurez pas",
+    "llegadas.perderAutobus": "Vous pourriez rater ce bus",
+    "llegadas.perderTren": "Vous pourriez rater ce train",
     "llegadas.ahoraMismo": "à l’instant",
     "llegadas.haceSegundos": ({ n }) => `il y a ${n} s`,
     "llegadas.haceMinutos": ({ n }) => `il y a ${n} min`,
     "llegadas.actualizado": ({ hace }) => `Mis à jour ${hace}`,
-    "llegadas.tuTardas": ({ tiempo }) => `${tiempo} à pied pour vous`,
+    "llegadas.tuTardas": ({ tiempo }) => `À ${tiempo} à pied`,
     "llegadas.verRuta": "Afficher le trajet de ce bus sur la carte",
     "llegadas.quitarRuta": "Retirer le trajet de la carte",
     "llegadas.verRecorridoLinea": ({ numero }) => `Voir le parcours de la ligne ${numero}`,
@@ -622,8 +637,8 @@ const TEXTOS = {
     "globo.linea": ({ linea, destino }) => `Ligne ${linea} → ${destino}`,
     "tren.sentido": ({ destino }) => `Direction ${destino}`,
     "volver": "Retour",
-    "volver.flecha": "← Retour",
-    "volver.aBuscar": "← Retour à la recherche",
+    "volver.corto": "Retour",
+    "volver.aBuscar": "Retour à la recherche",
     "comoLlegarDesdeAqui": "Aller quelque part en Metro depuis ici",
 
     "acc.universal": "Entièrement accessible",
@@ -632,6 +647,10 @@ const TEXTOS = {
     "acc.ascensor.detalle": "Pas d’autres mesures d’accessibilité",
     "acc.medidas": "Sans ascenseur ni rampe",
     "acc.medidas.detalle": "A d’autres mesures d’accessibilité, mais ni ascenseur ni rampe",
+    "acc.cercaniasTrenes": "Station et trains accessibles",
+    "acc.cercaniasTrenes.detalle": "Selon le plan de la Renfe",
+    "acc.cercaniasEstacion": "Station accessible",
+    "acc.cercaniasEstacion.detalle": "Tous les trains ne le sont pas : renseignez-vous auprès de la Renfe",
 
     "linea.paradas": ({ n }) => `${n} arrêts`,
     "linea.hacia": ({ destino }) => `Vers ${destino}`,
@@ -708,12 +727,14 @@ const TEXTOS = {
     "info.web": "Site",
     "info.accesibilidad.html": `
       <p>Dans le <strong>Metro</strong>, chaque station indique si elle a un ascenseur ou une rampe, et vous pouvez filtrer selon ce critère. C’est le cas de 166 sur 242 ; les autres ne figurent pas sur la liste officielle.</p>
+      <p>Pour les <strong>Cercanías</strong>, 41 stations sur 95 : celles que le plan officiel de la Renfe et ses données ouvertes indiquent toutes deux comme accessibles. Certaines le sont, mais pas tous leurs trains, et la fiche le précise.</p>
       <p>Pour les <strong>bus, cette donnée n’existe pas arrêt par arrêt</strong> : l’EMT ne la publie pas et le CRTM attribue une valeur par défaut à presque tous ses arrêts. Rien n’est donc affirmé ici sur la bordure ou le trottoir.</p>
       <p>Ce qui vaut pour <strong>tous</strong> les arrêts de l’EMT :</p>
       <ul>
-        <li>Ses bus ont un <strong>plancher bas et une rampe</strong> sur 100 % de la flotte. C’est le seul mode de transport de Madrid qui l’affirme.</li>
+        <li>Ses bus ont un <strong>plancher bas et une rampe</strong> sur 100 % de la flotte.</li>
         <li>Tous ont un <strong>code NaviLens</strong> depuis mai 2023 (4 499 abris et 1 041 poteaux), validé par l’ONCE et le CERMI. L’appareil photo du téléphone le lit jusqu’à 15 mètres, même en mouvement, et annonce les lignes et les temps d’attente.</li>
-      </ul>`,
+      </ul>
+      <p>Les <strong>bus interurbains</strong> sont eux aussi accessibles sur 100 % de la flotte, selon la Comunidad de Madrid. Cela concerne le bus, pas l’arrêt : il n’existe aucune donnée sur le trottoir ou la bordure de chacun.</p>`,
 
     "ruta.origen": "Départ",
     "ruta.origenAuto": "· la plus proche de vous",

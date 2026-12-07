@@ -74,7 +74,8 @@ PARADAS = cargar_todas_las_paradas()
 # tras un volcado GTFS nuevo no borra la lista de accesibilidad, que se
 # mantiene a mano y no viene de ningún GTFS.
 #
-# Solo la llevan las estaciones de Metro que están en la lista oficial. Las
+# Solo la llevan las estaciones de Metro y de Cercanías que están en las
+# listas oficiales (la de Cercanías, cruzada además con el GTFS). Las
 # demás no llevan el campo, que es distinto de llevarlo a "no": de la mayoría
 # no se sabe, y decir "no accesible" sin saberlo sería tan dañino como decir
 # "accesible" sin saberlo.
@@ -84,9 +85,10 @@ _ACCESIBILIDAD = cargar_accesibilidad()
 # Plaza de Castilla, Príncipe Pío...) que aparecen DOS veces en el callejero
 # con el MISMO id, una vez desde el volcado del CRTM y otra desde el de Metro,
 # en idénticas coordenadas. Sin este filtro, la copia de autobús también salía
-# marcada como accesible, y la lista es de Metro.
+# marcada como accesible, y las listas son de tren. De las paradas de autobús
+# no se sabe nada: el 100% accesible de EMT e interurbanos es de la FLOTA.
 for _parada in PARADAS:
-    if _parada["fuente"] != "METRO":
+    if _parada["fuente"] not in ("METRO", "CERCANIAS"):
         continue
 
     _grado = _ACCESIBILIDAD.get(_parada["id"])

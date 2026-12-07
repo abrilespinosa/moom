@@ -40,6 +40,9 @@ TERCEROS_PERMITIDOS = {
     "www.renfe.com": "enlace al canal oficial",
     "data.renfe.com": "atribución de los datos de Cercanías (CC BY 4.0)",
     "creativecommons.org": "enlace a la licencia CC BY 4.0",
+    # Solo un enlace en Planos y tarifas, como fuente de que la flota de
+    # interurbanos es accesible (2026-12-07). No se le pide nada.
+    "www.comunidad.madrid": "enlace a la fuente de accesibilidad",
 }
 
 # Cosas que PARECEN un tercero y no lo son. Ninguna genera una petición de red,
