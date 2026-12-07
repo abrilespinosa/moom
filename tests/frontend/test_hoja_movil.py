@@ -237,3 +237,28 @@ def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
     """, ventana=MOVIL)
 
     assert resultado == {"pieAlArrancar": True, "ubicacionFuera": True}
+
+
+def test_en_movil_las_fichas_se_pulsan_enteras(render):
+    """
+    El botón de cada ficha medía 38px dentro de una ficha de 62: tocar su
+    borde no hacía nada. Y los botones de sentido medían 31px.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_LINEAS.length > 0);
+        fijarEstadoHoja("desplegada");
+        panel.style.transition = "none";
+        escribirEnBuscador("27");
+        await esperarA(() => resultados().length > 0);
+        const ficha = resultados()[0].getBoundingClientRect();
+        const tocado = document.elementFromPoint(ficha.left + 30, ficha.top + 3);
+        const bordePulsable = tocado?.closest(".resultado-principal") !== null;
+        pulsarResultado(0);
+        await esperarA(() => document.querySelector(".boton-sentido"));
+        responder({
+          bordePulsable,
+          sentido: document.querySelector(".boton-sentido").getBoundingClientRect().height >= 44,
+        });
+    """, ventana=MOVIL)
+
+    assert resultado == {"bordePulsable": True, "sentido": True}
