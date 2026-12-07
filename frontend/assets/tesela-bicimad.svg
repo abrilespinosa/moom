@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Tesela de red del kit de marca (branding/kit) con una bicicleta en el
+       mismo trazo que i-tren. #006CE0 es el azul de BiciMAD: el de su logo y
+       el principal de la hoja de estilos de bicimad.com. Es más claro y más
+       violáceo que el azul EMT #0178BC; la bici del icono termina de
+       distinguirlas. Blanco encima: 4,97:1. -->
+  <rect width="40" height="40" rx="11" fill="#006CE0"/>
+  <g transform="translate(8 8)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-8h6l3 8M9.5 8l3 8h-7M8 5h3M15.5 8l-1-3h2"/></g>
+</svg>

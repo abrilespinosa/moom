@@ -408,6 +408,10 @@ function actualizarVisibilidadParadas() {
       marcador.setOpacity(debeAtenuarse ? OPACIDAD_PARADA_ATENUADA : 1);
     }
   });
+
+  // Las bicis siguen las mismas reglas de zoom, filtro y vista que las
+  // paradas, así que se reevalúan en los mismos momentos.
+  actualizarBicimad();
 }
 
 // Reevaluamos qué paradas mostrar tanto al hacer zoom (zoomend) como
@@ -416,6 +420,98 @@ function actualizarVisibilidadParadas() {
 // pantalla no aparecerían hasta el siguiente zoom.
 mapa.on("zoomend", actualizarVisibilidadParadas);
 mapa.on("moveend", actualizarVisibilidadParadas);
+
+// --- BICIMAD (capa del mapa) ---
+//
+// Solo una capa: marcadores con un globo que dice cuántas bicis y anclajes
+// libres hay. Sin buscador, favoritos ni ficha propia, a propósito (ver
+// docs/bicimad.md): se añadirán si de verdad se usa.
+//
+// No hay temporizador. Se pide al mover el mapa, como mucho una vez por
+// minuto y solo con la capa a la vista: quien no hace zoom a un barrio no
+// gasta ni una petición en bicis.
+const ICONO_BICIMAD = crearIconoTesela("tesela-bicimad.svg", 22, "parada-tesela");
+const MS_VALIDEZ_BICIMAD = 60000;
+
+// id -> marcador. Los marcadores se crean una sola vez y al refrescar solo se
+// cambia su "estacion": si se rehicieran, el globo abierto se cerraría en
+// cuanto el propio globo desplaza el mapa para caber y dispara un refresco.
+const marcadoresBicimad = new Map();
+let bicimadPedidoEn = 0;
+let bicimadActualizado = null; // epoch del feed, en segundos
+
+function bicimadDebeVerse() {
+  return mapa.getZoom() >= ZOOM_MINIMO_PARADAS && filtroActivo === "todos" && !planificadorVisible;
+}
+
+async function actualizarBicimad() {
+  if (bicimadDebeVerse() && Date.now() - bicimadPedidoEn > MS_VALIDEZ_BICIMAD) {
+    // Se apunta ANTES de la espera: moveend llega a ráfagas y, si no, cada
+    // evento del arrastre lanzaría su propia petición.
+    bicimadPedidoEn = Date.now();
+    try {
+      const datos = await pedirJson(`${URL_BACKEND}/bicimad`);
+      bicimadActualizado = datos.actualizado;
+      datos.estaciones.forEach((estacion) => {
+        let marcador = marcadoresBicimad.get(estacion.id);
+        if (!marcador) {
+          marcador = L.marker([estacion.lat, estacion.lon], { icon: ICONO_BICIMAD });
+          // Función y no contenido fijo: Leaflet la llama al abrir el globo,
+          // así que enseña el último dato y su antigüedad de ese momento.
+          marcador.bindPopup(() => globoBicimad(marcador.estacion));
+          marcadoresBicimad.set(estacion.id, marcador);
+        }
+        marcador.estacion = estacion;
+      });
+    } catch (error) {
+      // Sin aviso de conexión: ese aviso habla de los tiempos de llegada, y
+      // que falle BiciMAD no los hace viejos. Se conservan los marcadores
+      // que hubiera y se reintenta en el siguiente minuto.
+      console.warn("BiciMAD no responde:", error);
+    }
+  }
+
+  // Después de la espera, con el mapa como esté AHORA: si se alejó el zoom
+  // mientras llegaba la respuesta, no hay que pintar nada.
+  const debeVerse = bicimadDebeVerse();
+  const limites = mapa.getBounds();
+  marcadoresBicimad.forEach((marcador) => {
+    const ver = debeVerse && limites.contains(marcador.getLatLng());
+    if (ver && !mapa.hasLayer(marcador)) {
+      marcador.addTo(mapa);
+    } else if (!ver && mapa.hasLayer(marcador)) {
+      mapa.removeLayer(marcador);
+    }
+    if (ver) {
+      marcador.setOpacity(paradaSeleccionada !== null ? OPACIDAD_PARADA_ATENUADA : 1);
+    }
+  });
+}
+
+function globoBicimad(estacion) {
+  const globo = document.createElement("div");
+  const linea = (texto) => globo.append(document.createElement("br"), texto);
+
+  globo.append(estacion.nombre);
+
+  if (!estacion.alquila && !estacion.devuelve) {
+    linea(t("bicimad.fueraDeServicio"));
+  } else if (estacion.bicis === null || estacion.anclajes === null) {
+    linea(t("bicimad.desconocida"));
+  } else {
+    linea(t("bicimad.disponibles", { bicis: estacion.bicis, anclajes: estacion.anclajes }));
+    if (!estacion.alquila) linea(t("bicimad.noAlquila"));
+    if (!estacion.devuelve) linea(t("bicimad.noDevuelve"));
+  }
+
+  if (bicimadActualizado) {
+    const minutos = Math.floor((Date.now() / 1000 - bicimadActualizado) / 60);
+    const hace = minutos < 1 ? t("llegadas.ahoraMismo") : t("llegadas.haceMinutos", { n: minutos });
+    linea(t("llegadas.actualizado", { hace }));
+  }
+
+  return globo;
+}
 
 dibujarParadas();
 
