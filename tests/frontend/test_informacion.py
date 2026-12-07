@@ -12,7 +12,10 @@ pytestmark = pytest.mark.navegador
 
 # Los únicos hosts a los que puede apuntar esto. Coincide con lo declarado en
 # frontend/privacidad.html; si aparece otro, el test de terceros también salta.
-HOSTS_OFICIALES = ("www.metromadrid.es", "www.crtm.es", "www.emtmadrid.es")
+HOSTS_OFICIALES = (
+    "www.metromadrid.es", "www.crtm.es", "www.emtmadrid.es",
+    "www.renfe.com", "www.comunidad.madrid",
+)
 
 
 def test_el_boton_esta_siempre_y_abre_la_vista(render):

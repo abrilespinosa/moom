@@ -1499,7 +1499,7 @@ function seleccionarParada(parada, origen = "busqueda") {
   // franja de mapa que queda VISIBLE encima de la hoja: centrada en el mapa
   // entero quedaba justo en el borde de la hoja, medio tapada.
   if (consultaMovil.matches) {
-    fijarEstadoHoja(false);
+    fijarEstadoHoja("recogida");
     mapa.setView([parada.lat, parada.lon], 17, { animate: false });
     mapa.panBy([0, alturaRecogidaEnPixeles() / 2], { animate: false });
   }
@@ -2091,7 +2091,10 @@ function crearTarjetaLlegada({
       <div class="tiempo-proximo${esTexto ? " es-texto" : ""}${tiempos[0] < 60 ? " llegando" : ""}">${valor}<span class="unidad">${unidad}</span>${
     // En la fila del tiempo y no debajo del destino: así la tarjeta no
     // crece y el aviso queda pegado al número al que se refiere.
-    noLlegas ? `<span class="nota-no-llegas">${t("llegadas.noTeDaTiempo")}</span>` : ""
+    // Metro es la única red de tren que pasa por esta tarjeta.
+    noLlegas
+      ? `<span class="nota-no-llegas">${t(STOP_ID_METRO !== null ? "llegadas.perderTren" : "llegadas.perderAutobus")}</span>`
+      : ""
   }</div>
       ${
         tiemposSecundarios
@@ -2366,6 +2369,18 @@ const GRADOS_DE_ACCESIBILIDAD = {
     detalle: t("acc.medidas.detalle"),
     silla: false,
   },
+  // Cercanías: los dos símbolos del plano de Renfe. En los dos se entra en
+  // silla a la estación; en el segundo, no a todos los trenes.
+  cercanias_trenes: {
+    texto: t("acc.cercaniasTrenes"),
+    detalle: t("acc.cercaniasTrenes.detalle"),
+    silla: true,
+  },
+  cercanias_estacion: {
+    texto: t("acc.cercaniasEstacion"),
+    detalle: t("acc.cercaniasEstacion.detalle"),
+    silla: true,
+  },
 };
 
 // El símbolo internacional de accesibilidad, dibujado. Nada de emoji: a este
@@ -2384,7 +2399,12 @@ const SVG_SILLA = `
 // FUERA a propósito: tiene encaminamientos y avisos, pero no ascensor ni
 // rampa, así que contarlo como accesible sería el error que más daño hace de
 // todos los posibles aquí. Son 2 estaciones de 166.
-const GRADOS_CON_SILLA = new Set(["universal", "solo_ascensor"]);
+const GRADOS_CON_SILLA = new Set([
+  "universal",
+  "solo_ascensor",
+  "cercanias_trenes",
+  "cercanias_estacion",
+]);
 
 function esAccesible(parada) {
   return GRADOS_CON_SILLA.has(parada.accesibilidad);
@@ -2589,6 +2609,14 @@ async function actualizarAutobuses() {
     tarjetas.sort((a, b) => a.tiempos[0] - b.tiempos[0]);
 
     // --- 3. Pintamos las tarjetas en el panel izquierdo ---
+    // Con el calendario de la afluencia abierto no se repinta: rehacer las
+    // tarjetas mueve su caja de sitio, el campo pierde el foco y en el móvil
+    // el selector de fecha se cierra antes de elegir. Medido: tras un
+    // refresco, document.activeElement ya no era el campo. Se repinta en el
+    // ciclo siguiente a cerrarlo, y la frescura no se marca, que es la verdad.
+    if (afluenciaEnParada.caja.querySelector("input") === document.activeElement) {
+      return;
+    }
     marcarLlegadasFrescas();
     listaLlegadas.innerHTML = "";
 
@@ -2858,7 +2886,7 @@ function crearTarjetaCercanias(tren) {
     <div class="tarjeta-info">
       <div class="tarjeta-destino">${escaparHTML(tren.destino ?? "")}</div>
       <div class="tiempo-proximo es-hora">${hora}${
-        noLlegas ? `<span class="nota-no-llegas">${t("llegadas.noTeDaTiempo")}</span>` : ""
+        noLlegas ? `<span class="nota-no-llegas">${t("llegadas.perderTren")}</span>` : ""
       }</div>
       ${nota ? `<div class="tarjeta-tiempos">${nota}</div>` : ""}
     </div>
@@ -3126,9 +3154,11 @@ usarUbicacionSiYaEstabaConcedida();
 // recogida) vive en el CSS, en --hoja-alto y --hoja-recogida; aquí solo se
 // lee, para no tener los mismos números escritos en dos sitios.
 //
-// Solo hay dos posiciones de reposo, recogida y desplegada. Se descartaron
-// los puntos intermedios: obligan a recordar en qué posición se dejó la
-// hoja y no aportan nada, porque el contenido ya se desplaza por dentro.
+// Tres posiciones de reposo, de abajo arriba: mínima (solo la banda, para
+// ver el mapa entero mientras se sigue un autobús o una ruta), recogida y
+// desplegada. La mínima la pidió la autora el 2026-12-07: antes eran dos y
+// arrastrar hacia abajo desde la recogida no hacía nada. Puntos intermedios
+// libres siguen sin existir: obligan a recordar dónde se dejó la hoja.
 // La misma condición que abre el bloque de la hoja en style.css, palabra por
 // palabra. Está duplicada porque CSS y JS no pueden compartir una consulta de
 // medios: si cambia una hay que cambiar la otra, o el diseño pasará a modo
@@ -3142,7 +3172,9 @@ const CONSULTA_HOJA =
 const consultaMovil = window.matchMedia(CONSULTA_HOJA);
 const cabeceraPanel = document.getElementById("panel-header");
 
-let hojaDesplegada = false;
+// "minima" | "recogida" | "desplegada", en este orden de abajo arriba.
+const POSICIONES_HOJA = ["minima", "recogida", "desplegada"];
+let posicionHoja = "recogida";
 let arrastreHoja = null;
 
 function alturaRecogidaEnPixeles() {
@@ -3163,6 +3195,18 @@ function topeRecogido() {
   return Math.max(0, panel.offsetHeight - alturaRecogidaEnPixeles());
 }
 
+// En la mínima asoma solo la banda, más el hueco de la barra de gestos del
+// iPhone (el padding-bottom del panel): sin él la banda quedaría debajo.
+function alturaMinimaEnPixeles() {
+  return cabeceraPanel.offsetHeight + parseFloat(getComputedStyle(panel).paddingBottom || 0);
+}
+
+function desplazamientoDe(posicion) {
+  if (posicion === "desplegada") return 0;
+  if (posicion === "recogida") return topeRecogido();
+  return Math.max(0, panel.offsetHeight - alturaMinimaEnPixeles());
+}
+
 function colocarHoja(desplazamiento) {
   // Se escribe el transform DIRECTAMENTE en el panel, y no una variable CSS
   // en <body>.
@@ -3180,19 +3224,52 @@ function colocarHoja(desplazamiento) {
   panel.style.transform = `translateY(${desplazamiento}px)`;
 }
 
-function fijarEstadoHoja(desplegada) {
-  hojaDesplegada = desplegada;
-  colocarHoja(desplegada ? 0 : topeRecogido());
+function fijarEstadoHoja(posicion) {
+  posicionHoja = posicion;
+  panel.classList.toggle("desplegada", posicion === "desplegada");
+  colocarHoja(desplazamientoDe(posicion));
+  // El botón de ubicación va pegado encima de la hoja recogida (CSS). En la
+  // mínima se quedaría flotando a media pantalla, así que baja con ella.
+  botonUbicacion.style.bottom =
+    posicion === "minima" ? `${alturaMinimaEnPixeles() + 16}px` : "";
+}
+
+// Un paso arriba (+1) o abajo (-1), sin salirse de los extremos.
+function posicionVecina(posicion, paso) {
+  const i = POSICIONES_HOJA.indexOf(posicion) + paso;
+  return POSICIONES_HOJA[Math.min(Math.max(i, 0), POSICIONES_HOJA.length - 1)];
+}
+
+// El selector de idioma vive dentro de la banda, que es el tirador. Sin
+// excluirlo, tocarlo capturaba el puntero y su click plegaba o desplegaba la
+// hoja mientras el sistema abría el menú: el menú salía anclado donde el
+// control ESTABA, desplazado a un lado y encima de la lista.
+function esDelSelectorDeIdioma(evento) {
+  return evento.target.closest("#selector-idioma") !== null;
+}
+
+// Tras un arrastre el navegador puede mandar también un click a la cabecera,
+// y ese click volvía a alternar la hoja: arrastrar arriba la desplegaba y el
+// click la recogía al momento. Se recuerda si el último gesto fue arrastre.
+let ultimoGestoFueArrastre = false;
+
+function terminarArrastreHoja() {
+  panel.classList.remove("arrastrando");
+  arrastreHoja = null;
 }
 
 cabeceraPanel.addEventListener("pointerdown", (evento) => {
-  if (!consultaMovil.matches) {
+  // En táctil un arrastre a veces NO trae click: sin esto, el aviso se
+  // quedaba puesto y se tragaba el siguiente toque.
+  ultimoGestoFueArrastre = false;
+  if (!consultaMovil.matches || esDelSelectorDeIdioma(evento)) {
     return; // en escritorio la cabecera no es un tirador
   }
 
   arrastreHoja = {
     yInicial: evento.clientY,
-    desplazamientoInicial: hojaDesplegada ? 0 : topeRecogido(),
+    posicionInicial: posicionHoja,
+    desplazamientoInicial: desplazamientoDe(posicionHoja),
   };
 
   cabeceraPanel.setPointerCapture(evento.pointerId);
@@ -3206,11 +3283,11 @@ cabeceraPanel.addEventListener("pointermove", (evento) => {
 
   const recorrido = evento.clientY - arrastreHoja.yInicial;
 
-  // Acotado a los dos topes: sin esto la hoja se puede arrastrar fuera de
-  // la pantalla por arriba o despegarse del borde inferior.
+  // Acotado a los topes: sin esto la hoja se puede arrastrar fuera de la
+  // pantalla por arriba o por abajo.
   const desplazamiento = Math.min(
     Math.max(arrastreHoja.desplazamientoInicial + recorrido, 0),
-    topeRecogido()
+    desplazamientoDe("minima")
   );
 
   colocarHoja(desplazamiento);
@@ -3223,25 +3300,48 @@ cabeceraPanel.addEventListener("pointerup", (evento) => {
 
   const recorrido = evento.clientY - arrastreHoja.yInicial;
 
-  // Se decide por el gesto, no por dónde quedó la hoja: un empujón corto y
-  // rápido hacia arriba despliega aunque no se haya recorrido ni la mitad,
-  // que es como se comporta cualquier hoja de este tipo. El umbral de 60px
-  // evita que un toque con temblor cuente como arrastre.
-  if (Math.abs(recorrido) > 60) {
-    fijarEstadoHoja(recorrido < 0);
-  } else {
-    fijarEstadoHoja(hojaDesplegada);
+  // Se queda en la posición más cercana a donde se soltó, así que un
+  // arrastre largo puede saltarse la del medio. Pero un empujón corto cuenta
+  // como un paso en su sentido aunque no haya llegado a la mitad, que es como
+  // se comporta cualquier hoja de este tipo. El umbral de 60px evita que un
+  // toque con temblor cuente como arrastre.
+  const soltada = arrastreHoja.desplazamientoInicial + recorrido;
+  let destino = POSICIONES_HOJA.reduce((mejor, p) =>
+    Math.abs(desplazamientoDe(p) - soltada) < Math.abs(desplazamientoDe(mejor) - soltada) ? p : mejor
+  );
+  if (Math.abs(recorrido) > 60 && destino === arrastreHoja.posicionInicial) {
+    destino = posicionVecina(destino, recorrido < 0 ? 1 : -1);
+  } else if (Math.abs(recorrido) <= 60) {
+    destino = arrastreHoja.posicionInicial;
   }
+  fijarEstadoHoja(destino);
 
+  // 8px: por debajo es el temblor de un toque, que sí debe alternar.
+  ultimoGestoFueArrastre = Math.abs(recorrido) > 8;
   cabeceraPanel.releasePointerCapture(evento.pointerId);
-  panel.classList.remove("arrastrando");
-  arrastreHoja = null;
+  terminarArrastreHoja();
 });
 
-// Un toque limpio en la cabecera, sin arrastre, alterna las dos posiciones.
-cabeceraPanel.addEventListener("click", () => {
-  if (consultaMovil.matches && !arrastreHoja) {
-    fijarEstadoHoja(!hojaDesplegada);
+// Si el sistema se queda el gesto (una llamada, el centro de control), llega
+// pointercancel y no pointerup. Sin esto la hoja se quedaba a medio camino,
+// sin transición, y arrastreHoja seguía puesto: el click de abajo dejaba de
+// responder hasta el siguiente toque.
+cabeceraPanel.addEventListener("pointercancel", () => {
+  if (arrastreHoja) {
+    fijarEstadoHoja(arrastreHoja.posicionInicial);
+    terminarArrastreHoja();
+  }
+});
+
+// Un toque limpio en la cabecera, sin arrastre: desde la recogida despliega,
+// y desde las otras dos vuelve a la recogida, que es la de uso normal.
+cabeceraPanel.addEventListener("click", (evento) => {
+  if (ultimoGestoFueArrastre) {
+    ultimoGestoFueArrastre = false;
+    return;
+  }
+  if (consultaMovil.matches && !arrastreHoja && !esDelSelectorDeIdioma(evento)) {
+    fijarEstadoHoja(posicionHoja === "recogida" ? "desplegada" : "recogida");
   }
 });
 
@@ -3250,12 +3350,14 @@ cabeceraPanel.addEventListener("click", () => {
 // quedan franjas grises sin tiles, igual que al arrastrar el divisor.
 consultaMovil.addEventListener("change", (evento) => {
   if (evento.matches) {
-    fijarEstadoHoja(false);
+    fijarEstadoHoja("recogida");
   } else {
+    botonUbicacion.style.bottom = "";
     // En escritorio el panel no se desplaza, así que se quita el transform en
     // línea: si no, al volver a móvil quedaría fijado un desplazamiento
     // medido con la ventana de otro tamaño.
     panel.style.removeProperty("transform");
+    panel.classList.remove("desplegada");
   }
 
   mapa.invalidateSize();
@@ -3296,7 +3398,7 @@ function colocarBuscador(vista = vistaVisibleAhora()) {
 // resultados: recogida, quedarían tapados por el teclado.
 inputBuscar.addEventListener("focus", () => {
   if (consultaMovil.matches) {
-    fijarEstadoHoja(true);
+    fijarEstadoHoja("desplegada");
   }
 });
 
@@ -3305,7 +3407,7 @@ consultaMovil.addEventListener("change", () => colocarBuscador());
 // Al girar el teléfono cambia innerHeight y con él los dos topes.
 window.addEventListener("resize", () => {
   if (consultaMovil.matches) {
-    fijarEstadoHoja(hojaDesplegada);
+    fijarEstadoHoja(posicionHoja);
   }
 });
 
@@ -4217,7 +4319,7 @@ const PLANOS = [
   },
   {
     titulo: { es: "Plano de Cercanías", en: "Cercanías commuter rail map", fr: "Plan des trains de banlieue Cercanías" },
-    detalle: { es: "La red de tren, que esta aplicación no cubre", en: "The train network, which this app doesn't cover", fr: "Le réseau ferré, que cette application ne couvre pas" },
+    detalle: { es: "La red de trenes de cercanías de Renfe", en: "Renfe's commuter rail network", fr: "Le réseau de trains de banlieue de la Renfe" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/cercanias-renfe/planos/",
   },
@@ -4309,9 +4411,20 @@ function cifraEnIdioma(texto) {
 // a comprobarlas, no a creerme.
 const ENLACES_DE_ACCESIBILIDAD = [
   {
+    titulo: { es: "Accesibilidad en el transporte público", en: "Public transport accessibility", fr: "Accessibilité des transports publics" },
+    detalle: { es: "Comunidad de Madrid: flota de autobuses interurbanos 100% accesible", en: "Comunidad de Madrid: 100% accessible interurban bus fleet", fr: "Comunidad de Madrid : flotte de bus interurbains 100 % accessible" },
+    url: "https://www.comunidad.madrid/transporte/accesibilidad-transporte-publico",
+  },
+  {
     titulo: { es: "Accesibilidad de Metro de Madrid", en: "Madrid Metro accessibility", fr: "Accessibilité du Metro de Madrid" },
     detalle: { es: "La lista oficial de estaciones, de donde salen los distintivos", en: "The official list of stations the badges come from", fr: "La liste officielle des stations, source des pictogrammes" },
     url: "https://www.metromadrid.es/es/accesibilidad",
+  },
+  {
+    titulo: { es: "Plano de Cercanías Madrid (Renfe)", en: "Cercanías Madrid map (Renfe)", fr: "Plan des Cercanías de Madrid (Renfe)" },
+    detalle: { es: "Enero de 2025, con las estaciones accesibles marcadas", en: "January 2025, with accessible stations marked", fr: "Janvier 2025, avec les stations accessibles indiquées" },
+    peso: "PDF · 1,8 MB",
+    url: "https://www.renfe.com/content/dam/renfe/es/Viajeros/Secciones/Cercanias/Mapas/2025/Mapa_Madrid_Cercanias.pdf",
   },
   {
     titulo: { es: "Accesibilidad de la EMT", en: "EMT accessibility", fr: "Accessibilité de l’EMT" },

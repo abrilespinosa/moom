@@ -160,16 +160,33 @@ def test_la_accesibilidad_solo_se_afirma_donde_se_sabe():
 
 def test_ninguna_parada_de_bus_lleva_accesibilidad():
     """
-    La lista es de Metro. Marcar una parada de autobús sería inventárselo, y
-    el GTFS de bus tampoco lo dice: no tiene un solo "accesible" en 8.397
-    paradas del interurbano.
+    Las listas son de Metro y Cercanías. Marcar una parada de autobús sería
+    inventárselo: el 100% accesible de la EMT y del interurbano es de la
+    flota, no de la acera ni del bordillo de cada parada.
     """
     from backend.main import PARADAS
 
     con_dato = [p for p in PARADAS if "accesibilidad" in p]
 
     assert con_dato
-    assert all(p["fuente"] == "METRO" for p in con_dato)
+    assert {p["fuente"] for p in con_dato} == {"METRO", "CERCANIAS"}
+
+
+def test_cercanias_solo_marca_lo_que_dicen_el_plano_y_el_gtfs_a_la_vez():
+    """
+    Contrastado con el plano de Renfe de enero de 2025. El GTFS de Renfe da
+    Los Cotos como accesible y el plano no; el plano da Vallecas y el GTFS
+    no. Ninguna de las dos se marca.
+    """
+    from backend.main import PARADAS
+
+    por_nombre = {p["nombre"]: p for p in PARADAS if p["fuente"] == "CERCANIAS"}
+
+    assert por_nombre["Sol"]["accesibilidad"] == "cercanias_trenes"
+    assert por_nombre["Atocha Cercanías"]["accesibilidad"] == "cercanias_estacion"
+    assert "accesibilidad" not in por_nombre["Los Cotos"]
+    assert "accesibilidad" not in por_nombre["Vallecas"]
+    assert sum("accesibilidad" in p for p in por_nombre.values()) == 41
 
 
 def test_ningun_id_de_parada_se_repite():

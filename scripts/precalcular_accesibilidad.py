@@ -1,5 +1,6 @@
 """
-Precalcula qué estaciones de Metro son accesibles, y en qué grado.
+Precalcula qué estaciones de Metro y de Cercanías son accesibles, y en qué
+grado.
 
     python -m scripts.precalcular_accesibilidad
 
@@ -28,6 +29,26 @@ categorías, tal como la publican ellos:
 Es un dato ESTABLE —las obras de accesibilidad tardan años— pero NO ETERNO: cuando Metro habilite estaciones nuevas hay que actualizarla aquí.
 Ese es el precio de tenerla, y es preferible a publicar un dato inventado sobre
 algo en lo que equivocarse deja a alguien tirado en una estación sin salida.
+
+CERCANÍAS (añadido el 2026-12-07). Aquí el GTFS de Renfe sí trae
+`wheelchair_boarding` relleno (73 de las 95 estaciones de Madrid a "1"), pero
+tampoco basta: contrastado con el plano oficial de Renfe de enero de 2025,
+
+    https://www.renfe.com/content/dam/renfe/es/Viajeros/Secciones/Cercanias/Mapas/2025/Mapa_Madrid_Cercanias.pdf
+
+da como accesibles 33 estaciones que el plano no marca, entre ellas apeaderos
+de montaña como Los Cotos o Zarzalejo. La Comunidad de Madrid remite a Renfe
+para la lista, y el enlace que da está roto (404). El plano tiene dos
+símbolos, y son los dos grados de aquí:
+
+  - "cercanias_trenes": "Estación y trenes accesibles".
+  - "cercanias_estacion": "Estación accesible. Consulte trenes". Se entra en
+    silla a la estación, pero no a todos los trenes.
+
+Solo se marcan las estaciones en las que COINCIDEN el plano y el GTFS. Hoy
+coinciden 41. La única que el plano marca y el GTFS no es Vallecas, y se deja
+fuera hasta que las dos fuentes digan lo mismo. Al salir un plano nuevo, hay
+que volver a cruzarlo.
 """
 
 import json
@@ -89,6 +110,26 @@ El Carrascal|Julián Besteiro|Casa del Reloj|Hospital Severo Ochoa|
 Leganés Central|San Nicasio
 """
 
+# --- Cercanías: el plano oficial de Renfe, cruzado con su GTFS -------------
+
+CERCANIAS_TRENES = """
+Colmenar Viejo|Tres Cantos|Universidad Pontificia de Comillas|
+Valdelasfuentes|Alcobendas-San Sebastián de los Reyes|Universidad-Cantoblanco|
+Fuencarral|Sol|Las Margaritas|Getafe-Centro|Getafe-Sector 3|Parla|El Casar|
+Pinto|Valdemoro|Aranjuez
+"""
+
+# Vallecas sale en el plano con este símbolo, pero el GTFS la da como no
+# accesible: fuera hasta que coincidan (ver la cabecera).
+CERCANIAS_ESTACION = """
+Cercedilla|El Escorial|Villalba de Guadarrama|Los Molinos-Guadarrama|Pitis|
+Mirasierra-Paco de Lucía|Pozuelo|Aravaca|Príncipe Pío|
+Chamartín-Clara Campoamor|Nuevos Ministerios|Recoletos|Atocha Cercanías|
+Asamblea de Madrid-Entrevías|Pirámides|Delicias|Méndez Álvaro P.V.|
+Villaverde Alto|Fuente de la Mora|Valdebebas|Aeropuerto-T4|Coslada|
+Soto del Henares|La Garena|Azuqueca
+"""
+
 # El GTFS llama a algunas estaciones de otra forma que la lista de Metro. Son
 # justo los grandes intercambiadores, o sea las más importantes de la red: sin
 # esto se quedarían sin marcar precisamente las que más gente usa.
@@ -122,23 +163,28 @@ def _nombres(bloque):
 
 def construir():
     paradas = cargar_todas_las_paradas()
-    metro = {
-        normalizar(p["nombre"]): p["id"] for p in paradas if p["fuente"] == "METRO"
+    por_red = {
+        red: {normalizar(p["nombre"]): p["id"] for p in paradas if p["fuente"] == red}
+        for red in ("METRO", "CERCANIAS")
     }
 
     accesibilidad = {}
     sin_casar = []
 
-    for grado, bloque in (
-        ("universal", UNIVERSAL),
-        ("solo_medidas", SOLO_MEDIDAS),
-        ("solo_ascensor", SOLO_ASCENSOR),
+    for red, grado, bloque in (
+        ("METRO", "universal", UNIVERSAL),
+        ("METRO", "solo_medidas", SOLO_MEDIDAS),
+        ("METRO", "solo_ascensor", SOLO_ASCENSOR),
+        ("CERCANIAS", "cercanias_trenes", CERCANIAS_TRENES),
+        ("CERCANIAS", "cercanias_estacion", CERCANIAS_ESTACION),
     ):
         for nombre in _nombres(bloque):
             clave = normalizar(nombre)
-            clave = normalizar(ALIAS.get(clave, nombre))
+            # Los alias son nombres de Metro: en Cercanías, "Sol" se llama Sol.
+            if red == "METRO":
+                clave = normalizar(ALIAS.get(clave, nombre))
 
-            id_estacion = metro.get(clave)
+            id_estacion = por_red[red].get(clave)
 
             if id_estacion is None:
                 sin_casar.append(nombre)
@@ -159,9 +205,12 @@ if __name__ == "__main__":
 
     print(f"{ruta}: {len(accesibilidad)} estaciones")
 
-    for grado in ("universal", "solo_ascensor", "solo_medidas"):
+    for grado in (
+        "universal", "solo_ascensor", "solo_medidas",
+        "cercanias_trenes", "cercanias_estacion",
+    ):
         n = sum(1 for g in accesibilidad.values() if g == grado)
-        print(f"  {grado:14} {n}")
+        print(f"  {grado:18} {n}")
 
     if sin_casar:
         # Si esto sale, es que un nombre de la lista no existe en el volcado:
