@@ -32,7 +32,8 @@
 // v6: la versión en inglés añade textos.js (sin él app.js no arranca) y
 // privacy.html a la concha.
 // v7: la versión en francés añade confidentialite.html.
-const VERSION = "moom-v7";
+// v8: la versión en italiano añade privacy-it.html.
+const VERSION = "moom-v8";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -46,6 +47,7 @@ const CONCHA = [
   "/privacidad.html",
   "/privacy.html",
   "/confidentialite.html",
+  "/privacy-it.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
