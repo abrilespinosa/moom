@@ -375,7 +375,10 @@ body {
    proporciones muy distintas entre sí (el bus es vertical, el rombo del
    metro es apaisado) y estirarlos los deformaría. */
 .filtro-boton {
-  flex: 1;
+  /* Base auto y no 0: el hueco sobrante se reparte, pero cada chip parte de
+     lo que mide su etiqueta. Con seis chips iguales (al llegar BiciMAD),
+     «Interurbano» se cortaba en un móvil de 390px; así caben enteras. */
+  flex: 1 1 auto;
   min-width: 0; /* deja que "Interurbano" trunque en vez de ensanchar el botón */
   display: flex;
   flex-direction: column;

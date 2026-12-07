@@ -453,7 +453,13 @@ let bicimadPedidoEn = 0;
 let bicimadActualizado = null; // epoch del feed, en segundos
 
 function bicimadDebeVerse() {
-  return mapa.getZoom() >= ZOOM_MINIMO_PARADAS && filtroActivo === "todos" && !planificadorVisible;
+  // Con «Todos» va junto a las paradas; con su chip (decisión de la autora,
+  // 2026-12-07) va sola: ninguna parada pasa el filtro «BICIMAD».
+  return (
+    mapa.getZoom() >= ZOOM_MINIMO_PARADAS &&
+    (filtroActivo === "todos" || filtroActivo === "BICIMAD") &&
+    !planificadorVisible
+  );
 }
 
 async function actualizarBicimad() {

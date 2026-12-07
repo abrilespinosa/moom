@@ -42,7 +42,8 @@ madrugada desde GitHub Actions en la rama `datos`, porque Renfe cambia trenes co
 pocos días de aviso.
 
 BiciMAD solo aparece como capa del mapa, con zoom cercano: bicis disponibles,
-anclajes libres y antigüedad del dato.
+anclajes libres y antigüedad del dato. Sale junto a las paradas con el filtro
+«Todos», o sola con su propio filtro.
 
 La aplicación está diseñada para usarse con teclado, tiene foco visible y
 respeta la preferencia de movimiento reducido. La información de ascensores y
