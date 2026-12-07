@@ -1,5 +1,5 @@
 """
-La aplicación en inglés, francés e italiano, para quien no lee español (turistas). Los tests van
+La aplicación en inglés, francés, italiano y portugués, para quien no lee español (turistas). Los tests van
 en español (conftest fija «moom:idioma»); este lo cambia a mano.
 """
 
@@ -101,6 +101,50 @@ def test_en_italiano_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert "Cibeles" in resultado["parada"]
     assert resultado["dias"] == "Ven, Sab"
     assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["peso"] == "PDF · 6,2 MB"
+
+
+def test_en_portugues_la_interfaz_cambia_y_los_nombres_propios_no(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        const detectados = ["pt-PT", "pt-BR"].map((preferido) => {
+          Object.defineProperty(navigator, "languages", { configurable: true, value: [preferido] });
+          return idiomaInicial();
+        });
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "pt");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          detectados,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((g) => g.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          peso: cifraEnIdioma("PDF · 6,2 MB"),
+        });
+    """)
+
+    assert resultado["detectados"] == ["pt", "pt"]
+    assert resultado["lang"] == "pt"
+    assert resultado["placeholder"] == "Pesquisar paragem ou linha..."
+    assert resultado["boton"] == "PT"
+    assert resultado["opcion"] == "pt"
+    assert "Paragens" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Sex, Sáb"
+    assert resultado["precio"] == "1,50 € a 2,00 €"
     assert resultado["peso"] == "PDF · 6,2 MB"
 
 
