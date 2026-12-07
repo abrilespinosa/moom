@@ -1648,12 +1648,30 @@ body {
     top: calc(env(safe-area-inset-top) + 64px);
   }
 
+  /* La atribución (abajo a la derecha) quedaba siempre debajo de la hoja,
+     y la licencia de CARTO y OpenStreetMap pide que se vea. Sube arriba a
+     la derecha, a la altura del zoom. */
+  .leaflet-bottom.leaflet-right {
+    top: calc(env(safe-area-inset-top) + 64px);
+    bottom: auto;
+  }
+
   body {
     /* Alto visible de la hoja cuando está recogida. Deja ver la cabecera,
        el buscador y las primeras fichas, que es lo que se usa de pie en
        una parada sin desplegar nada. */
     --hoja-recogida: 46vh;
     --hoja-alto: 88vh;
+
+    /* svh donde exista: en Safari, vh mide la pantalla con la barra del
+       navegador ESCONDIDA, así que con la barra a la vista la hoja
+       desplegada subía casi hasta arriba, debajo del buscador flotante y de
+       la hora. svh mide con la barra a la vista. Además el alto se acota
+       para que la hoja desplegada empiece siempre por debajo del buscador
+       (12px + 44 + 16 de aire, más la zona de la isla dinámica). Las líneas
+       de arriba son el respaldo para navegadores sin svh. */
+    --hoja-recogida: 46svh;
+    --hoja-alto: min(88svh, calc(100svh - env(safe-area-inset-top) - 72px));
 
     /* Posición de reposo: recogida. app.js sobrescribe esta variable
        durante el arrastre y al soltar la fija en uno de los dos topes. */
@@ -1744,9 +1762,11 @@ body {
   }
 
   /* En llegadas la hoja recogida asoma más: con 46vh solo se veían una
-     llegada y media. En vh, porque app.js la lee y solo entiende vh o px. */
+     llegada y media. En vh/svh, porque app.js la lee y solo entiende vh o px
+     (svh también acaba en «vh»). */
   body[data-vista="llegadas"] {
     --hoja-recogida: 60vh;
+    --hoja-recogida: 60svh;
   }
 
   #panel-header::before {
@@ -1790,8 +1810,51 @@ body {
      pulgar. 44px es el mínimo recomendado para no fallar el toque. */
   .filtro-boton,
   .boton-favorito,
-  .boton-volver {
+  .boton-volver,
+  .boton-sentido {
     min-height: 44px;
+  }
+
+  /* En el recorrido de una línea el botón medía 16px de alto dentro de una
+     fila de 34: el relleno era de la fila y no se podía pulsar. Pasa al
+     botón, que ocupa así la fila entera. */
+  .parada-recorrido:has(> .resultado-principal) {
+    padding: 0;
+  }
+
+  .parada-recorrido > .resultado-principal {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  /* En las fichas del buscador pasaba lo mismo: el botón medía 38 dentro de
+     una ficha de 62, y tocar el borde de la ficha no hacía nada. Su zona de
+     pulsación se extiende a la ficha entera; la estrella y el icono de ruta
+     quedan por encima para seguir respondiendo. */
+  #lista-resultados li {
+    position: relative;
+  }
+
+  #lista-resultados li > .resultado-principal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  #lista-resultados li > :not(.resultado-principal) {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Las líneas del planificador: 40px de chip, 44 de zona de pulsación. */
+  .chip-linea.chip-cerrable {
+    position: relative;
+  }
+
+  .chip-linea.chip-cerrable::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
   }
 
   /* 16px es el umbral por debajo del cual Safari en iOS hace zoom
@@ -1832,6 +1895,7 @@ body {
 @media (min-width: 769px) and (max-width: 1024px) and (orientation: portrait) {
   body {
     --hoja-recogida: 32vh;
+    --hoja-recogida: 32svh;
   }
 }
 

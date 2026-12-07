@@ -132,3 +132,133 @@ def test_un_arrastre_largo_desde_arriba_llega_hasta_abajo(render):
     """, ventana=MOVIL)
 
     assert resultado == {"posicion": "minima"}
+
+
+# Toques sintéticos sobre la lista: Chrome sí deja construir Touch y
+# TouchEvent, y el manejador solo lee clientX/clientY.
+TOQUE = """
+    const lista = document.getElementById("vista-busqueda");
+    const r = lista.getBoundingClientRect();
+    const x = r.left + 60, y = r.top + 40;
+    const toque = (tipo, dy, dx = 0) => {
+      const t = new Touch({ identifier: 1, target: lista, clientX: x + dx, clientY: y + dy });
+      const enCurso = tipo === "touchend" ? [] : [t];
+      const ev = new TouchEvent(tipo, {
+        bubbles: true, cancelable: true, touches: enCurso, targetTouches: enCurso, changedTouches: [t],
+      });
+      lista.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    const gesto = (dy, dx = 0) => {
+      toque("touchstart", 0);
+      const cogido = toque("touchmove", dy, dx);
+      toque("touchend", dy, dx);
+      return cogido;
+    };
+"""
+
+
+def test_deslizar_sobre_la_lista_mueve_la_hoja(render):
+    resultado = render(TOQUE + """
+        const subeHoja = gesto(-150);
+        const trasSubir = posicionHoja;
+        const scrollDesplegada = gesto(-150);  // desplegada, arriba es scroll
+        const trasScroll = posicionHoja;
+        const bajaHoja = gesto(150);
+        const trasBajar = posicionHoja;
+        const horizontal = gesto(-20, -150);  // filas de chips
+        responder({ subeHoja, trasSubir, scrollDesplegada, trasScroll, bajaHoja, trasBajar,
+                    horizontal, trasHorizontal: posicionHoja });
+    """, ventana=MOVIL)
+
+    assert resultado == {
+        "subeHoja": True, "trasSubir": "desplegada",
+        "scrollDesplegada": False, "trasScroll": "desplegada",
+        "bajaHoja": True, "trasBajar": "recogida",
+        "horizontal": False, "trasHorizontal": "recogida",
+    }
+
+
+def test_con_la_lista_bajada_deslizar_abajo_es_scroll_y_no_hoja(render):
+    resultado = render(TOQUE + """
+        fijarEstadoHoja("desplegada");
+        panel.scrollTop = 0;
+        const relleno = document.createElement("div");
+        relleno.style.height = "3000px";
+        lista.appendChild(relleno);
+        panel.scrollTop = 200;
+        const scrollHabia = panel.scrollTop > 0;
+        const cogido = gesto(150);
+        responder({ scrollHabia, cogido, posicion: posicionHoja });
+    """, ventana=MOVIL)
+
+    assert resultado == {"scrollHabia": True, "cogido": False, "posicion": "desplegada"}
+
+
+def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
+    """
+    El pie (Planos y tarifas, Privacidad) va pegado al fondo del panel. En la
+    hoja recogida ese fondo cae fuera de la pantalla, así que en el iPhone el
+    pie no salía nunca sin desplegar la hoja (reportado el 2026-12-07).
+    """
+    resultado = render("""
+        panel.style.transition = "none";
+        const pie = document.getElementById("pie-legal");
+        const visible = () => {
+          const r = pie.getBoundingClientRect();
+          return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1;
+        };
+        const medidas = {};
+        for (const posicion of ["recogida", "desplegada"]) {
+          fijarEstadoHoja(posicion);
+          medidas[posicion] = visible();
+        }
+        responder(medidas);
+    """, ventana=MOVIL)
+
+    assert resultado == {"recogida": True, "desplegada": True}
+
+
+def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
+    """
+    El pie tiene que verse nada más cargar, sin haber tocado la hoja; y al
+    volver de unas llegadas (recogida más alta) a otra vista, la hoja tiene
+    que bajar a su altura y dejar ver el botón de ubicación.
+    """
+    resultado = render("""
+        panel.style.transition = "none";
+        const pie = document.getElementById("pie-legal").getBoundingClientRect();
+        const pieAlArrancar = pie.bottom <= innerHeight + 1 && pie.top >= 0;
+        mostrarVista("llegadas");
+        fijarEstadoHoja("recogida");  // lo que hace seleccionarParada
+        mostrarVista("informacion");
+        const ubicacion = document.getElementById("boton-ubicacion").getBoundingClientRect();
+        responder({ pieAlArrancar, ubicacionFuera: ubicacion.bottom <= panel.getBoundingClientRect().top });
+    """, ventana=MOVIL)
+
+    assert resultado == {"pieAlArrancar": True, "ubicacionFuera": True}
+
+
+def test_en_movil_las_fichas_se_pulsan_enteras(render):
+    """
+    El botón de cada ficha medía 38px dentro de una ficha de 62: tocar su
+    borde no hacía nada. Y los botones de sentido medían 31px.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_LINEAS.length > 0);
+        fijarEstadoHoja("desplegada");
+        panel.style.transition = "none";
+        escribirEnBuscador("27");
+        await esperarA(() => resultados().length > 0);
+        const ficha = resultados()[0].getBoundingClientRect();
+        const tocado = document.elementFromPoint(ficha.left + 30, ficha.top + 3);
+        const bordePulsable = tocado?.closest(".resultado-principal") !== null;
+        pulsarResultado(0);
+        await esperarA(() => document.querySelector(".boton-sentido"));
+        responder({
+          bordePulsable,
+          sentido: document.querySelector(".boton-sentido").getBoundingClientRect().height >= 44,
+        });
+    """, ventana=MOVIL)
+
+    assert resultado == {"bordePulsable": True, "sentido": True}
