@@ -3325,6 +3325,7 @@ const CONSULTA_HOJA =
 
 const consultaMovil = window.matchMedia(CONSULTA_HOJA);
 const cabeceraPanel = document.getElementById("panel-header");
+const pieLegal = document.getElementById("pie-legal");
 
 // "minima" | "recogida" | "desplegada", en este orden de abajo arriba.
 const POSICIONES_HOJA = ["minima", "recogida", "desplegada"];
@@ -3376,6 +3377,12 @@ function colocarHoja(desplazamiento) {
   // antes de que este código llegue a ejecutarse. A partir de ahí manda el
   // estilo en línea, que es más específico.
   panel.style.transform = `translateY(${desplazamiento}px)`;
+
+  // El pie va sticky al fondo del panel, y con la hoja bajada ese fondo cae
+  // fuera de la pantalla: en el iPhone, Planos y Privacidad solo salían
+  // desplegándola. Se sube lo mismo que baja la hoja, hasta la recogida; en
+  // la mínima se queda ahí, fuera de la vista, en vez de tapar la banda.
+  pieLegal.style.bottom = `${Math.min(desplazamiento, topeRecogido())}px`;
 }
 
 function fijarEstadoHoja(posicion) {
@@ -3602,6 +3609,7 @@ consultaMovil.addEventListener("change", (evento) => {
     // línea: si no, al volver a móvil quedaría fijado un desplazamiento
     // medido con la ventana de otro tamaño.
     panel.style.removeProperty("transform");
+    pieLegal.style.removeProperty("bottom");
     panel.classList.remove("desplegada");
   }
 

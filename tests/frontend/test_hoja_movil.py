@@ -193,3 +193,27 @@ def test_con_la_lista_bajada_deslizar_abajo_es_scroll_y_no_hoja(render):
     """, ventana=MOVIL)
 
     assert resultado == {"scrollHabia": True, "cogido": False, "posicion": "desplegada"}
+
+
+def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
+    """
+    El pie (Planos y tarifas, Privacidad) va pegado al fondo del panel. En la
+    hoja recogida ese fondo cae fuera de la pantalla, así que en el iPhone el
+    pie no salía nunca sin desplegar la hoja (reportado el 2026-12-07).
+    """
+    resultado = render("""
+        panel.style.transition = "none";
+        const pie = document.getElementById("pie-legal");
+        const visible = () => {
+          const r = pie.getBoundingClientRect();
+          return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1;
+        };
+        const medidas = {};
+        for (const posicion of ["recogida", "desplegada"]) {
+          fijarEstadoHoja(posicion);
+          medidas[posicion] = visible();
+        }
+        responder(medidas);
+    """, ventana=MOVIL)
+
+    assert resultado == {"recogida": True, "desplegada": True}
