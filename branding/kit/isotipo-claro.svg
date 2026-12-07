@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="t">
-  <title id="t">Moom</title>
-  <rect width="512" height="512" rx="116" fill="#FFF7E6"/>
-  <g transform="translate(256 256) scale(.46) translate(-1073 -375)" fill="none" stroke="#F5A623" stroke-width="80" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M667 450l58-3M982 424c48 0 78-28 108-54s52-34 110-34M1446 336l34 1"/>
-      <circle cx="857" cy="410" r="127"/>
-      <circle cx="1324" cy="340" r="122"/>
-  </g>
-</svg>

@@ -21,18 +21,19 @@ funcione como portafolio; al revés no.
 
 ## Product Purpose
 
-Ver en un mapa, en tiempo real, las tres redes de transporte público de Madrid
-—autobús urbano de la EMT, autobús interurbano del CRTM y Metro— para poder
-responder «¿cuánto falta para el mío?» sin abrir tres aplicaciones distintas.
+Ver en un mapa, en tiempo real, las cuatro redes de transporte público de
+Madrid —autobús urbano de la EMT, autobús interurbano del CRTM, Metro y
+Cercanías— para poder responder «¿cuánto falta para el mío?» sin abrir cuatro
+aplicaciones distintas. BiciMAD va como capa del mapa, sin más.
 
 El éxito es que la respuesta llegue **antes de que la persona se rinda** y abra
 la aplicación oficial.
 
 ## Positioning
 
-Las tres redes en un único mapa y un único buscador. Los canales oficiales las
-tienen separadas: EMT, Metro y CRTM tienen cada uno su aplicación y su propio
-sistema de identificadores de parada.
+Las cuatro redes en un único mapa y un único buscador. Los canales oficiales
+las tienen separadas: EMT, Metro, CRTM y Renfe tienen cada uno su aplicación y
+su propio sistema de identificadores de parada.
 
 Dos cosas que no son habituales:
 
@@ -52,9 +53,10 @@ Sin instalar nada y sin cuenta.
 - **Recorrido típico**: abrir → encontrar la parada (buscador, favoritos o
   «Cerca de ti») → leer las llegadas → decidir. Desde una línea también se
   puede entrar a su recorrido y de ahí a cualquiera de sus paradas.
-- **Los datos vienen de tres APIs externas con garantías distintas**: una
+- **Los datos vienen de APIs externas con garantías distintas**: una
   autenticada y con cuota diaria (EMT), otra pública pero sin documentar
-  (CRTM). La latencia del CRTM va de 0,1s a 4,5s para la misma consulta, y eso
+  (CRTM), y dos abiertas y sin clave (los feeds de Renfe y el GBFS de
+  BiciMAD). La latencia del CRTM va de 0,1s a 4,5s para la misma consulta, y eso
   no se puede arreglar desde aquí.
 - **Producción**: <https://moom-abril-espinosa.vercel.app>. El repositorio está
   conectado a Vercel, así que **cada cambio que entra en `main` se despliega
@@ -62,8 +64,9 @@ Sin instalar nada y sin cuenta.
 
 ## Capabilities and Constraints
 
-**Funciona hoy**: llegadas por parada en las tres redes; posición de autobuses
-EMT y de trenes de Metro en el mapa; buscador único de paradas y líneas;
+**Funciona hoy**: llegadas por parada en las cuatro redes, con retrasos y
+cancelaciones en Cercanías; posición de autobuses EMT y de trenes de Metro y
+Cercanías en el mapa; bicis y anclajes libres de BiciMAD como capa; buscador único de paradas y líneas;
 recorrido de línea por sentido; horarios de paso; favoritos, recientes y
 cercanía con distancia y tiempo andando; **avisos de servicio de la EMT con su
 estado**; **planos oficiales y tarifas**; y **accesibilidad por estación de
@@ -140,12 +143,13 @@ lo único que habría que cambiar.
 
 ## Evidence on Hand
 
-**Real y comprobable**: el despliegue en producción; datos GTFS reales (13.533
-paradas, 603 líneas); tres APIs en vivo; **58 tests de backend y 43 de
-navegador**; una auditoría técnica propia con nota 14/20 (agosto de 2026,
-antes de arreglar la accesibilidad); y una crítica de diseño del 2026-09-02
-con **22/40** en las heurísticas de Nielsen, archivada en
-`.impeccable/critique/`.
+**Real y comprobable**: el despliegue en producción; datos GTFS reales (13.628
+paradas, 615 líneas, con Cercanías); cuatro fuentes en vivo (EMT, CRTM, Renfe
+y el GBFS de BiciMAD); **101 tests de
+backend y 77 de navegador**; una auditoría técnica propia con nota 14/20
+(agosto de 2026, antes de arreglar la accesibilidad); y dos críticas de diseño
+en las heurísticas de Nielsen, **22/40** el 2026-09-02 y **27/40** el
+2026-12-04, guardadas en local fuera del repositorio.
 
 **Lo que NO existe, y no se debe inventar**: no hay usuarios reales conocidos,
 ni métricas de uso, ni testimonios, ni casos de estudio, ni prensa, ni precios,
