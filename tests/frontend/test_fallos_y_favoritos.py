@@ -155,3 +155,48 @@ def test_marcar_favorito_desde_la_parada_y_volver_lo_muestra(render):
     assert "Favoritos" in resultado["grupos"], (
         f"guardada pero el grupo no se pintó al volver: {resultado['grupos']}"
     )
+
+
+def test_una_linea_favorita_sube_arriba_dentro_de_su_parada(render):
+    """
+    La estrella de una tarjeta de llegada marca esa línea EN ESA PARADA, y sus
+    llegadas salen las primeras aunque tarden más que las demás.
+
+    Las llegadas se pintan a mano con pintarLlegadasAgrupadas: el backend de
+    mentira solo trae la 27, y con una sola línea el orden no distingue nada.
+    La 5 llega antes, así que sin la reordenación la 27 quedaría segunda.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+        pulsarResultado();
+        await esperarA(() => vistaVisible() === "vista-llegadas");
+
+        const en = (s) => new Date(Date.now() + s * 1000).toISOString();
+        const grupos = [
+          { linea: "5", codLine: "x5", destino: "Callao", tiempos: [en(60)] },
+          { linea: "27", codLine: "x27", destino: "Embajadores", tiempos: [en(300)] },
+        ];
+        const orden = () => [...document.querySelectorAll("#lista-llegadas > li")]
+                              .map((li) => li.dataset.linea);
+
+        pintarLlegadasAgrupadas(grupos, "vacío", null);
+        const antes = orden();
+
+        document.querySelector('#lista-llegadas > li[data-linea="27"] .estrella-llegada').click();
+        const alPulsar = orden();
+
+        // El siguiente refresco tiene que respetarla también.
+        pintarLlegadasAgrupadas(grupos, "vacío", null);
+
+        responder({
+          antes, alPulsar, trasRefresco: orden(),
+          guardado: JSON.parse(localStorage.getItem("moom:favoritos")).lineasEnParada,
+        });
+    """)
+
+    assert resultado["antes"] == ["5", "27"], resultado
+    assert resultado["alPulsar"] == ["27", "5"], resultado
+    assert resultado["trasRefresco"] == ["27", "5"], resultado
+    assert resultado["guardado"] == ["72|27"], resultado
