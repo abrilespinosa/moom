@@ -616,7 +616,10 @@ def render(sitio):
     """
     contador = {"n": 0}
 
-    def _render(guion, presupuesto_ms=PRESUPUESTO_MS):
+    # ventana=(ancho, alto) fija el tamaño en vez de dejar el de cada Chrome:
+    # en macOS sale a 756×469 (modo móvil) y en el Linux de CI a 800×600, que
+    # ya es escritorio. Lo que dependa del modo móvil tiene que pedirlo.
+    def _render(guion, presupuesto_ms=PRESUPUESTO_MS, ventana=None):
         contador["n"] += 1
         nombre = f"prueba-{contador['n']}.html"
 
@@ -639,6 +642,7 @@ def render(sitio):
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
                 f"--virtual-time-budget={presupuesto_ms}",
+                *([f"--window-size={ventana[0]},{ventana[1]}"] if ventana else []),
                 "--dump-dom",
                 f"{sitio['url']}/{nombre}",
             ],

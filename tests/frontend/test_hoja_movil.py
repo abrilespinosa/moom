@@ -1,11 +1,15 @@
 """
-La hoja inferior del móvil. La ventana de los tests mide 756×469, así que la
-página ya corre en modo hoja y la banda naranja es el tirador.
+La hoja inferior del móvil. Cada test fija una ventana de teléfono en
+vertical (MOVIL): sin ella, en el Linux de CI Chrome abre a 800×600, que ya es
+escritorio, y la banda deja de ser un tirador. Pasó en el primer PR.
 """
 
 import pytest
 
 pytestmark = pytest.mark.navegador
+
+# 500 y no 390: Chrome en macOS no baja de 500px de ancho (ver CLAUDE.md).
+MOVIL = (500, 800)
 
 GESTO = """
     const cabecera = document.getElementById("panel-header");
@@ -38,7 +42,7 @@ def test_arrastrar_despliega_y_el_click_de_despues_no_lo_deshace(render):
         puntero("pointerup", 0);
         cabecera.click();
         responder({ inicial, trasSubir, trasBajar, trasToque: posicionHoja });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado == {
         "inicial": "recogida", "trasSubir": "desplegada", "trasBajar": "recogida",
@@ -53,7 +57,7 @@ def test_tocar_el_idioma_no_mueve_la_hoja(render):
         puntero("pointerup", 0, selector);
         selector.click();
         responder({ desplegada: posicionHoja, arrastrando: panel.classList.contains("arrastrando") });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado == {"desplegada": "recogida", "arrastrando": False}
 
@@ -66,7 +70,7 @@ def test_un_gesto_cancelado_no_deja_la_hoja_a_medias(render):
         const tras = { arrastrando: panel.classList.contains("arrastrando"), desplegada: posicionHoja };
         cabecera.click();
         responder({ ...tras, trasToque: posicionHoja });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado == {"arrastrando": False, "desplegada": "recogida", "trasToque": "desplegada"}
 
@@ -80,7 +84,7 @@ def test_con_la_hoja_desplegada_la_banda_se_queda_en_la_raya(render):
         const desplegada = { alto: alto(), logo: logo() };
         fijarEstadoHoja("recogida");
         responder({ recogida, desplegada, otraVez: alto() });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado["desplegada"]["alto"] < resultado["recogida"]["alto"] - 20
     assert resultado["desplegada"]["logo"] <= 1
@@ -110,7 +114,7 @@ def test_bajar_desde_la_recogida_deja_solo_la_banda_y_un_toque_la_recupera(rende
         puntero("pointerup", 0);
         cabecera.click();
         responder({ tras, ...medidas, trasToque: posicionHoja });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado == {
         "tras": "minima", "bandaDentro": True, "asomaPoco": True,
@@ -125,6 +129,6 @@ def test_un_arrastre_largo_desde_arriba_llega_hasta_abajo(render):
         puntero("pointermove", 2000);
         puntero("pointerup", 2000);
         responder({ posicion: posicionHoja });
-    """)
+    """, ventana=MOVIL)
 
     assert resultado == {"posicion": "minima"}
