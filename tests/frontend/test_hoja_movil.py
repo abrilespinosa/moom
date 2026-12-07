@@ -217,3 +217,23 @@ def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
     """, ventana=MOVIL)
 
     assert resultado == {"recogida": True, "desplegada": True}
+
+
+def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
+    """
+    El pie tiene que verse nada más cargar, sin haber tocado la hoja; y al
+    volver de unas llegadas (recogida más alta) a otra vista, la hoja tiene
+    que bajar a su altura y dejar ver el botón de ubicación.
+    """
+    resultado = render("""
+        panel.style.transition = "none";
+        const pie = document.getElementById("pie-legal").getBoundingClientRect();
+        const pieAlArrancar = pie.bottom <= innerHeight + 1 && pie.top >= 0;
+        mostrarVista("llegadas");
+        fijarEstadoHoja("recogida");  // lo que hace seleccionarParada
+        mostrarVista("informacion");
+        const ubicacion = document.getElementById("boton-ubicacion").getBoundingClientRect();
+        responder({ pieAlArrancar, ubicacionFuera: ubicacion.bottom <= panel.getBoundingClientRect().top });
+    """, ventana=MOVIL)
+
+    assert resultado == {"pieAlArrancar": True, "ubicacionFuera": True}

@@ -1507,6 +1507,15 @@ function mostrarVista(nombre) {
 
   colocarBuscador(nombre);
 
+  // La altura recogida depende de la vista (60vh en llegadas, 46vh en el
+  // resto), pero la posición la fija un transform en línea: sin recolocar,
+  // al volver de unas llegadas la hoja se quedaba alta y tapaba el botón de
+  // ubicación. También coloca el pie al arrancar, que si no esperaba al
+  // primer arrastre y salía fuera de la pantalla.
+  if (consultaMovil.matches) {
+    fijarEstadoHoja(posicionHoja);
+  }
+
   // El foco pasa al título de la vista nueva. Sin esto, con lector de
   // pantalla o teclado no se notaba el cambio: el foco se quedaba en el
   // botón pulsado, que ya ni se ve. Se espera a que acabe el código que ha
