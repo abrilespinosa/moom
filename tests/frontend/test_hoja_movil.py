@@ -132,3 +132,64 @@ def test_un_arrastre_largo_desde_arriba_llega_hasta_abajo(render):
     """, ventana=MOVIL)
 
     assert resultado == {"posicion": "minima"}
+
+
+# Toques sintéticos sobre la lista: Chrome sí deja construir Touch y
+# TouchEvent, y el manejador solo lee clientX/clientY.
+TOQUE = """
+    const lista = document.getElementById("vista-busqueda");
+    const r = lista.getBoundingClientRect();
+    const x = r.left + 60, y = r.top + 40;
+    const toque = (tipo, dy, dx = 0) => {
+      const t = new Touch({ identifier: 1, target: lista, clientX: x + dx, clientY: y + dy });
+      const enCurso = tipo === "touchend" ? [] : [t];
+      const ev = new TouchEvent(tipo, {
+        bubbles: true, cancelable: true, touches: enCurso, targetTouches: enCurso, changedTouches: [t],
+      });
+      lista.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    const gesto = (dy, dx = 0) => {
+      toque("touchstart", 0);
+      const cogido = toque("touchmove", dy, dx);
+      toque("touchend", dy, dx);
+      return cogido;
+    };
+"""
+
+
+def test_deslizar_sobre_la_lista_mueve_la_hoja(render):
+    resultado = render(TOQUE + """
+        const subeHoja = gesto(-150);
+        const trasSubir = posicionHoja;
+        const scrollDesplegada = gesto(-150);  // desplegada, arriba es scroll
+        const trasScroll = posicionHoja;
+        const bajaHoja = gesto(150);
+        const trasBajar = posicionHoja;
+        const horizontal = gesto(-20, -150);  // filas de chips
+        responder({ subeHoja, trasSubir, scrollDesplegada, trasScroll, bajaHoja, trasBajar,
+                    horizontal, trasHorizontal: posicionHoja });
+    """, ventana=MOVIL)
+
+    assert resultado == {
+        "subeHoja": True, "trasSubir": "desplegada",
+        "scrollDesplegada": False, "trasScroll": "desplegada",
+        "bajaHoja": True, "trasBajar": "recogida",
+        "horizontal": False, "trasHorizontal": "recogida",
+    }
+
+
+def test_con_la_lista_bajada_deslizar_abajo_es_scroll_y_no_hoja(render):
+    resultado = render(TOQUE + """
+        fijarEstadoHoja("desplegada");
+        panel.scrollTop = 0;
+        const relleno = document.createElement("div");
+        relleno.style.height = "3000px";
+        lista.appendChild(relleno);
+        panel.scrollTop = 200;
+        const scrollHabia = panel.scrollTop > 0;
+        const cogido = gesto(150);
+        responder({ scrollHabia, cogido, posicion: posicionHoja });
+    """, ventana=MOVIL)
+
+    assert resultado == {"scrollHabia": True, "cogido": False, "posicion": "desplegada"}

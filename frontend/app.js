@@ -3412,30 +3412,19 @@ function terminarArrastreHoja() {
   arrastreHoja = null;
 }
 
-cabeceraPanel.addEventListener("pointerdown", (evento) => {
-  // En táctil un arrastre a veces NO trae click: sin esto, el aviso se
-  // quedaba puesto y se tragaba el siguiente toque.
-  ultimoGestoFueArrastre = false;
-  if (!consultaMovil.matches || esDelSelectorDeIdioma(evento)) {
-    return; // en escritorio la cabecera no es un tirador
-  }
-
+// Las tres fases del arrastre, compartidas por la banda (eventos de puntero)
+// y por el contenido de la hoja (eventos táctiles, ver más abajo).
+function empezarArrastreHoja(y) {
   arrastreHoja = {
-    yInicial: evento.clientY,
+    yInicial: y,
     posicionInicial: posicionHoja,
     desplazamientoInicial: desplazamientoDe(posicionHoja),
   };
-
-  cabeceraPanel.setPointerCapture(evento.pointerId);
   panel.classList.add("arrastrando");
-});
+}
 
-cabeceraPanel.addEventListener("pointermove", (evento) => {
-  if (!arrastreHoja) {
-    return;
-  }
-
-  const recorrido = evento.clientY - arrastreHoja.yInicial;
+function moverArrastreHoja(y) {
+  const recorrido = y - arrastreHoja.yInicial;
 
   // Acotado a los topes: sin esto la hoja se puede arrastrar fuera de la
   // pantalla por arriba o por abajo.
@@ -3445,14 +3434,11 @@ cabeceraPanel.addEventListener("pointermove", (evento) => {
   );
 
   colocarHoja(desplazamiento);
-});
+}
 
-cabeceraPanel.addEventListener("pointerup", (evento) => {
-  if (!arrastreHoja) {
-    return;
-  }
-
-  const recorrido = evento.clientY - arrastreHoja.yInicial;
+// Devuelve el recorrido, para que la banda sepa si fue toque o arrastre.
+function soltarArrastreHoja(y) {
+  const recorrido = y - arrastreHoja.yInicial;
 
   // Se queda en la posición más cercana a donde se soltó, así que un
   // arrastre largo puede saltarse la del medio. Pero un empujón corto cuenta
@@ -3469,11 +3455,116 @@ cabeceraPanel.addEventListener("pointerup", (evento) => {
     destino = arrastreHoja.posicionInicial;
   }
   fijarEstadoHoja(destino);
+  terminarArrastreHoja();
+  return recorrido;
+}
+
+cabeceraPanel.addEventListener("pointerdown", (evento) => {
+  // En táctil un arrastre a veces NO trae click: sin esto, el aviso se
+  // quedaba puesto y se tragaba el siguiente toque.
+  ultimoGestoFueArrastre = false;
+  if (!consultaMovil.matches || esDelSelectorDeIdioma(evento)) {
+    return; // en escritorio la cabecera no es un tirador
+  }
+
+  empezarArrastreHoja(evento.clientY);
+  cabeceraPanel.setPointerCapture(evento.pointerId);
+});
+
+cabeceraPanel.addEventListener("pointermove", (evento) => {
+  if (arrastreHoja) {
+    moverArrastreHoja(evento.clientY);
+  }
+});
+
+cabeceraPanel.addEventListener("pointerup", (evento) => {
+  if (!arrastreHoja) {
+    return;
+  }
+
+  const recorrido = soltarArrastreHoja(evento.clientY);
 
   // 8px: por debajo es el temblor de un toque, que sí debe alternar.
   ultimoGestoFueArrastre = Math.abs(recorrido) > 8;
   cabeceraPanel.releasePointerCapture(evento.pointerId);
-  terminarArrastreHoja();
+});
+
+// Arrastrar desde la LISTA, no solo desde la banda (iPhone, 2026-12-07: la
+// autora deslizaba sobre las fichas y la hoja no se movía). Es la regla de
+// las hojas de iOS: hacia arriba, la hoja sube hasta desplegarse antes de
+// que la lista haga scroll; hacia abajo, la lista hace scroll hasta arriba
+// del todo y a partir de ahí baja la hoja.
+//
+// Eventos táctiles y no de puntero a propósito: el contenido necesita
+// touch-action normal para poder hacer scroll, y con él Safari manda
+// pointercancel en cuanto decide que el gesto es scroll. touchmove, en
+// cambio, se puede cancelar con preventDefault (de ahí passive: false), y
+// eso es lo que le quita el gesto al scroll cuando lo coge la hoja.
+let toqueLista = null;
+
+// Hacia abajo, la hoja solo coge el gesto si no queda scroll que deshacer.
+// Se mira toda la cadena y no solo el panel: Información y Rutas en Metro
+// hacen scroll en su propia vista.
+function todoArribaDelTodo(elemento) {
+  for (let nodo = elemento; nodo && nodo !== document.body; nodo = nodo.parentElement) {
+    if (nodo.scrollTop > 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+panel.addEventListener("touchstart", (evento) => {
+  toqueLista = null;
+  if (!consultaMovil.matches || evento.touches.length !== 1 || cabeceraPanel.contains(evento.target)) {
+    return; // la banda va por sus eventos de puntero
+  }
+  const dedo = evento.touches[0];
+  toqueLista = { x: dedo.clientX, y: dedo.clientY, decidido: false };
+}, { passive: true });
+
+panel.addEventListener("touchmove", (evento) => {
+  if (!toqueLista) {
+    return;
+  }
+  const dedo = evento.touches[0];
+
+  if (!toqueLista.decidido) {
+    const dx = dedo.clientX - toqueLista.x;
+    const dy = dedo.clientY - toqueLista.y;
+    // 6px antes de decidir, para no confundir un toque con un arrastre.
+    if (Math.abs(dy) < 6 && Math.abs(dx) < 6) {
+      return;
+    }
+    const laCogeLaHoja =
+      Math.abs(dy) > Math.abs(dx) && // las filas de chips se deslizan en horizontal
+      (dy < 0 ? posicionHoja !== "desplegada" : todoArribaDelTodo(evento.target));
+    if (!laCogeLaHoja) {
+      toqueLista = null; // el gesto es del scroll hasta que se suelte
+      return;
+    }
+    toqueLista.decidido = true;
+    empezarArrastreHoja(toqueLista.y); // desde donde se apoyó el dedo, no desde el umbral
+  }
+
+  evento.preventDefault();
+  moverArrastreHoja(dedo.clientY);
+}, { passive: false });
+
+function soltarToqueLista(evento) {
+  if (toqueLista?.decidido && arrastreHoja) {
+    soltarArrastreHoja(evento.changedTouches[0].clientY);
+  }
+  toqueLista = null;
+}
+
+panel.addEventListener("touchend", soltarToqueLista);
+panel.addEventListener("touchcancel", () => {
+  if (toqueLista?.decidido && arrastreHoja) {
+    fijarEstadoHoja(arrastreHoja.posicionInicial);
+    terminarArrastreHoja();
+  }
+  toqueLista = null;
 });
 
 // Si el sistema se queda el gesto (una llamada, el centro de control), llega
