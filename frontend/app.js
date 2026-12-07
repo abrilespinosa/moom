@@ -716,9 +716,15 @@ function paradasRecientes() {
     .filter(Boolean);
 }
 
-// Dos conjuntos separados porque los ids de línea y de parada son de
-// espacios distintos y se pintan de forma distinta.
-let FAVORITOS = { paradas: new Set(), lineas: new Set() };
+// Conjuntos separados porque los ids de línea y de parada son de espacios
+// distintos y se pintan de forma distinta.
+//
+// "lineasEnParada" son las líneas marcadas DENTRO de una parada, como
+// "72|27": en esa parada, sus llegadas suben arriba. Va el número que pinta
+// el distintivo y no nuestro id de línea porque es lo único que traen igual
+// las cuatro redes (Metro y Cercanías no tienen id de línea en la llegada).
+// Sin sentido, a propósito: decisión de Abril, la línea entera.
+let FAVORITOS = { paradas: new Set(), lineas: new Set(), lineasEnParada: new Set() };
 
 function cargarFavoritos() {
   try {
@@ -726,6 +732,7 @@ function cargarFavoritos() {
     FAVORITOS = {
       paradas: new Set(guardado.paradas ?? []),
       lineas: new Set(guardado.lineas ?? []),
+      lineasEnParada: new Set(guardado.lineasEnParada ?? []),
     };
   } catch (error) {
     // JSON corrupto, o localStorage no disponible (navegación privada de
@@ -742,6 +749,7 @@ function guardarFavoritos() {
       JSON.stringify({
         paradas: [...FAVORITOS.paradas],
         lineas: [...FAVORITOS.lineas],
+        lineasEnParada: [...FAVORITOS.lineasEnParada],
       })
     );
   } catch (error) {
@@ -751,7 +759,7 @@ function guardarFavoritos() {
 
 cargarFavoritos();
 
-// "tipo" es "paradas" o "lineas", el mismo nombre que la clave de FAVORITOS.
+// "tipo" es "paradas", "lineas" o "lineasEnParada", la clave de FAVORITOS.
 function esFavorito(tipo, id) {
   return FAVORITOS[tipo].has(id);
 }
@@ -2136,6 +2144,37 @@ function pintarFrescura() {
 //   color       fondo del distintivo en hexadecimal sin "#", opcional:
 //               si no se pasa, se queda el azul de la EMT que define el CSS
 //   colorTexto  color del número, para que se lea sobre ese fondo
+// --- LÍNEAS FAVORITAS DENTRO DE UNA PARADA ---
+//
+// La estrella de cada tarjeta de llegada. En una parada por la que pasan
+// ocho líneas, quien la usa a diario espera casi siempre la misma: marcada,
+// sus llegadas salen las primeras aunque tarden más que las demás.
+const paradaAbierta = () => STOP_ID ?? STOP_ID_METRO ?? STOP_ID_CERCANIAS;
+const claveLineaEnParada = (linea) => `${paradaAbierta()}|${linea}`;
+
+// Hermana del botón de la llegada, no hija: un botón dentro de otro es HTML
+// inválido. Va antes de la caja de afluencia, que ocupa la fila de abajo.
+function anadirEstrellaDeLinea(item, linea) {
+  if (!linea) return;
+  item.dataset.linea = linea;
+  const estrella = crearBotonFavorito("lineasEnParada", claveLineaEnParada(linea));
+  estrella.classList.add("estrella-llegada");
+  // Después del onclick que pone prepararBotonFavorito, así que corre detrás
+  // de él, con el favorito ya cambiado.
+  estrella.addEventListener("click", subirLineasFavoritas);
+  item.insertBefore(estrella, item.querySelector(".caja-afluencia"));
+}
+
+// Mueve arriba las tarjetas de las líneas favoritas, sin cambiar el orden
+// por tiempo dentro de cada mitad. Se llama al final de cada repintado de
+// las cuatro redes y al pulsar la estrella.
+function subirLineasFavoritas() {
+  const favoritas = [...listaLlegadas.children].filter(
+    (li) => li.dataset.linea && esFavorito("lineasEnParada", claveLineaEnParada(li.dataset.linea))
+  );
+  listaLlegadas.prepend(...favoritas);
+}
+
 function crearTarjetaLlegada({
   etiqueta,
   destino,
@@ -2224,6 +2263,7 @@ function crearTarjetaLlegada({
     item.innerHTML = contenido;
   }
 
+  anadirEstrellaDeLinea(item, etiqueta);
   return item;
 }
 
@@ -2379,6 +2419,7 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
       })
     );
   });
+  subirLineasFavoritas();
 }
 
 // Icono que representa cada modo en las fichas y en la cabecera de parada:
@@ -2733,6 +2774,7 @@ async function actualizarAutobuses() {
         })
       );
     });
+    subirLineasFavoritas();
   } catch (error) {
     console.error("Error al actualizar los autobuses:", error);
     mostrarAvisoConexion(
@@ -2987,6 +3029,7 @@ function crearTarjetaCercanias(tren) {
       ${nota ? `<div class="tarjeta-tiempos">${nota}</div>` : ""}
     </div>
   `;
+  anadirEstrellaDeLinea(item, tren.numero);
   return item;
 }
 
@@ -3036,6 +3079,7 @@ async function actualizarCercanias() {
       mostrarMensajeEnPanel(t("llegadas.sinTrenes"));
     } else {
       datos.trenes.forEach((tren) => listaLlegadas.appendChild(crearTarjetaCercanias(tren)));
+      subirLineasFavoritas();
     }
     // Solo los que vienen hacia aquí con dato en vivo traen posición: son los
     // mismos trenes del panel, no todos los de la línea.

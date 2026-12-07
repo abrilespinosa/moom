@@ -3458,6 +3458,24 @@ body {
   color: var(--texto-suave);
 }
 
+/* --- LÍNEA FAVORITA DENTRO DE UNA PARADA ---
+   La estrella va al final de la tarjeta, centrada en alto. Cuando la tarjeta
+   es un botón (autobús) no tiene relleno propio, así que el botón tiene que
+   encogerse para dejarle sitio y la estrella pone su propio margen. */
+.tarjeta-bus > .estrella-llegada {
+  align-self: center;
+  margin-left: auto;
+}
+
+.tarjeta-bus > .boton-llegada {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.tarjeta-bus:has(> .boton-llegada) > .estrella-llegada {
+  margin-right: 10px;
+}
+
 /* --- AFLUENCIA DESDE UNA PARADA ---
    El botón va al lado del de la llegada y no dentro (un botón dentro de otro
    es HTML inválido); la caja se despliega debajo, a lo ancho de la tarjeta. */
