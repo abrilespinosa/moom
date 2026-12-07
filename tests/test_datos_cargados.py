@@ -11,7 +11,7 @@ pasen también en un clon limpio sin el GTFS pesado.
 
 from collections import Counter
 
-from backend.gtfs_loader import cargar_lineas, cargar_todas_las_paradas
+from backend.gtfs_loader import cargar_colores_lineas_metro, cargar_lineas, cargar_todas_las_paradas
 
 PARADAS = cargar_todas_las_paradas()
 LINEAS = cargar_lineas()
@@ -20,6 +20,23 @@ LINEAS = cargar_lineas()
 def test_hay_paradas_de_las_cuatro_redes():
     fuentes = {parada["fuente"] for parada in PARADAS}
     assert fuentes == {"EMT", "CRTM", "METRO", "CERCANIAS"}
+
+
+def test_metro_ligero_entra_como_metro_con_sus_cuatro_lineas():
+    """
+    Metro Ligero va dentro de la fuente METRO, marcado con "ligero". Si el
+    JSON precalculado faltara o saliera vacío, la red desaparecería del mapa
+    sin ningún error: esto es lo que lo detecta.
+    """
+    estaciones = [p for p in PARADAS if p.get("ligero")]
+    lineas = {l["numero"]: l for l in LINEAS if l.get("ligero")}
+
+    assert len(estaciones) > 50
+    assert all(p["fuente"] == "METRO" and p["codAnden"].startswith("10_") for p in estaciones)
+    assert set(lineas) == {"ML1", "ML2", "ML3", "ML4"}
+    assert all(l["sentidos"] and l["id"].startswith("METRO-10__") for l in lineas.values())
+    # Sin su color, lineas_de_metro_de() descartaría sus líneas en cada estación.
+    assert set(cargar_colores_lineas_metro()) >= {"10__ML1___", "10__ML4___"}
 
 
 def test_los_ids_repetidos_describen_el_mismo_sitio():

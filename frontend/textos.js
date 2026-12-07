@@ -33,7 +33,7 @@ const TEXTOS = {
     "filtros.interurbano": "Interurbano",
     "filtros.interurbano.titulo": "Autobús interurbano (CRTM)",
     "filtros.metro": "Metro",
-    "filtros.metro.titulo": "Metro de Madrid",
+    "filtros.metro.titulo": "Metro y Metro Ligero",
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Cercanías Renfe",
     "accesibles.etiqueta": "Accesible",
@@ -59,6 +59,7 @@ const TEXTOS = {
     "red.EMT": "Bus urbano",
     "red.CRTM": "Bus interurbano",
     "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
     "red.CERCANIAS": "Cercanías",
 
     // Fichas de resultado
@@ -311,7 +312,7 @@ const TEXTOS = {
     "filtros.interurbano": "Intercity",
     "filtros.interurbano.titulo": "Intercity bus (CRTM)",
     "filtros.metro": "Metro",
-    "filtros.metro.titulo": "Madrid Metro",
+    "filtros.metro.titulo": "Metro and light rail",
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Cercanías commuter rail (Renfe)",
     "accesibles.etiqueta": "Step-free",
@@ -334,6 +335,7 @@ const TEXTOS = {
     "red.EMT": "City bus",
     "red.CRTM": "Intercity bus",
     "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Light rail",
     "red.CERCANIAS": "Commuter rail",
 
     "ficha.linea": ({ numero, nombre, red }) => `Line ${numero}, ${nombre}, ${red}. See its route.`,
@@ -572,7 +574,7 @@ const TEXTOS = {
     "filtros.interurbano": "Interurbain",
     "filtros.interurbano.titulo": "Bus interurbain (CRTM)",
     "filtros.metro": "Metro",
-    "filtros.metro.titulo": "Metro de Madrid",
+    "filtros.metro.titulo": "Métro et métro léger",
     "filtros.cercanias": "Cercanías",
     "filtros.cercanias.titulo": "Trains de banlieue Cercanías (Renfe)",
     "accesibles.etiqueta": "Accessibles",
@@ -595,6 +597,7 @@ const TEXTOS = {
     "red.EMT": "Bus urbain",
     "red.CRTM": "Bus interurbain",
     "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Métro léger",
     "red.CERCANIAS": "Train de banlieue",
 
     "ficha.linea": ({ numero, nombre, red }) => `Ligne ${numero}, ${nombre}, ${red}. Voir son parcours.`,

@@ -2,7 +2,7 @@
 
 Mapa del transporte público de Madrid para consultar **cuánto falta para tu bus
 o tu tren**. Reúne autobuses urbanos de la EMT, autobuses interurbanos del
-CRTM, Metro de Madrid y Cercanías en un solo mapa, con las estaciones de
+CRTM, Metro de Madrid, Metro Ligero y Cercanías en un solo mapa, con las estaciones de
 BiciMAD como capa aparte.
 
 **[Abrir Moom](https://moom-abril-espinosa.vercel.app)** · Funciona en móvil y
@@ -10,7 +10,7 @@ escritorio, sin cuenta y con opción de instalarlo desde el navegador.
 
 ## Qué puedes hacer
 
-- Buscar una parada o línea de cualquiera de las cuatro redes y consultar sus
+- Buscar una parada o línea de cualquiera de las cinco redes y consultar sus
   próximas llegadas, agrupadas por línea y destino.
 - Ver los autobuses de la EMT y los trenes de Metro y Cercanías en el mapa, y
   consultar recorridos y horarios por sentido.
@@ -31,6 +31,7 @@ escritorio, sin cuenta y con opción de instalarlo desde el navegador.
 | EMT Madrid | Estimaciones de la EMT | Sí | Franjas de frecuencia |
 | Interurbanos del CRTM | Tiempos publicados por el CRTM | — | Horas de paso |
 | Metro de Madrid | Tiempos publicados por el CRTM | Sí | Franjas de frecuencia |
+| Metro Ligero | Tiempos publicados por el CRTM | A ratos, sin medir | — |
 | Cercanías Madrid | Horario de Renfe con su retraso en vivo | Sí | Horas de paso |
 
 El CRTM puede mezclar predicciones en vivo y horarios teóricos en sus tiempos
@@ -124,7 +125,7 @@ teselas del mapa. [Política de privacidad](frontend/privacidad.html)
 ## Fuentes y licencia
 
 Los datos de autobuses urbanos proceden de **EMT Madrid MobilityLabs**.
-Los de Metro e interurbanos proceden del **Consorcio Regional de Transportes
+Los de Metro, Metro Ligero e interurbanos proceden del **Consorcio Regional de Transportes
 de Madrid (CRTM)**. Moom utiliza la API pública de los widgets del CRTM, que
 carece de documentación pública. Los de Cercanías son datos abiertos de
 **Renfe** (CC BY 4.0), y los de BiciMAD, el feed GBFS de la **EMT** (Creative

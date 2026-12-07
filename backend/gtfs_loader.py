@@ -96,9 +96,13 @@ def cargar_paradas_crtm():
     return paradas
 
 
-def cargar_paradas_metro():
+def cargar_paradas_metro(carpeta="backend/data/metro"):
     """
     Carga las estaciones de Metro desde el GTFS del CRTM.
+
+    `carpeta` existe por Metro Ligero, cuyo GTFS tiene la misma jerarquía de
+    estaciones y andenes (y el mismo BOM): scripts/precalcular_metro_ligero.py
+    la llama con la carpeta donde ha descomprimido su volcado.
 
     A diferencia de stops.txt de EMT/CRTM-bus, el GTFS de Metro tiene una
     jerarquía de dos niveles (definida por la propia especificación GTFS,
@@ -142,7 +146,7 @@ def cargar_paradas_metro():
     # archivo, probablemente añadida por el portal del CRTM al exportarlo).
     # "utf-8-sig" le dice a Python que la detecte y la descarte, para que
     # la primera columna se lea como "stop_id" y no como "\ufeffstop_id".
-    with open("backend/data/metro/stops.txt", encoding="utf-8-sig") as archivo:
+    with open(f"{carpeta}/stops.txt", encoding="utf-8-sig") as archivo:
         filas = list(csv.DictReader(archivo))
 
     # Primera pasada: construimos un mapa parent_station -> [andenes],
@@ -376,6 +380,20 @@ def _cercanias():
     return _leer_precalculado("cercanias.json") or {"paradas": [], "lineas": []}
 
 
+def _metro_ligero():
+    """
+    Estaciones, líneas y colores de Metro Ligero, de scripts/precalcular_metro_ligero.py.
+
+    Mismo criterio que _cercanias(): otro volcado del CRTM, otro script y otro
+    archivo, para poder regenerar esta red sin tener los GTFS de las demás.
+    Sus estaciones y líneas van como fuente "METRO" con "ligero": True, porque
+    se consultan con la misma API y por los mismos endpoints que Metro; la
+    marca solo sirve para el icono, el nombre de la red y para dejarlas fuera
+    del planificador, cuyo grafo es solo de Metro.
+    """
+    return _leer_precalculado("metro_ligero.json") or {"paradas": [], "lineas": [], "colores": {}}
+
+
 def cargar_todas_las_paradas():
     """
     Las paradas de las tres redes, del JSON precalculado si lo hay.
@@ -385,7 +403,11 @@ def cargar_todas_las_paradas():
     despliegue los stops.txt podrían no estar, y que así producción y local
     sirven exactamente los mismos datos.
     """
-    paradas = (_leer_precalculado("paradas.json") or _paradas_desde_gtfs()) + _cercanias()["paradas"]
+    paradas = (
+        (_leer_precalculado("paradas.json") or _paradas_desde_gtfs())
+        + _metro_ligero()["paradas"]
+        + _cercanias()["paradas"]
+    )
     nombres_metro = cargar_nombres_metro()
 
     for parada in paradas:
@@ -491,9 +513,13 @@ def cargar_colores_lineas_metro():
     # lineas_de_metro_de() reventaban con FileNotFoundError en producción.
     precalculado = _leer_precalculado("colores_metro.json")
 
-    _cache_colores_lineas_metro = (
-        precalculado if precalculado is not None else _colores_metro_desde_gtfs()
-    )
+    # Los de Metro Ligero entran en la misma tabla a propósito: es la que
+    # lineas_de_metro_de() usa para decidir qué líneas de una estación se
+    # enseñan, y sin ellas las ML se descartarían igual que las de Cercanías.
+    _cache_colores_lineas_metro = {
+        **(precalculado if precalculado is not None else _colores_metro_desde_gtfs()),
+        **_metro_ligero()["colores"],
+    }
 
     return _cache_colores_lineas_metro
 
@@ -701,7 +727,11 @@ def cargar_lineas():
     repositorio. Sin el JSON, un clon limpio o un despliegue se quedan sin
     búsqueda por línea. Ver scripts/precalcular_datos.py.
     """
-    lineas = (_leer_precalculado("lineas.json") or _lineas_desde_gtfs()) + _cercanias()["lineas"]
+    lineas = (
+        (_leer_precalculado("lineas.json") or _lineas_desde_gtfs())
+        + _metro_ligero()["lineas"]
+        + _cercanias()["lineas"]
+    )
 
     # Mismo motivo que en las paradas: 78 de las 603 vienen gritando, y una
     # línea en mayúsculas junto a una parada bien escrita canta más todavía.

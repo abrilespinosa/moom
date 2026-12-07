@@ -144,6 +144,7 @@ const ICONOS = Object.fromEntries(
     ["EMT", "tesela-emt.svg"],
     ["CRTM", "tesela-interurbano.svg"],
     ["METRO", "tesela-metro.svg"],
+    ["METRO_LIGERO", "tesela-metro-ligero.svg"],
     ["CERCANIAS", "tesela-cercanias.svg"],
   ].map(([fuente, archivo]) => [
     fuente,
@@ -154,15 +155,26 @@ const ICONOS = Object.fromEntries(
   ])
 );
 
+// Metro Ligero viaja como fuente "METRO" con "ligero": true, porque usa la
+// misma API y los mismos endpoints que Metro y debe comportarse igual en todo
+// (llegadas, filtro, vista de línea). Solo se distingue en lo que se VE —su
+// tesela y el nombre de la red— y en el planificador, que es solo de Metro.
+// Vale igual para paradas que para líneas.
+function redDe(cosa) {
+  return cosa.ligero ? "METRO_LIGERO" : cosa.fuente;
+}
+
+const esMetroPlanificable = (parada) => parada.fuente === "METRO" && !parada.ligero;
+
 // Dado el campo "fuente" de una parada ("EMT" o "CRTM"), devuelve el
 // icono normal correspondiente. Si algún día llega una fuente nueva
 // que no esperamos, usamos EMT como valor por defecto en vez de romper.
 function iconoNormalPara(parada) {
-  return ICONOS[parada.fuente]?.normal ?? ICONOS.EMT.normal;
+  return ICONOS[redDe(parada)]?.normal ?? ICONOS.EMT.normal;
 }
 
 function iconoSeleccionadoPara(parada) {
-  return ICONOS[parada.fuente]?.seleccionado ?? ICONOS.EMT.seleccionado;
+  return ICONOS[redDe(parada)]?.seleccionado ?? ICONOS.EMT.seleccionado;
 }
 
 // Guardamos qué parada está resaltada ahora, para poder devolverla
@@ -388,7 +400,7 @@ function actualizarVisibilidadParadas() {
     // habría quedado el mapa enseñando paradas que la lista ya no enseñaba.
     const pasaElFiltro =
       pasaElFiltroDeModo(marcador.parada) &&
-      (!planificadorVisible || marcador.parada.fuente === "METRO");
+      (!planificadorVisible || esMetroPlanificable(marcador.parada));
 
     const debeVerse = zoomSuficiente && dentroDeVista && pasaElFiltro;
 
@@ -986,6 +998,7 @@ const NOMBRE_DE_FUENTE = {
   EMT: t("red.EMT"),
   CRTM: t("red.CRTM"),
   METRO: t("red.METRO"),
+  METRO_LIGERO: t("red.METRO_LIGERO"),
   CERCANIAS: t("red.CERCANIAS"),
 };
 
@@ -1006,7 +1019,7 @@ function crearResultadoDeLinea(linea) {
       }"`
     : "";
 
-  const fuente = NOMBRE_DE_FUENTE[linea.fuente] ?? linea.fuente;
+  const fuente = NOMBRE_DE_FUENTE[redDe(linea)] ?? linea.fuente;
 
   const boton = crearBotonDeResultado(
     () => seleccionarLinea(linea),
@@ -1171,7 +1184,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
     texto.appendChild(chips);
   }
 
-  const fuente = NOMBRE_DE_FUENTE[parada.fuente] ?? parada.fuente;
+  const fuente = NOMBRE_DE_FUENTE[redDe(parada)] ?? parada.fuente;
 
   // El nombre accesible se compone A MANO con todo lo que lleva la ficha, y
   // esa es la parte importante: un aria-label explícito SUSTITUYE al
@@ -1211,7 +1224,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   // ocupa la distancia andando.
   const icono = document.createElement("img");
   icono.className = "resultado-icono";
-  icono.src = `assets/${ICONO_CABECERA_POR_FUENTE[parada.fuente] ?? ICONO_CABECERA_POR_FUENTE.EMT}`;
+  icono.src = `assets/${ICONO_CABECERA_POR_FUENTE[redDe(parada)] ?? ICONO_CABECERA_POR_FUENTE.EMT}`;
   icono.alt = "";
   boton.appendChild(icono);
 
@@ -1238,7 +1251,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   // ella de DESTINO, que es la pregunta normal («quiero ir a Sol»). Hermano
   // de la estrella y no hijo del botón principal: un botón dentro de otro es
   // HTML inválido.
-  if (parada.fuente === "METRO") {
+  if (esMetroPlanificable(parada)) {
     const ruta = document.createElement("button");
     ruta.type = "button";
     ruta.className = "boton-ruta";
@@ -1844,7 +1857,7 @@ async function seleccionarLinea(linea) {
 
     distintivoLinea.textContent = datos.numero;
     nombreLinea.textContent = datos.nombre;
-    fuenteLinea.textContent = NOMBRE_DE_FUENTE[datos.fuente] ?? datos.fuente;
+    fuenteLinea.textContent = NOMBRE_DE_FUENTE[redDe(datos)] ?? datos.fuente;
 
     // El id del recorrido y el de la lista del buscador son el mismo, así
     // que la estrella queda sincronizada entre las dos vistas.
@@ -2430,6 +2443,7 @@ const ICONO_CABECERA_POR_FUENTE = {
   EMT: "tesela-emt.svg",
   CRTM: "tesela-interurbano.svg",
   METRO: "tesela-metro.svg",
+  METRO_LIGERO: "tesela-metro-ligero.svg",
   CERCANIAS: "tesela-cercanias.svg",
 };
 
@@ -2439,7 +2453,7 @@ const ICONO_CABECERA_POR_FUENTE = {
 // interno, del tipo "est_90_58", no le dice nada a nadie.
 function pintarCabeceraParada(parada) {
   const archivo =
-    ICONO_CABECERA_POR_FUENTE[parada.fuente] ?? ICONO_CABECERA_POR_FUENTE.EMT;
+    ICONO_CABECERA_POR_FUENTE[redDe(parada)] ?? ICONO_CABECERA_POR_FUENTE.EMT;
 
   iconoParadaActual.src = `assets/${archivo}`;
   nombreParadaActual.textContent = parada.nombre;
@@ -2460,7 +2474,7 @@ function pintarCabeceraParada(parada) {
     codigoParadaActual.appendChild(accesibilidad);
   }
 
-  botonIrDesde.hidden = parada.fuente !== "METRO";
+  botonIrDesde.hidden = !esMetroPlanificable(parada);
 
   // NO se pone aquí lo que se sabe de las paradas de la EMT —flota con rampa
   // y código NaviLens— aunque sea cierto y esté verificado. Es idéntico en
@@ -4799,7 +4813,7 @@ let paradaAntesDeRuta = null;
 let ultimoCalculoRuta = 0;
 
 function estacionesDeMetro() {
-  return TODAS_LAS_PARADAS.filter((parada) => parada.fuente === "METRO");
+  return TODAS_LAS_PARADAS.filter(esMetroPlanificable);
 }
 
 // El campo guarda el nombre tal como se lee; aquí se traduce a la estación.
@@ -4831,6 +4845,9 @@ function pintarLineasCerrables() {
   grupoLineasRuta.innerHTML = "";
 
   Object.keys(COLORES_LINEAS_METRO)
+    // Las de Metro Ligero (codLine "10__ML1___") comparten la tabla de
+    // colores, pero el grafo del planificador no las conoce.
+    .filter((codLinea) => !codLinea.startsWith("10__"))
     .sort((a, b) => {
       // Por número, y la R (Ramal) al final.
       const na = parseInt(COLORES_LINEAS_METRO[a].numero, 10);
