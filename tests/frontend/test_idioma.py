@@ -1,5 +1,5 @@
 """
-La aplicación en inglés y en francés, para quien no lee español (turistas). Los tests van
+La aplicación en inglés, francés e italiano, para quien no lee español (turistas). Los tests van
 en español (conftest fija «moom:idioma»); este lo cambia a mano.
 """
 
@@ -67,6 +67,41 @@ def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert "Cibeles" in resultado["parada"]
     assert resultado["dias"] == "Ven, Sam"
     assert resultado["precio"] == "1,50 € à 2,00 €"
+
+
+def test_en_italiano_la_interfaz_cambia_y_los_nombres_propios_no(render):
+    resultado = render("""
+        localStorage.setItem(CLAVE_IDIOMA, "it");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((g) => g.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          peso: cifraEnIdioma("PDF · 6,2 MB"),
+        });
+    """)
+
+    assert resultado["lang"] == "it"
+    assert resultado["placeholder"] == "Cerca fermata o linea..."
+    assert resultado["boton"] == "IT"
+    assert resultado["opcion"] == "it"
+    assert "Fermate" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Ven, Sab"
+    assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["peso"] == "PDF · 6,2 MB"
 
 
 def test_en_espanol_por_defecto_en_los_tests(render):
