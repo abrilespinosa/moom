@@ -83,10 +83,10 @@ def test_una_estacion_de_metro_desconocida_no_llama_a_la_api():
     assert respuesta["codLines"] == []
 
 
-def test_listar_paradas_devuelve_las_tres_redes():
+def test_listar_paradas_devuelve_las_cuatro_redes():
     paradas = cliente.get("/paradas").json()
 
-    assert len({parada["fuente"] for parada in paradas}) == 3
+    assert len({parada["fuente"] for parada in paradas}) == 4
 
 
 def test_los_datos_del_gtfs_se_pueden_cachear():

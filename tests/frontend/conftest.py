@@ -114,6 +114,15 @@ PARADAS = [
         "lon": -3.70320,
         "fuente": "METRO",
     },
+    # Cercanías. Recoletos y no Atocha, que ya sale en otros tests como parada
+    # de autobús y cambiaría lo que encuentran sus búsquedas.
+    {
+        "id": "cer_18001",
+        "nombre": "Recoletos",
+        "lat": 40.42262,
+        "lon": -3.69153,
+        "fuente": "CERCANIAS",
+    },
 ]
 
 LINEAS = [
@@ -368,7 +377,32 @@ AFLUENCIA_27 = {
     "hasta": "2025-12-31",
 }
 
+# Un tren de cada caso que distingue la tarjeta: con retraso, en hora, sin dato
+# en vivo y cancelado. Las horas son epoch fijos (1800000000 son las 09:00 en
+# Madrid), así que el texto esperado no depende de cuándo se ejecute el test.
+def _tren_cercanias(viaje, estado, programada, estimada=None, retraso=None, posicion=None):
+    return {
+        "viaje": viaje, "linea": "CERCANIAS-C3", "numero": "C3", "color": "952585",
+        "colorTexto": "FFFFFF", "destino": "Aranjuez", "estado": estado,
+        "programada": programada, "estimada": estimada, "retraso": retraso, "posicion": posicion,
+    }
+
+
+LLEGADAS_CERCANIAS = {
+    "estacion": "Recoletos",
+    "codStop": "cer_18001",
+    "ahora": 1799999000,
+    "horarioDisponible": True,
+    "trenes": [
+        _tren_cercanias("tarde", "en_vivo", 1800000000, 1800000300, 5, {"lat": 40.41, "lon": -3.69}),
+        _tren_cercanias("puntual", "en_vivo", 1800000600, 1800000600, 0),
+        _tren_cercanias("sin_dato", "programado", 1800000900),
+        _tren_cercanias("cancelado", "cancelado", 1800000900),
+    ],
+}
+
 RESPUESTAS = {
+    "/cercanias/estacion/cer_18001": LLEGADAS_CERCANIAS,
     "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,

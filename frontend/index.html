@@ -147,6 +147,11 @@
             <span class="filtro-icono"><img src="assets/tesela-metro.svg" alt="" /></span>
             <span class="filtro-etiqueta" data-t="filtros.metro">Metro</span>
           </button>
+
+          <button class="filtro-boton" aria-pressed="false" data-filtro="CERCANIAS" title="Cercanías Renfe" data-t-title="filtros.cercanias.titulo">
+            <span class="filtro-icono"><img src="assets/tesela-cercanias.svg" alt="" /></span>
+            <span class="filtro-etiqueta" data-t="filtros.cercanias">Cercanías</span>
+          </button>
         </div>
 
         <!-- La accesibilidad NO es un modo de transporte, así que salió del
@@ -155,9 +160,10 @@
            una parada de bus accesible leía eso como "no hay ninguna", cuando
            lo cierto es que el dato no existe: solo el Metro lo publica.
 
-           Como interruptor aparte compone con los cuatro modos, y de paso el
-           grupo vuelve a tener cuatro opciones, que es el límite de lo que
-           cabe en la memoria de trabajo. -->
+           Como interruptor aparte compone con los modos de transporte. El
+           grupo volvió a tener cuatro opciones, y con Cercanías (2026-12-07)
+           tiene cinco: esa sí es una red, y decidió la autora que llevara
+           su filtro como las demás. -->
         <button id="filtro-accesibles" type="button" aria-pressed="false"
                 aria-label="Ver solo estaciones de Metro con ascensor o rampa" data-t-aria-label="accesibles.aria"
                 title="Solo estaciones de Metro con ascensor o rampa" data-t-title="accesibles.titulo">

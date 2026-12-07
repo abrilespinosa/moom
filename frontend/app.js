@@ -32,6 +32,10 @@ let STOP_ID = null;
 // endpoint y su propio intervalo de refresco.
 let STOP_ID_METRO = null;
 
+// Estación de Cercanías ("cer_18000"). Tercer id excluyente con los otros
+// dos: su endpoint trae llegadas Y posiciones en una sola respuesta.
+let STOP_ID_CERCANIAS = null;
+
 let marcadoresTrenesActuales = [];
 
 // Guardamos aquí todas las paradas descargadas, para poder
@@ -140,6 +144,7 @@ const ICONOS = Object.fromEntries(
     ["EMT", "tesela-emt.svg"],
     ["CRTM", "tesela-interurbano.svg"],
     ["METRO", "tesela-metro.svg"],
+    ["CERCANIAS", "tesela-cercanias.svg"],
   ].map(([fuente, archivo]) => [
     fuente,
     {
@@ -877,7 +882,14 @@ const NOMBRE_DE_FUENTE = {
   EMT: t("red.EMT"),
   CRTM: t("red.CRTM"),
   METRO: t("red.METRO"),
+  CERCANIAS: t("red.CERCANIAS"),
 };
+
+// El código de marquesina solo existe en autobús. En Metro y en Cercanías el
+// id es interno ("323", "18000") y no está escrito en ningún sitio.
+function llevaCodigo(parada) {
+  return parada.fuente === "EMT" || parada.fuente === "CRTM";
+}
 
 function crearResultadoDeLinea(linea) {
   const item = document.createElement("li");
@@ -1049,7 +1061,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   const lineas = lineasDeLaParada(parada.id);
   // El código solo en autobús, que es donde está escrito en la marquesina y
   // sirve para buscarla.
-  const codigo = parada.fuente === "METRO" ? null : t("ficha.codigo", { codigo: codigoDeParada(parada) });
+  const codigo = llevaCodigo(parada) ? t("ficha.codigo", { codigo: codigoDeParada(parada) }) : null;
   const chips = crearChipsDeParada(lineas, codigo);
   if (chips) {
     texto.appendChild(chips);
@@ -1065,7 +1077,7 @@ function crearResultadoDeParada(parada, { conTiempo = false } = {}) {
   // tres. La píldora de silla de ruedas —hecha justo para quien depende de
   // ella— era inaudible con lector de pantalla.
   const partes = [parada.nombre, fuente];
-  if (parada.fuente !== "METRO") partes.push(t("ficha.codigoAria", { codigo: codigoDeParada(parada) }));
+  if (llevaCodigo(parada)) partes.push(t("ficha.codigoAria", { codigo: codigoDeParada(parada) }));
   if (lineas.length > 0) {
     partes.push(t("ficha.lineasAria", { lineas: lineas.map((linea) => linea.numero).join(", ") }));
   }
@@ -1189,6 +1201,19 @@ const TIEMPOS_DE_FAVORITOS = new Map(); // id -> { pedido, promesa }
 // ninguna. Cada red responde con su formato (ver actualizarAutobuses y
 // actualizarTiemposMetro); aquí se reducen las tres a lo mismo.
 async function proximaLlegadaDe(parada) {
+  if (parada.fuente === "CERCANIAS") {
+    const datos = await pedirJson(`${URL_BACKEND}/cercanias/estacion/${parada.id}`);
+    // Los que no vienen (cancelados, sin parada aquí) no son «el próximo».
+    const tren = (datos.trenes ?? []).find((t) => t.estado === "en_vivo" || t.estado === "programado");
+    return tren
+      ? {
+          segundos: Math.max(0, (tren.estimada ?? tren.programada) - Date.now() / 1000),
+          linea: tren.numero,
+          destino: tren.destino,
+        }
+      : null;
+  }
+
   const url =
     parada.fuente === "METRO"
       ? `${URL_BACKEND}/metro/parada/${parada.id}`
@@ -1415,13 +1440,9 @@ function seleccionarParada(parada, origen = "busqueda") {
   // una estación de Metro, STOP_ID de bus se limpia, y viceversa, para
   // que los dos intervalos (actualizarAutobuses / actualizarTiemposMetro)
   // no sigan refrescando datos de una parada que ya no se está viendo.
-  if (parada.fuente === "METRO") {
-    STOP_ID = null;
-    STOP_ID_METRO = parada.id;
-  } else {
-    STOP_ID = parada.id;
-    STOP_ID_METRO = null;
-  }
+  STOP_ID = parada.fuente === "EMT" || parada.fuente === "CRTM" ? parada.id : null;
+  STOP_ID_METRO = parada.fuente === "METRO" ? parada.id : null;
+  STOP_ID_CERCANIAS = parada.fuente === "CERCANIAS" ? parada.id : null;
 
   // Limpiamos SIEMPRE los vehículos de los dos modos, no solo los del que
   // acabamos de abandonar.
@@ -1498,7 +1519,7 @@ function seleccionarParada(parada, origen = "busqueda") {
   // Esto solo se pinta al SELECCIONAR: los refrescos posteriores ya tienen
   // tarjetas en pantalla y sustituirlas por un mensaje sería un parpadeo.
   mostrarMensajeEnPanel(
-    parada.fuente === "METRO"
+    parada.fuente === "METRO" || parada.fuente === "CERCANIAS"
       ? t("llegadas.buscandoTrenes")
       : t("llegadas.buscandoBuses")
   );
@@ -1514,6 +1535,8 @@ function seleccionarParada(parada, origen = "busqueda") {
   if (parada.fuente === "METRO") {
     actualizarTiemposMetro();
     actualizarTrenesMetro();
+  } else if (parada.fuente === "CERCANIAS") {
+    actualizarCercanias();
   } else {
     actualizarAutobuses();
   }
@@ -1527,6 +1550,7 @@ function seleccionarParada(parada, origen = "busqueda") {
 function soltarLaParadaYVolver(destino = vistaDeOrigen) {
   STOP_ID = null;
   STOP_ID_METRO = null;
+  STOP_ID_CERCANIAS = null;
   mostrarVista(destino);
   subtituloHeader.textContent =
     destino === "linea"
@@ -1966,7 +1990,7 @@ let ultimaRespuestaLlegadas = null;
 // sabemos dónde está el usuario. Usa la misma estimación que «Cerca de ti»,
 // que ya tira por lo alto a propósito (principio 3).
 function segundosAndandoALaParadaActual() {
-  const parada = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO);
+  const parada = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO ?? STOP_ID_CERCANIAS);
   const metros = parada ? distanciaAndando(parada) : null;
   return metros === null ? null : (metros / VELOCIDAD_ANDANDO) * 3600;
 }
@@ -2266,6 +2290,7 @@ const ICONO_CABECERA_POR_FUENTE = {
   EMT: "tesela-emt.svg",
   CRTM: "tesela-interurbano.svg",
   METRO: "tesela-metro.svg",
+  CERCANIAS: "tesela-cercanias.svg",
 };
 
 // Rellena la tarjeta de identidad de la parada: icono del modo, nombre y,
@@ -2278,9 +2303,10 @@ function pintarCabeceraParada(parada) {
 
   iconoParadaActual.src = `assets/${archivo}`;
   nombreParadaActual.textContent = parada.nombre;
-  codigoParadaActual.textContent =
-    parada.fuente === "METRO" ? "" : t("ficha.codigo", { codigo: codigoDeParada(parada) });
-  codigoParadaActual.classList.toggle("sin-codigo", parada.fuente === "METRO");
+  codigoParadaActual.textContent = llevaCodigo(parada)
+    ? t("ficha.codigo", { codigo: codigoDeParada(parada) })
+    : "";
+  codigoParadaActual.classList.toggle("sin-codigo", !llevaCodigo(parada));
 
   // La distancia también aquí: es donde se mira justo antes de decidir si
   // da tiempo a llegar al autobús que sale en cuatro minutos.
@@ -2428,8 +2454,12 @@ function crearDistintivoAccesibilidad(parada) {
 //
 // Por eso cada poller apunta a qué parada estaba preguntando y lo comprueba
 // DESPUÉS de cada espera, antes de tocar nada.
-function siguesMirando(paradaBus, paradaMetro) {
-  return STOP_ID === paradaBus && STOP_ID_METRO === paradaMetro;
+function siguesMirando(paradaBus, paradaMetro, paradaCercanias = null) {
+  return (
+    STOP_ID === paradaBus &&
+    STOP_ID_METRO === paradaMetro &&
+    STOP_ID_CERCANIAS === paradaCercanias
+  );
 }
 
 // El globo que sale al pulsar un autobús del mapa. Decía «Llega en 1530
@@ -2755,6 +2785,142 @@ async function actualizarTrenesMetro() {
     mostrarAvisoConexion(
       t("error.trenes")
     );
+  }
+}
+
+
+// --- CERCANÍAS ---
+//
+// Una sola petición trae los trenes del panel y su posición para el mapa (ver
+// /cercanias/estacion en main.py). A diferencia de Metro y bus, se enseñan
+// HORAS y no cuenta atrás: es lo que se eligió para poder tachar la hora del
+// horario y poner al lado la nueva, que es como se lee un retraso en los
+// paneles de las estaciones.
+
+// En la hora de Madrid aunque el móvil esté en otra: el horario es de aquí.
+const FORMATO_HORA_MADRID = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+function horaDeMadrid(segundosEpoch) {
+  return FORMATO_HORA_MADRID.format(new Date(segundosEpoch * 1000));
+}
+
+// Un tren, en su tarjeta. Cuatro casos:
+//   en hora      17:50
+//   con retraso  ~17:42~ 17:47 / Retraso de 5 min      (tachada en rojo)
+//   sin directo  17:50 / Programado · sin confirmar
+//   no viene     ~17:50~ / Cancelado  (o «No para aquí»)
+function crearTarjetaCercanias(tren) {
+  const item = document.createElement("li");
+  item.className = "tarjeta-bus tarjeta-cercanias";
+
+  const fondo = colorSeguro(tren.color);
+  const estilo = fondo
+    ? ` style="background-color:#${fondo}; color:#${colorSeguro(tren.colorTexto) ?? "FFFFFF"}"`
+    : "";
+
+  const prevista = horaDeMadrid(tren.programada);
+  const noViene = tren.estado === "cancelado" || tren.estado === "no_para";
+  const conRetraso = tren.estado === "en_vivo" && tren.retraso > 0;
+
+  // <s> no se anuncia en los lectores de pantalla: sin el texto oculto, «17:42
+  // 17:47» se oye como dos trenes.
+  const tachada = `<s class="hora-tachada"><span class="solo-lector">${t("cercanias.horaPrevista")} </span>${prevista}</s>`;
+  let hora;
+  let nota = "";
+  if (noViene) {
+    hora = tachada;
+    nota = `<span class="nota-cercanias nota-roja">${t(tren.estado === "cancelado" ? "cercanias.cancelado" : "cercanias.noPara")}</span>`;
+  } else if (conRetraso) {
+    hora = `${tachada} <span class="hora-cercanias">${horaDeMadrid(tren.estimada)}</span>`;
+    nota = `<span class="nota-cercanias nota-roja">${t("cercanias.retraso", { n: tren.retraso })}</span>`;
+  } else {
+    // En hora, adelantado (raro) o sin directo: una sola hora, la mejor que hay.
+    hora = `<span class="hora-cercanias">${horaDeMadrid(tren.estimada ?? tren.programada)}</span>`;
+    if (tren.estado === "programado") {
+      nota = `<span class="nota-cercanias">${t("cercanias.programado")}</span>`;
+    }
+  }
+
+  // «¿Llego?», igual que en las otras redes, con la hora que de verdad vale.
+  const andando = segundosAndandoALaParadaActual();
+  const falta = (tren.estimada ?? tren.programada) - Date.now() / 1000;
+  const noLlegas = !noViene && andando !== null && falta < andando;
+  if (noLlegas) item.classList.add("no-llegas");
+  if (noViene) item.classList.add("no-viene");
+
+  item.innerHTML = `
+    <div class="tarjeta-linea"${estilo}>${escaparHTML(tren.numero ?? "")}</div>
+    <div class="tarjeta-info">
+      <div class="tarjeta-destino">${escaparHTML(tren.destino ?? "")}</div>
+      <div class="tiempo-proximo es-hora">${hora}${
+        noLlegas ? `<span class="nota-no-llegas">${t("llegadas.noTeDaTiempo")}</span>` : ""
+      }</div>
+      ${nota ? `<div class="tarjeta-tiempos">${nota}</div>` : ""}
+    </div>
+  `;
+  return item;
+}
+
+function pintarTrenesCercanias(trenes) {
+  limpiarMarcadoresTrenes();
+  trenes.forEach((tren) => {
+    if (!tren.posicion) return;
+    const color = colorSeguro(tren.color) ?? "D10002";
+    const colorTexto = colorSeguro(tren.colorTexto) ?? "FFFFFF";
+    const icono = L.divIcon({
+      className: "icono-bus",
+      html: `<div class="circulo-tren circulo-cercanias" style="background-color:#${color}; color:#${colorTexto};">${escaparHTML(tren.numero ?? "")}</div>`,
+      iconSize: [28, 28],
+    });
+    const marcador = L.marker([tren.posicion.lat, tren.posicion.lon], {
+      icon: icono,
+      zIndexOffset: Z_INDEX_VEHICULOS,
+    }).addTo(mapa);
+    marcador.bindTooltip(t("tren.sentido", { destino: tren.destino ?? "" }));
+    marcadoresTrenesActuales.push(marcador);
+  });
+}
+
+async function actualizarCercanias() {
+  if (STOP_ID_CERCANIAS === null) {
+    return;
+  }
+  const estacionPedida = STOP_ID_CERCANIAS;
+
+  try {
+    const datos = await pedirJson(`${URL_BACKEND}/cercanias/estacion/${estacionPedida}`);
+
+    if (!siguesMirando(null, null, estacionPedida)) {
+      return;
+    }
+    ocultarAvisoConexion();
+
+    if (!datos.horarioDisponible) {
+      limpiarMarcadoresTrenes();
+      mostrarMensajeEnPanel(t("cercanias.sinHorario"));
+      return;
+    }
+
+    marcarLlegadasFrescas();
+    listaLlegadas.innerHTML = "";
+    if (datos.trenes.length === 0) {
+      mostrarMensajeEnPanel(t("llegadas.sinTrenes"));
+    } else {
+      datos.trenes.forEach((tren) => listaLlegadas.appendChild(crearTarjetaCercanias(tren)));
+    }
+    // Solo los que vienen hacia aquí con dato en vivo traen posición: son los
+    // mismos trenes del panel, no todos los de la línea.
+    pintarTrenesCercanias(datos.trenes);
+  } catch (error) {
+    console.error("Error al actualizar Cercanías:", error);
+    // Lo que hay en pantalla se queda: unos tiempos de hace un rato informan
+    // más que un panel vacío, mientras el aviso diga que no están al día.
+    mostrarAvisoConexion(t("error.cercanias"));
   }
 }
 
@@ -3178,6 +3344,9 @@ function unCicloDeRefresco() {
   if (ciclos % (INTERVALO_REFRESCO_METRO / PASO_DEL_RELOJ) === 0) {
     actualizarTiemposMetro();
     actualizarTrenesMetro();
+    // Al ritmo de Metro: el backend guarda el directo de Renfe 15 s y el
+    // feed ya llega con ~10 s de antigüedad.
+    actualizarCercanias();
   }
 }
 
@@ -5001,8 +5170,8 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
 
   // Se suelta la parada que se estuviera mirando (y se recuerda para el
   // Volver): sus llegadas dejarían de verse pero se seguirían pidiendo.
-  if (STOP_ID || STOP_ID_METRO) {
-    paradaAntesDeRuta = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO) ?? null;
+  if (STOP_ID || STOP_ID_METRO || STOP_ID_CERCANIAS) {
+    paradaAntesDeRuta = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO ?? STOP_ID_CERCANIAS) ?? null;
     soltarLaParadaYVolver("rutaMetro");
   } else {
     // Sin parada delante, el Volver no puede apuntar a una de otra visita.

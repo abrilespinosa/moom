@@ -1,0 +1,59 @@
+name: horario-cercanias
+
+# Cada madrugada, el horario de Cercanías Madrid de hoy y de los dos días
+# siguientes. Por qué a diario y no con el resto de precálculos: ver la
+# cabecera de scripts/precalcular_cercanias.py (Renfe mete obras con pocos
+# días de aviso).
+#
+# Se publica en la rama `datos`, que no es main: main está protegida y exige
+# PR, y un horario diario no tiene que pasar por revisión. El backend lo lee
+# de raw.githubusercontent.com (ver renfe_client.py) y vercel.json desactiva
+# los despliegues de esa rama.
+#
+# OJO: GitHub desactiva las tareas programadas de un repositorio público tras
+# 60 días sin actividad. Si pasa, el backend lo nota (el horario lleva "hasta")
+# y el panel dice que no hay horario en vez de enseñar trenes viejos; basta con
+# reactivarla en la pestaña Actions.
+on:
+  schedule:
+    # 03:30 UTC: 04:30 en invierno y 05:30 en verano. Renfe deja el volcado
+    # nuevo hacia las 04:15 hora de Madrid, y el primer tren sale pasadas las 5.
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  horario:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      # Si el volcado viene roto, el script se niega a escribir (ver
+      # MINIMO_VIAJES_POR_DIA), la tarea falla y sigue valiendo el de ayer.
+      - name: Generar el horario
+        run: |
+          mkdir -p salida/cercanias
+          python -m scripts.precalcular_cercanias --horario salida/cercanias/horario.json
+
+      # Un solo commit, siempre reescrito: el historial de horarios no sirve
+      # para nada y así la rama no crece 1,4 MB cada día.
+      - name: Publicar en la rama datos
+        working-directory: salida
+        run: |
+          git init -q -b datos
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "chore: Cercanías Madrid schedule for $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" datos

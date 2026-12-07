@@ -364,6 +364,18 @@ def titular(nombre):
     return _PALABRA.sub(convertir, nombre)
 
 
+def _cercanias():
+    """
+    Estaciones y líneas de Cercanías Madrid, de scripts/precalcular_cercanias.py.
+
+    Van en su propio archivo y no dentro de paradas.json y lineas.json porque
+    salen de otro volcado (el de Renfe, no el del CRTM) y con otro script:
+    así regenerar una red no obliga a tener a mano el GTFS de la otra. Sin el
+    archivo, Cercanías simplemente no aparece.
+    """
+    return _leer_precalculado("cercanias.json") or {"paradas": [], "lineas": []}
+
+
 def cargar_todas_las_paradas():
     """
     Las paradas de las tres redes, del JSON precalculado si lo hay.
@@ -373,7 +385,7 @@ def cargar_todas_las_paradas():
     despliegue los stops.txt podrían no estar, y que así producción y local
     sirven exactamente los mismos datos.
     """
-    paradas = _leer_precalculado("paradas.json") or _paradas_desde_gtfs()
+    paradas = (_leer_precalculado("paradas.json") or _paradas_desde_gtfs()) + _cercanias()["paradas"]
     nombres_metro = cargar_nombres_metro()
 
     for parada in paradas:
@@ -689,7 +701,7 @@ def cargar_lineas():
     repositorio. Sin el JSON, un clon limpio o un despliegue se quedan sin
     búsqueda por línea. Ver scripts/precalcular_datos.py.
     """
-    lineas = _leer_precalculado("lineas.json") or _lineas_desde_gtfs()
+    lineas = (_leer_precalculado("lineas.json") or _lineas_desde_gtfs()) + _cercanias()["lineas"]
 
     # Mismo motivo que en las paradas: 78 de las 603 vienen gritando, y una
     # línea en mayúsculas junto a una parada bien escrita canta más todavía.
