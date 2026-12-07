@@ -35,6 +35,11 @@ TERCEROS_PERMITIDOS = {
     # declarada en la tabla de privacidad como todas las demás.
     "www.crtm.es": "enlace al canal oficial y hojas de horarios de cada línea",
     "github.com": "enlace al repositorio",
+    # Cercanías (2026-12-07). Solo enlaces en las páginas legales: los datos
+    # de Renfe los pide el servidor, nunca el navegador.
+    "www.renfe.com": "enlace al canal oficial",
+    "data.renfe.com": "atribución de los datos de Cercanías (CC BY 4.0)",
+    "creativecommons.org": "enlace a la licencia CC BY 4.0",
 }
 
 # Cosas que PARECEN un tercero y no lo son. Ninguna genera una petición de red,

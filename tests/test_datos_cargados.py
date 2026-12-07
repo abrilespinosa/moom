@@ -17,9 +17,9 @@ PARADAS = cargar_todas_las_paradas()
 LINEAS = cargar_lineas()
 
 
-def test_hay_paradas_de_las_tres_redes():
+def test_hay_paradas_de_las_cuatro_redes():
     fuentes = {parada["fuente"] for parada in PARADAS}
-    assert fuentes == {"EMT", "CRTM", "METRO"}
+    assert fuentes == {"EMT", "CRTM", "METRO", "CERCANIAS"}
 
 
 def test_los_ids_repetidos_describen_el_mismo_sitio():
