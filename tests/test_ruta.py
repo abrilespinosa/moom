@@ -10,9 +10,13 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import main
+import requests
 
-cliente = TestClient(main.app)
+from backend.comun import PARADAS_POR_ID
+from backend.endpoints import ruta
+from backend.main import app
+
+cliente = TestClient(app)
 
 
 def _ahora_en_madrid():
@@ -25,14 +29,14 @@ def _ahora_en_madrid():
 @pytest.fixture
 def sin_red(monkeypatch):
     llamadas = []
-    monkeypatch.setattr(main, "obtener_horario", lambda: {"generado": "prueba", "hasta": 0, "viajes": {}})
-    monkeypatch.setattr(main, "obtener_actualizaciones", lambda: {"entity": []})
+    monkeypatch.setattr(ruta, "obtener_horario", lambda: {"generado": "prueba", "hasta": 0, "viajes": {}})
+    monkeypatch.setattr(ruta, "obtener_actualizaciones", lambda: {"entity": []})
 
     def tiempos(cod):
         llamadas.append(cod)
         return []
 
-    monkeypatch.setattr(main, "obtener_tiempos_espera", tiempos)
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", tiempos)
     return llamadas
 
 
@@ -55,7 +59,7 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
     # Pinar de Chamartín dentro de 30 s: la ruta sale en vivo, no aproximada.
     fecha, segundos = _ahora_en_madrid()
     dentro_de_30 = datetime.datetime.fromtimestamp(time.time() + 30, datetime.timezone.utc).isoformat()
-    monkeypatch.setattr(main, "obtener_tiempos_espera", lambda cod: [{
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [{
         "line": {"codLine": "4__1___"},
         "destination": "PINAR DE CHAMARTIN",
         "destinationStop": {"codStop": "4_263"},
@@ -79,9 +83,9 @@ def test_si_el_crtm_no_contesta_la_ruta_sale_aproximada(monkeypatch, sin_red):
         pytest.skip("Metro cerrado a esta hora")
 
     def caido(cod):
-        raise main.requests.ConnectionError("sin red")
+        raise requests.ConnectionError("sin red")
 
-    monkeypatch.setattr(main, "obtener_tiempos_espera", caido)
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", caido)
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
     assert r.status_code == 200 and r.json()["rutas"][0]["aproximada"]
 
@@ -92,13 +96,13 @@ def test_la_rapida_avisa_de_lo_pendiente_y_la_completa_lo_espera(monkeypatch, si
     fecha, segundos = _ahora_en_madrid()
     if 1.5 * 3600 <= segundos <= 6 * 3600:
         pytest.skip("Metro cerrado a esta hora")
-    monkeypatch.setattr(main, "PLAZO_EN_VIVO", 0.05)
+    monkeypatch.setattr(ruta, "PLAZO_EN_VIVO", 0.05)
 
     def lento(cod):
         time.sleep(0.3)
         return []
 
-    monkeypatch.setattr(main, "obtener_tiempos_espera", lento)
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lento)
     parametros = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
     assert cliente.get("/ruta", params=parametros).json()["pendientes"] is True
     assert cliente.get("/ruta", params={**parametros, "completa": "true"}).json()["pendientes"] is False
@@ -110,7 +114,7 @@ def test_las_rutas_salen_de_la_que_llega_antes_a_la_que_llega_despues(monkeypatc
     # así que se le dan dos desordenadas.
     lenta = {"llegada": 2000, "trenes": 1, "aproximada": False, "pasos": []}
     rapida = {"llegada": 1000, "trenes": 2, "aproximada": False, "pasos": []}
-    monkeypatch.setattr(main, "frente_de_pareto", lambda rutas: [lenta, rapida])
+    monkeypatch.setattr(ruta, "frente_de_pareto", lambda rutas: [lenta, rapida])
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_10_23", "fecha": fecha, "segundos": segundos})
     assert [ruta["llegada"] for ruta in r.json()["rutas"]] == [1000, 2000]
@@ -155,7 +159,7 @@ def test_una_estacion_tachada_no_sale_en_ninguna_ruta(sin_red):
     fecha, segundos = _ahora_en_madrid()
     if 1.5 * 3600 <= segundos <= 6 * 3600:
         pytest.skip("Metro cerrado a esta hora")
-    bilbao = next(i for i, p in main.PARADAS_POR_ID.items() if p["nombre"] == "Bilbao" and p["fuente"] == "METRO")
+    bilbao = next(i for i, p in PARADAS_POR_ID.items() if p["nombre"] == "Bilbao" and p["fuente"] == "METRO")
     params = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos,
               "tachadas": bilbao}
     for modo in ("corte", "paso"):

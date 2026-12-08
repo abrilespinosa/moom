@@ -12,7 +12,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import main
+from backend import comun
+from backend.endpoints import bus
 from backend.main import app
 
 cliente = TestClient(app)
@@ -155,7 +156,7 @@ def test_las_paradas_cercanas_llegan_ordenadas_y_son_pocas():
     assert "Sol" in cercanas[0]["nombre"] or "Sol" in cercanas[0]["id"]
 
     # Y de verdad ordenadas: cada una, más lejos que la anterior.
-    from backend.main import _distancia_aproximada
+    from backend.endpoints.paradas import _distancia_aproximada
 
     distancias = [
         _distancia_aproximada(40.4168, -3.7038, p["lat"], p["lon"]) for p in cercanas
@@ -270,7 +271,7 @@ def test_un_buho_trae_la_madrugada_del_dia_anterior():
 
 
 def test_la_afluencia_solo_existe_en_la_emt_y_con_fecha_valida():
-    metro = next(i for i in main.LINEAS_POR_ID if i.startswith("METRO-"))
+    metro = next(i for i in comun.LINEAS_POR_ID if i.startswith("METRO-"))
 
     assert _afluencia(metro, "2026-12-10") == {"disponible": False}
     assert cliente.get("/linea/NO-EXISTE/afluencia?fecha=2026-12-10").status_code == 404
@@ -386,9 +387,9 @@ def sin_salir_a_emt(monkeypatch):
     """
     compartida = _respuesta_de_mentira()
 
-    monkeypatch.setattr(main, "obtener_llegadas_parada", lambda stop_id: compartida)
-    monkeypatch.setattr(main, "_cache_incidencias", None)
-    monkeypatch.setattr(main, "_incidencias_pedidas_en", 0.0)
+    monkeypatch.setattr(bus, "obtener_llegadas_parada", lambda stop_id: compartida)
+    monkeypatch.setattr(bus, "_cache_incidencias", None)
+    monkeypatch.setattr(bus, "_incidencias_pedidas_en", 0.0)
 
     return compartida
 
@@ -486,7 +487,7 @@ def test_las_lineas_de_cada_parada_salen_de_los_recorridos():
     assert "EMT-027" in lineas["72"]
     assert lineas["est_4_323"] == ["METRO-4__2___"]
     assert all(
-        id_linea in main.LINEAS_POR_ID
+        id_linea in comun.LINEAS_POR_ID
         for ids in lineas.values()
         for id_linea in ids
     )
@@ -514,7 +515,7 @@ def test_la_forma_de_una_linea_sigue_las_calles_en_los_dos_sentidos():
         assert all(40.3 < lat < 40.6 and -3.85 < lon < -3.55 for lat, lon in puntos)
 
     # La primera parada del recorrido está a menos de 100 m de algún punto.
-    primera = main.PARADAS_POR_ID[main.LINEAS_POR_ID["EMT-027"]["sentidos"][0]["paradas"][0]]
+    primera = comun.PARADAS_POR_ID[comun.LINEAS_POR_ID["EMT-027"]["sentidos"][0]["paradas"][0]]
     cerca = min(
         ((lat - primera["lat"]) * 111_000) ** 2 + ((lon - primera["lon"]) * 85_000) ** 2
         for puntos in sentidos.values()

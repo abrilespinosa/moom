@@ -78,6 +78,6 @@ def test_por_la_calle_solo_afirma_lo_que_dice_el_csv(tmp_path):
 
 
 def test_colon_y_recoletos_van_por_la_calle():
-    from backend.main import POR_LA_CALLE
+    from backend.endpoints.ruta import POR_LA_CALLE
     assert POR_LA_CALLE[frozenset(("est_4_58", "cer_18001"))] is True
     assert POR_LA_CALLE[frozenset(("est_4_11", "cer_18101"))] is False

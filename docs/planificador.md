@@ -19,12 +19,12 @@ llega antes que las que usan menos.**
 | 3 | El algoritmo (RAPTOR) | Hecho, probado con una red de juguete |
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
-| 6 | La interfaz | Hecha, en la rama; sin publicar |
+| 6 | La interfaz | Hecha y publicada (#49) |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
-antiguo (`/metro/ruta`, `backend/planificador_metro.py`) sigue ahí pero el
-frontend ya no lo llama. **Cerrar líneas y tachar estaciones volvieron** el
+antiguo (`/metro/ruta`, `backend/planificador_metro.py`) se borró el
+2026-12-09; su cargador del grafo de Metro pasó a `planificador.py`. **Cerrar líneas y tachar estaciones volvieron** el
 2026-12-08 sobre `/ruta` (Abril: «es esencial»); «menos transbordos» y el
 tiempo de transbordo a mano no, porque las tarjetas ya enseñan la ruta con
 menos trenes cuando existe.
@@ -238,7 +238,7 @@ trenes casan por el andén, 9 por el nombre y **ninguno se queda sin casar**.
 
 El CRTM tardó 0,4 s, 0,4 s y **3,5 s** en tres consultas seguidas a Sol.
 Esperar siempre al más lento hacía que cada ruta tardase ~2,2 s. Ahora la
-fase 2 espera **como mucho 1,5 s** (`PLAZO_EN_VIVO` en `main.py`): las
+fase 2 espera **como mucho 1,5 s** (`PLAZO_EN_VIVO` en `backend/endpoints/ruta.py`): las
 estaciones que no han contestado se quedan con la espera supuesta. Con eso
 las respuestas tardan **0,5–1,2 s**.
 
@@ -389,7 +389,7 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
 | Archivo | Qué hay |
 |---|---|
 | `backend/planificador.py` | Pasillos, RAPTOR, los adaptadores de cada red y la fase 2 |
-| `backend/main.py` (sección PLANIFICADOR MULTIMODAL) | El endpoint `/ruta`: pide los datos en vivo y presenta el resultado |
+| `backend/endpoints/ruta.py` | El endpoint `/ruta`: pide los datos en vivo y presenta el resultado |
 | `backend/data/precalculado/metro_ligero_horario.json` | Horario de Metro Ligero |
 | `backend/data/precalculado/grafo_metro.json` | Tiempos e intervalos de Metro (del planificador antiguo) |
 | `backend/data/ajustes_metro/pasillos.csv` | Correcciones de pasillos |
