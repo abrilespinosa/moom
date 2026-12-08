@@ -1317,15 +1317,18 @@ PLAZO_EN_VIVO = 1.5
 
 def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
     """
-    Como en_paralelo(), pero sin esperar más de `plazo` segundos: las que no
-    han acabado devuelven None. Sus hilos siguen hasta su propio timeout
-    (TIMEOUT_SEGUNDOS del cliente), pero la respuesta no los espera.
+    Como en_paralelo(), pero sin esperar más de `plazo` segundos (None: sin
+    límite). Devuelve (resultados, pendientes): las que no han acabado dan
+    None y cuentan como pendientes. Sus hilos siguen hasta su propio timeout
+    (TIMEOUT_SEGUNDOS del cliente) y lo que traigan queda en la caché del
+    cliente, que es lo que aprovecha la segunda llamada (completa=true).
     """
     ejecutor = ThreadPoolExecutor(max_workers=len(tareas))
     futuros = [ejecutor.submit(tarea) for tarea in tareas]
-    wait(futuros, timeout=plazo)
+    _, sin_acabar = wait(futuros, timeout=plazo)
     ejecutor.shutdown(wait=False, cancel_futures=True)
-    return [f.result() if f.done() and not f.exception() else None for f in futuros]
+    resultados = [f.result() if f.done() and not f.exception() else None for f in futuros]
+    return resultados, bool(sin_acabar)
 
 
 @lru_cache(maxsize=4)
@@ -1432,7 +1435,7 @@ def _presentar_paso(paso, patrones):
 
 
 @app.get("/ruta")
-def ruta(origen: str, destino: str, fecha: str, segundos: int):
+def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = False):
     """
     Rutas entre dos estaciones de Metro, Metro Ligero o Cercanías, saliendo
     ahora: la que menos trenes usa y, de las demás, solo las que llegan
@@ -1445,6 +1448,13 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int):
     segundos: los que han pasado desde la medianoche de Madrid. Con eso el
               backend sabe cuándo empieza el día sin base de datos de zonas
               horarias, que en Vercel no hay.
+    completa: false (por defecto) espera a los datos en vivo como mucho
+              PLAZO_EN_VIVO; true, a todos. Decisión de Abril (2026-12-08):
+              enseñar antes unas rutas rápidas y correctas, y si la respuesta
+              dice "pendientes", pedir la completa y reordenar.
+
+    Las rutas van de la que llega antes a la que llega después: si una que
+    tardó en afinarse resulta mejor, pasa la primera.
 
     Dos fases (docs/planificador.md): RAPTOR con los datos guardados, en
     milisegundos, y luego cada ruta se rehace con los trenes de Metro en vivo
@@ -1485,16 +1495,17 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int):
     tareas = [lambda e=e: _salidas_metro_en_vivo(e) for e in estaciones_metro]
     if hay_cercanias:
         tareas.append(_retrasos_cercanias)
-    resultados = _en_vivo_con_plazo(tareas) if tareas else []
+    resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO) if tareas else ([], False)
     en_vivo = {e: r for e, r in zip(estaciones_metro, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
     afinadas = [afinar(r, patrones, ahora, en_vivo, retrasos) for r in rutas]
-    rutas = frente_de_pareto([r for r in afinadas if r])
+    rutas = sorted(frente_de_pareto([r for r in afinadas if r]), key=lambda r: r["llegada"])
 
     return {
         "ahora": ahora,
         "cercanias": cercanias,
+        "pendientes": pendientes,
         "rutas": [
             {
                 "llegada": r["llegada"],

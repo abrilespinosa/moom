@@ -230,7 +230,21 @@ El CRTM tardó 0,4 s, 0,4 s y **3,5 s** en tres consultas seguidas a Sol.
 Esperar siempre al más lento hacía que cada ruta tardase ~2,2 s. Ahora la
 fase 2 espera **como mucho 1,5 s** (`PLAZO_EN_VIVO` en `main.py`): las
 estaciones que no han contestado se quedan con la espera supuesta. Con eso
-las respuestas tardan **0,5–1,2 s**. Es una propuesta, a confirmar.
+las respuestas tardan **0,5–1,2 s**.
+
+### Primero rápido, luego completo (decisión de Abril, 2026-12-08)
+
+Abril no quiere que se espere más, sino ver antes unas rutas rápidas y
+correctas, con un «cargando» abajo, y que las que tardan aparezcan después:
+
+1. El navegador pide `/ruta` normal. Responde en ≤ 1,5 s con lo que haya
+   llegado y dice `"pendientes": true` si alguna estación no contestó.
+2. Solo en ese caso pide `/ruta?...&completa=true`, que espera a todas.
+   Suele tardar menos de lo que parece: lo que llegó tarde a la primera
+   llamada ya está en la caché del CRTM (20 s), si cae en la misma
+   instancia del servidor.
+3. Las rutas siempre llegan **ordenadas por hora de llegada**. Si una que
+   tardó resulta mejor, pasa la primera.
 
 ### El endpoint
 
@@ -243,9 +257,11 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 - `fecha`: el día en Madrid. `segundos`: los que han pasado desde su
   medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
   horarias.
+- `completa`: `true` para esperar a todos los datos en vivo (ver arriba).
 - Si el horario de Cercanías no se puede bajar o está caducado, se
   planifica sin Cercanías y la respuesta lo dice (`"cercanias": false`).
-- Cada ruta trae `llegada`, `trenes`, `aproximada` y sus `pasos`. Un paso de
+- La respuesta trae `pendientes` y las rutas ordenadas por llegada. Cada
+  ruta trae `llegada`, `trenes`, `aproximada` y sus `pasos`. Un paso de
   tren lleva la línea (número y color), «hacia» (lo que pone en el andén),
   desde, hasta, cuántas paradas, salida, llegada, `enVivo` y `aproximado`.
   Un pasillo lleva desde, hasta y los segundos.
@@ -273,7 +289,7 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | 2026-12-08 | Metro por frecuencia con espera completa, llegada «aproximada» | No hay horas de Metro; inventarlas daría precisión falsa |
 | 2026-12-08 | Dos fases: buscar con datos guardados, afinar en vivo | Velocidad + el dato que más se nota (tu primer tren) real |
 | 2026-12-08 | Recoletos ↔ Colón se queda como paseo por la calle | A veces compensa; la interfaz dirá que hay que salir |
-| 2026-12-08 | La fase 2 espera como mucho 1,5 s (propuesta) | El CRTM a veces tarda 3,5 s; mejor una ruta algo menos exacta que una que no llega |
+| 2026-12-08 | Primero rutas rápidas (≤ 1,5 s), luego las completas; la mejor siempre arriba | No hacer esperar: el CRTM a veces tarda 3,5 s |
 
 ---
 
@@ -334,3 +350,5 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
     hasta Príncipe Pío, C10 en vivo hasta Aravaca y andando; 19:37.
   - Puerta del Sol → Aeropuerto T4: C4a en vivo hasta Nuevos Ministerios y
     L8 (aproximado); 19:38.
+- **Parte 5b**: `pendientes`, `completa=true` y rutas ordenadas por llegada,
+  para enseñar primero lo rápido y luego lo completo.

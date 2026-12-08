@@ -81,3 +81,33 @@ def test_si_el_crtm_no_contesta_la_ruta_sale_aproximada(monkeypatch, sin_red):
     monkeypatch.setattr(main, "obtener_tiempos_espera", caido)
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
     assert r.status_code == 200 and r.json()["rutas"][0]["aproximada"]
+
+
+def test_la_rapida_avisa_de_lo_pendiente_y_la_completa_lo_espera(monkeypatch, sin_red):
+    # Un CRTM que tarda más que el plazo: la rápida no lo espera y lo dice;
+    # la completa sí, y ya no queda nada pendiente.
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    monkeypatch.setattr(main, "PLAZO_EN_VIVO", 0.05)
+
+    def lento(cod):
+        time.sleep(0.3)
+        return []
+
+    monkeypatch.setattr(main, "obtener_tiempos_espera", lento)
+    parametros = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
+    assert cliente.get("/ruta", params=parametros).json()["pendientes"] is True
+    assert cliente.get("/ruta", params={**parametros, "completa": "true"}).json()["pendientes"] is False
+
+
+def test_las_rutas_salen_de_la_que_llega_antes_a_la_que_llega_despues(monkeypatch, sin_red):
+    # El frente de Pareto va de menos trenes a más; la respuesta, por hora
+    # de llegada. Con datos reales casi nunca salen dos rutas solo con Metro,
+    # así que se le dan dos desordenadas.
+    lenta = {"llegada": 2000, "trenes": 1, "aproximada": False, "pasos": []}
+    rapida = {"llegada": 1000, "trenes": 2, "aproximada": False, "pasos": []}
+    monkeypatch.setattr(main, "frente_de_pareto", lambda rutas: [lenta, rapida])
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_10_23", "fecha": fecha, "segundos": segundos})
+    assert [ruta["llegada"] for ruta in r.json()["rutas"]] == [1000, 2000]
