@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO Y PORTUGUÉS ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS Y ALEMÁN ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -1318,14 +1318,278 @@ const TEXTOS = {
     "divisor.titulo": "Arrasta para ajustar o painel (duplo clique para repor)",
     "ubicacion": "A minha localização",
   },
+
+  de: {
+    "pagina.titulo": "Moom — Madrids Nahverkehr in Echtzeit",
+    "idioma.elegir": "Sprache",
+
+    "subtitulo.buscar": "Haltestelle oder Linie suchen",
+    "subtitulo.llegadas": "Nächste Ankünfte",
+    "subtitulo.linea": "Linienverlauf",
+    "subtitulo.avisos": "Verkehrsmeldungen der EMT",
+    "subtitulo.planos": "Pläne und Tarife",
+    "subtitulo.ruta": "Mit der Metro ans Ziel",
+    "buscador.etiqueta": "Haltestelle oder Linie suchen",
+    "buscador.placeholder": "Haltestelle oder Linie suchen...",
+    "filtros.grupo": "Nach Verkehrsnetz filtern",
+    "filtros.todos": "Alle",
+    "filtros.todos.titulo": "Alle Verkehrsmittel",
+    "filtros.urbano": "Stadtbus",
+    "filtros.urbano.titulo": "Stadtbus (EMT)",
+    "filtros.interurbano": "Regionalbus",
+    "filtros.interurbano.titulo": "Regionalbus (CRTM)",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Metro und Metro Ligero",
+    "filtros.cercanias": "Cercanías",
+    "filtros.cercanias.titulo": "Cercanías (Renfe)",
+    "filtros.bicimad": "BiciMAD",
+    "filtros.bicimad.titulo": "BiciMAD-Stationen",
+    "accesibles.etiqueta": "Barrierefrei",
+    "accesibles.aria": "Nur barrierefreie Stationen von Metro und Cercanías anzeigen",
+    "accesibles.titulo": "Nur barrierefreie Stationen von Metro und Cercanías",
+    "accesibles.nota":
+      "Nur Metro und Cercanías geben für jede Station an, ob sie barrierefrei ist. <strong>Alle Stadtbusse der EMT und alle Regionalbusse sind barrierefrei</strong>. Zu Bordsteinen und Gehwegen an den Haltestellen gibt es keine Angaben.",
+
+    "grupo.favoritos": "Favoriten",
+    "grupo.cerca": "In deiner Nähe",
+    "grupo.recientes": "Zuletzt angesehen",
+    "grupo.sinResultados": "Keine Ergebnisse",
+    "grupo.lineas": "Linien",
+    "grupo.paradas": "Haltestellen",
+    "favoritos.pista": "Hier erscheinen deine bevorzugten Haltestellen und Linien. Speichere sie mit dem Stern.",
+    "favoritos.quitar": "Aus Favoriten entfernen",
+    "favoritos.guardar": "Als Favorit speichern",
+    "favoritos.sinLlegadas": "Keine Ankünfte",
+
+    "red.EMT": "Stadtbus",
+    "red.CRTM": "Regionalbus",
+    "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
+    "red.CERCANIAS": "Cercanías",
+
+    "ficha.linea": ({ numero, nombre, red }) => `Linie ${numero}, ${nombre}, ${red}. Linienverlauf anzeigen.`,
+    "ficha.parada": ({ partes }) => `${partes}. Nächste Ankünfte anzeigen.`,
+    "ficha.codigo": ({ codigo }) => `Haltestelle ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `Haltestelle ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `Linien ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `${distancia} entfernt`,
+    "ficha.comoLlegar": ({ nombre }) => `Mit der Metro nach ${nombre}`,
+    "distancia.alLado": "gleich hier",
+    "distancia.titulo": "Geschätzte Gehzeit nach Luftlinie mit Zuschlag",
+
+    "error.sinServidor":
+      "Der Server ist nicht erreichbar. Prüfe deine Verbindung und lade die Seite neu, um die Karte anzuzeigen.",
+    "error.llegadas": "Die Ankünfte konnten nicht aktualisiert werden. Die angezeigten Zeiten können veraltet sein.",
+    "error.tiemposMetro": "Die Zeiten konnten nicht aktualisiert werden. Die angezeigten Zeiten können veraltet sein.",
+    "error.trenes": "Die Zugpositionen konnten nicht aktualisiert werden.",
+    "error.cercanias": "Die Daten zu den Cercanías-Zügen konnten nicht aktualisiert werden.",
+    "cercanias.horaPrevista": "Voraussichtliche Ankunft",
+    "cercanias.retraso": ({ n }) => `${n} min Verspätung`,
+    "cercanias.programado": "Laut Fahrplan · unbestätigt",
+    "cercanias.cancelado": "Fällt aus",
+    "cercanias.noPara": "Hält hier nicht",
+    "cercanias.sinHorario": "Der Cercanías-Fahrplan ist derzeit nicht aktuell. Versuch es später erneut.",
+    "error.recorrido": "Der Linienverlauf konnte nicht geladen werden.",
+    "error.sinGeolocalizacion": "Dein Browser unterstützt keine Standortbestimmung.",
+    "error.ubicacion": "Dein Standort konnte nicht ermittelt werden. Prüfe die Berechtigungen im Browser.",
+
+    "llegadas.buscandoTrenes": "Nächste Züge werden gesucht …",
+    "llegadas.buscandoBuses": "Nächste Ankünfte werden gesucht …",
+    "llegadas.sinBuses": "Derzeit sind keine Busse unterwegs.",
+    "llegadas.sinTrenes": "Derzeit sind keine Züge unterwegs.",
+    "llegadas.errorParada": "Die Ankünfte an dieser Haltestelle konnten nicht geladen werden.",
+    "llegadas.errorEstacion": "Die Zeiten für diese Station konnten nicht geladen werden.",
+    "llegadas.llegando": "Gleich da",
+    "llegadas.estaLlegando": "Kommt gleich an",
+    "llegadas.min": "min",
+    "llegadas.luego": "Danach",
+    "llegadas.perderAutobus": "Du könntest diesen Bus verpassen",
+    "llegadas.perderTren": "Du könntest diesen Zug verpassen",
+    "llegadas.ahoraMismo": "gerade eben",
+    "llegadas.haceSegundos": ({ n }) => `vor ${n} s`,
+    "llegadas.haceMinutos": ({ n }) => `vor ${n} min`,
+    "llegadas.actualizado": ({ hace }) => `Aktualisiert ${hace}`,
+    "llegadas.tuTardas": ({ tiempo }) => `${tiempo} zu Fuß`,
+    "llegadas.verRuta": "Fahrweg dieses Busses auf der Karte anzeigen",
+    "llegadas.quitarRuta": "Fahrweg auf der Karte ausblenden",
+    "llegadas.verRecorridoLinea": ({ numero }) => `Verlauf der Linie ${numero} anzeigen`,
+    "llegadas.linea": ({ numero }) => `Linie ${numero}`,
+    "globo.llegaEn": ({ tiempo }) => `Ankunft in ${tiempo}`,
+    "globo.llegaA": ({ hora }) => `Ankunft um ${hora} Uhr`,
+    "globo.linea": ({ linea, destino }) => `Linie ${linea} → ${destino}`,
+    "bicimad.disponibles": ({ bicis, anclajes }) =>
+      `${bicis} ${bicis === 1 ? "Rad" : "Räder"} · ${anclajes} ${anclajes === 1 ? "freier Stellplatz" : "freie Stellplätze"}`,
+    "bicimad.fueraDeServicio": "Außer Betrieb",
+    "bicimad.desconocida": "Verfügbarkeit unbekannt",
+    "bicimad.noAlquila": "Keine Ausleihe möglich",
+    "bicimad.noDevuelve": "Keine Rückgabe möglich",
+    "bicimad.cargando": "Stationen werden geladen …",
+    "bicimad.sinDatos": "BiciMAD antwortet gerade nicht",
+    "bicimad.cercaDelMapa": "Nahe der Kartenmitte",
+    "bicimad.estacionAria": ({ partes }) => `${partes}. Auf der Karte anzeigen.`,
+    "tren.sentido": ({ destino }) => `Richtung ${destino}`,
+    "volver": "Zurück",
+    "volver.corto": "Zurück",
+    "volver.aBuscar": "Zurück zur Suche",
+    "comoLlegarDesdeAqui": "Von hier mit der Metro ans Ziel",
+
+    "acc.universal": "Umfassend barrierefrei",
+    "acc.universal.detalle": "Aufzug oder Rampe mit zusätzlichen Maßnahmen",
+    "acc.ascensor": "Mit Aufzug oder Rampe",
+    "acc.ascensor.detalle": "Ohne zusätzliche Maßnahmen zur Barrierefreiheit",
+    "acc.medidas": "Ohne Aufzug oder Rampe",
+    "acc.medidas.detalle": "Zusätzliche Maßnahmen, aber kein Aufzug und keine Rampe",
+    "acc.cercaniasTrenes": "Station und Züge barrierefrei",
+    "acc.cercaniasTrenes.detalle": "Laut Netzplan von Renfe",
+    "acc.cercaniasEstacion": "Station barrierefrei",
+    "acc.cercaniasEstacion.detalle": "Einige Züge sind nicht barrierefrei. Prüfe die Angaben bei Renfe.",
+
+    "linea.paradas": ({ n }) => n === 1 ? "1 Haltestelle" : `${n} Haltestellen`,
+    "linea.hacia": ({ destino }) => `Richtung ${destino}`,
+    "linea.sentido": ({ n }) => `Richtung ${n}`,
+    "linea.sinRecorrido": "Linienverlauf nicht verfügbar",
+    "linea.sinRecorrido.texto":
+      "Die offenen Daten dieser Linie enthalten keine Haltestellenliste. Die Haltestellen sind auf der Karte zu sehen, und die Ankunftszeiten sind wie gewohnt verfügbar.",
+    "linea.paradaAria": ({ n, nombre }) => `Haltestelle ${n}, ${nombre}. Nächste Ankünfte anzeigen.`,
+    "linea.paradaFueraDelMapa": "Diese Haltestelle ist nicht auf der Karte",
+    "horarios.titulo": "Fahrpläne",
+    "horarios.sinDatos": "Die offenen Daten enthalten keine Fahrpläne für diese Linie.",
+    "horarios.sinTiposDeDia":
+      "Die offenen Daten unterscheiden nicht zwischen Werktagen, Samstagen und Sonntagen. Deshalb sind hier alle Abfahrten zusammen aufgeführt.",
+    "horarios.hacia": ({ destino }) => `Richtung ${destino}`,
+    "horarios.otroExtremo": "andere Endhaltestelle",
+    "horarios.cada": ({ n }) => `alle ${n} min`,
+    "horarios.abrirHoja": "Fahrplan in voller Größe öffnen ↗",
+    "horarios.hojaAlt": ({ sentido }) => `Offizieller Fahrplan des Consorcio für Richtung ${sentido} dieser Linie.`,
+    "horarios.hojaError": "Der Fahrplan für diese Richtung konnte nicht geladen werden. Öffne ihn in einem neuen Tab.",
+    "horarios.buscando": "Fahrpläne werden gesucht …",
+    "horarios.error": "Die Fahrpläne konnten nicht geladen werden.",
+    "afluencia.titulo": "Auslastung · Beta",
+    "afluencia.verEnParada": ({ linea }) => `Auslastung der Linie ${linea} (Beta)`,
+    "afluencia.titular": ({ hora, nivel }) => `Um ${hora}:00 Uhr ist die Auslastung meist ${nivel}`,
+    "afluencia.sinServicio": ({ hora }) => `Um ${hora}:00 Uhr fährt die Linie normalerweise nicht`,
+    "afluencia.nivel.tranquila": "gering",
+    "afluencia.nivel.normal": "normal",
+    "afluencia.nivel.concurrida": "hoch",
+    "afluencia.dia": "Tag",
+    "afluencia.barrasEtiqueta": "Auslastung nach Uhrzeit. Wähle eine Stunde.",
+    "afluencia.barra": ({ hora, nivel }) => `${hora}:00 Uhr, Auslastung ${nivel}`,
+    "afluencia.sugerencia": ({ hora }) => `Um ${hora}:00 Uhr ist es meist weniger voll.`,
+    "afluencia.hayAvisos": "Für diese Linie gibt es heute EMT-Meldungen. Die Busse könnten umgeleitet werden.",
+    "afluencia.verAviso": "Meldung ansehen",
+    "afluencia.cortes": ({ evento }) =>
+      `${evento}: In der Innenstadt sind meist Straßen gesperrt. Die Linie kann umgeleitet werden oder deine Haltestelle auslassen. Die Auslastungsprognose ist an diesem Tag wenig aussagekräftig.`,
+    "afluencia.evento.nochebuena": "Heiligabend",
+    "afluencia.evento.nochevieja": "Silvester",
+    "afluencia.evento.vispera-reyes": "5. Januar, Dreikönigsumzug",
+    "afluencia.evento.semana-santa": "Karwoche",
+    "afluencia.evento.lunes-de-pascua": "Ostermontag",
+    "afluencia.evento.puente": "Brückentag",
+    "afluencia.evento.orgullo": "Pride-Demonstration",
+    "afluencia.evento.maraton": "Madrid-Marathon",
+    "afluencia.perfil.evento": ({ evento }) => `dem gleichen Anlass in anderen Jahren (${evento})`,
+    "afluencia.perfil.LA": "den Werktagen dieser Wochen",
+    "afluencia.perfil.SA": "den Samstagen dieser Wochen",
+    "afluencia.perfil.FE": "den Sonn- und Feiertagen dieser Wochen",
+    "afluencia.nota": ({ perfil, desde, hasta }) =>
+      `Schätzung mit offenen EMT-Daten von ${desde} bis ${hasta}, basierend auf ${perfil}. Die Zahl der Einsteigenden wird mit der Zahl der eingesetzten Busse auf der gesamten Linie verglichen. Daraus lässt sich die Auslastung einzelner Busse nicht ablesen.`,
+    "afluencia.sinDatos": "Die EMT veröffentlicht für diese Linie keine Fahrgastzahlen.",
+    "afluencia.buscando": "Wird berechnet …",
+    "afluencia.error": "Die Auslastung konnte nicht geladen werden.",
+
+    "avisos.enCurso": "Aktuell",
+    "avisos.programada": "Geplant",
+    "avisos.terminada": "Beendet",
+    "avisos.sinFechas": "Ohne Datum",
+    "avisos.nEnCurso": ({ n }) => n === 1 ? "1 aktuelle Meldung" : `${n} aktuelle Meldungen`,
+    "avisos.nProgramados": ({ n }) => `${n} geplant`,
+    "avisos.nAvisosProgramados": ({ n }) => n === 1 ? "1 geplante Meldung" : `${n} geplante Meldungen`,
+    "avisos.ninguno": "Derzeit keine aktiven Meldungen",
+    "avisos.verPdf": "Offizielle Meldung (PDF) ↗",
+    "avisos.enTusLineas": ({ n }) => n === 1 ? "1 Meldung für deine Linien" : `${n} Meldungen für deine Linien`,
+    "avisos.deServicio": ({ n }) => n === 1 ? "1 Verkehrsmeldung" : `${n} Verkehrsmeldungen`,
+    "avisos.enEspanol": "Die EMT veröffentlicht ihre Meldungen auf Spanisch.",
+
+    "info.planos": "Pläne",
+    "info.tarifas": "Tickets und Tarife",
+    "info.accesibilidad": "Barrierefreiheit",
+    "info.pestanaNueva": " (öffnet in einem neuen Tab)",
+    "info.vigencia": "Preise gültig ab 1. Januar 2026",
+    "info.web": "Web",
+    "info.accesibilidad.html": `
+      <p>Bei der <strong>Metro</strong> kannst du sehen, ob eine Station einen Aufzug oder eine Rampe hat, und danach filtern. Das gilt für 166 von 242 Stationen. Die übrigen stehen nicht auf der offiziellen Liste.</p>
+      <p>Bei <strong>Cercanías</strong> sind 41 von 95 Stationen sowohl im offiziellen Renfe-Plan als auch in den offenen Daten als barrierefrei gekennzeichnet. Wo die Station barrierefrei ist, aber nicht jeder Zug, steht das auf der Stationskarte.</p>
+      <p>Für <strong>Bushaltestellen gibt es dazu keine verlässlichen Einzelangaben</strong>. Die EMT veröffentlicht keine, und beim CRTM haben fast alle Haltestellen einen Standardwert. Zu Bordsteinen und Gehwegen lassen sich deshalb keine Angaben machen.</p>
+      <p>Für <strong>alle</strong> Haltestellen der EMT gilt:</p>
+      <ul>
+        <li>Alle Busse haben <strong>Niederflureinstieg und Rampe</strong>.</li>
+        <li>Seit Mai 2023 haben alle Haltestellen einen <strong>NaviLens-Code</strong>, insgesamt 4.499 Wartehäuschen und 1.041 Haltestellenmasten. ONCE und CERMI haben das System geprüft. Die Handykamera erkennt den Code auch in Bewegung und aus bis zu 15 Metern Entfernung. Das System liest Linien und Wartezeiten vor.</li>
+      </ul>
+      <p>Laut Comunidad de Madrid sind alle <strong>Regionalbusse</strong> barrierefrei. Das gilt für die Fahrzeuge. Zu den Bordsteinen und Gehwegen an den Haltestellen gibt es keine Angaben.</p>`,
+
+    "ruta.origen": "Start",
+    "ruta.origenAuto": "· am nächsten bei dir",
+    "ruta.destino": "Ziel",
+    "ruta.origen.placeholder": "Startstation",
+    "ruta.destino.placeholder": "Zielstation",
+    "ruta.intercambiar": "Start und Ziel tauschen",
+    "ruta.intercambiar.titulo": "Tauschen",
+    "ruta.criterio": "Welche Route bevorzugst du?",
+    "ruta.rapida": "Am schnellsten",
+    "ruta.menosTransbordos": "Weniger Umstiege",
+    "ruta.ajustes": "Sperrungen und Optionen",
+    "ruta.ajustesActivos": ({ n }) => `Sperrungen und Optionen (${n} aktiv)`,
+    "ruta.lineasCerradas": "Gesperrte Linien (zum Sperren antippen)",
+    "ruta.estacionesTachadas": "Gesperrte Stationen",
+    "ruta.tachar": "Sperren",
+    "ruta.tachar.placeholder": "Station",
+    "ruta.tachar.aria": "Zu sperrende Station",
+    "ruta.pasoSinParar": "Züge fahren ohne Halt durch gesperrte Stationen (sonst bleibt die Strecke gesperrt)",
+    "ruta.transbordoAndando": "Fußweg beim Umstieg",
+    "ruta.esperaAlSubir": "Wartezeit beim Einstieg",
+    "ruta.esperaMedia": "Durchschnitt pro Linie",
+    "ruta.sinEspera": "Keine Wartezeit (ich bin schon am Bahnsteig)",
+    "ruta.reabrirLinea": ({ numero }) => `Linie ${numero} wieder freigeben`,
+    "ruta.cerrarLinea": ({ numero }) => `Linie ${numero} sperren`,
+    "ruta.reabrirEstacion": "Diese Station wieder freigeben",
+    "ruta.eligeEstaciones": "Wähle eine Metrostation als Start und eine als Ziel.",
+    "ruta.mismaEstacion": "Start und Ziel sind dieselbe Station.",
+    "ruta.error": "Die Route konnte nicht berechnet werden. Prüfe die Verbindung und versuch es erneut.",
+    "ruta.sinCaminoConCortes": "Mit diesen Sperrungen gibt es keine Metroverbindung. Gib eine Linie oder Station wieder frei.",
+    "ruta.sinCamino": "Zwischen diesen Stationen gibt es keine Metroverbindung.",
+    "ruta.sinTransbordos": "ohne Umstieg",
+    "ruta.nTransbordos": ({ n }) => n === 1 ? "1 Umstieg" : `${n} Umstiege`,
+    "ruta.nParadas": ({ n }) => n === 1 ? "1 Halt" : `${n} Halte`,
+    "ruta.transbordoEn": ({ estacion }) => `Umstieg in ${estacion}`,
+    "ruta.direccion": ({ destino }) => `Richtung ${destino}`,
+    "ruta.circular": "Ringlinie",
+    "ruta.estimado": "geschätzte Zeit",
+    "ruta.nota": ({ n }) =>
+      `Inklusive ${n} min Wartezeit beim Einstieg. Die Zeiten sind Durchschnittswerte für Werktage. Die Metro veröffentlicht Taktzeiten statt Abfahrtszeiten.`,
+    "ruta.notaL3": "Linie 3 fehlt in den offiziellen Daten des Consorcio. Ihre Fahrzeiten werden anhand der Stationsabstände geschätzt.",
+    "ruta.posibles": "Mögliche Routen",
+    "ruta.laMasRapida": "Am schnellsten",
+    "ruta.igualDeRapida": "Gleich schnell",
+    "ruta.andandoHasta": ({ estacion }) => `Zu Fuß nach ${estacion}`,
+    "ruta.porLaCalle": " über die Straßen",
+    "ruta.aproximada": " · ungefähre Entfernung",
+    "ruta.minAndando": ({ tiempo }) => `${tiempo} zu Fuß`,
+
+    "pie.planos": "Pläne und Tarife",
+    "pie.privacidad": "Datenschutz",
+    "pie.privacidad.titulo": "Datenschutz und Nutzungsbedingungen",
+    "divisor": "Panelbreite anpassen",
+    "divisor.titulo": "Zum Anpassen ziehen (Doppelklick zum Zurücksetzen)",
+    "ubicacion": "Mein Standort",
+  },
 };
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt"];
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // Español para quien tenga el navegador en español o en otra lengua de
 // España (un madrileño con el móvil en catalán lee español sin problema);
-// francés, italiano y portugués con el navegador en esos idiomas e inglés para el resto.
+// francés, italiano, portugués y alemán con el navegador en esos idiomas e inglés para el resto.
 // La elección manual se recuerda y manda sobre lo anterior.
 function idiomaInicial() {
   try {
@@ -1339,6 +1603,7 @@ function idiomaInicial() {
   if (/^fr\b/.test(preferido)) return "fr";
   if (/^it\b/.test(preferido)) return "it";
   if (/^pt\b/.test(preferido)) return "pt";
+  if (/^de\b/.test(preferido)) return "de";
   return "en";
 }
 
@@ -1411,11 +1676,25 @@ const DIAS_EN_PORTUGUES = {
 };
 const INICIALES_EN_PORTUGUES = { L: "Seg", M: "Ter", X: "Qua", J: "Qui", V: "Sex", S: "Sáb", D: "Dom" };
 
+const DIAS_EN_ALEMAN = {
+  "Laborables": "Werktage",
+  "Lunes a jueves": "Montag bis Donnerstag",
+  "Viernes": "Freitag",
+  "Lunes a sábado": "Montag bis Samstag",
+  "Sábados": "Samstage",
+  "Fines de semana": "Wochenenden",
+  "Domingos y festivos": "Sonn- und Feiertage",
+  "Todos los días": "Täglich",
+  "Sin servicio": "Kein Betrieb",
+};
+const INICIALES_EN_ALEMAN = { L: "Mo", M: "Di", X: "Mi", J: "Do", V: "Fr", S: "Sa", D: "So" };
+
 const DIAS_POR_IDIOMA = {
   en: [DIAS_EN_INGLES, INICIALES_EN_INGLES],
   fr: [DIAS_EN_FRANCES, INICIALES_EN_FRANCES],
   it: [DIAS_EN_ITALIANO, INICIALES_EN_ITALIANO],
   pt: [DIAS_EN_PORTUGUES, INICIALES_EN_PORTUGUES],
+  de: [DIAS_EN_ALEMAN, INICIALES_EN_ALEMAN],
 };
 
 function diasEnIdioma(dias) {
@@ -1430,7 +1709,7 @@ function diasEnIdioma(dias) {
 }
 
 // Para los textos de contenido que viven en las propias tablas de app.js
-// (planos, tarifas): cada uno es { es: "...", en: "...", fr: "...", it: "...", pt: "..." }.
+// (planos, tarifas): cada uno es { es: "...", en: "...", fr: "...", it: "...", pt: "...", de: "..." }.
 function enIdioma(texto) {
   return typeof texto === "object" && texto !== null ? texto[IDIOMA] ?? texto.es : texto;
 }
