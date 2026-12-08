@@ -1645,6 +1645,27 @@ body {
     box-shadow: var(--sombra-flotante);
   }
 
+  /* El botón de ubicación, dentro del buscador a la derecha (colocarBuscador).
+     Sin el material ni la sombra del botón flotante: aquí ya va sobre la
+     superficie del campo. «bottom» lo ignora el navegador porque top y height
+     ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le afecta. */
+  #buscador-flotante #boton-ubicacion {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  /* Que el texto escrito no se meta debajo del botón. */
+  #buscador-flotante #input-buscar {
+    padding-right: 44px;
+  }
+
   /* Los controles de zoom de Leaflet bajan para no quedar debajo del
      buscador. */
   .leaflet-top {

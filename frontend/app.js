@@ -3780,6 +3780,18 @@ function colocarBuscador(vista = vistaVisibleAhora()) {
   }
 
   buscadorFlotante.hidden = !(enMovil && vista === "busqueda");
+
+  // En la búsqueda del móvil, el botón de ubicación va DENTRO del buscador:
+  // pegado encima de la hoja recogida, la desplegada lo tapaba (reportado el
+  // 2026-12-08), y el buscador flotante no lo tapa nunca. En las otras vistas
+  // no hay buscador y vuelve a flotar sobre el mapa. getElementById y no la
+  // constante: esto corre al arrancar, antes de que exista.
+  const boton = document.getElementById("boton-ubicacion");
+  if (enMovil && vista === "busqueda") {
+    if (boton.parentElement !== buscadorFlotante) buscadorFlotante.appendChild(boton);
+  } else if (boton.parentElement === buscadorFlotante) {
+    buscadorFlotante.after(boton);
+  }
 }
 
 // Al escribir en el buscador flotante, la hoja sube para enseñar los

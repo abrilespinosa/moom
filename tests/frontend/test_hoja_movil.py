@@ -219,6 +219,36 @@ def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
     assert resultado == {"recogida": True, "desplegada": True}
 
 
+def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
+    """
+    Iba pegado encima de la hoja recogida, y al desplegarla quedaba tapado
+    (reportado el 2026-12-08). En la búsqueda va dentro del buscador; en las
+    otras vistas vuelve a flotar sobre el mapa.
+    """
+    resultado = render("""
+        panel.style.transition = "none";
+        const boton = document.getElementById("boton-ubicacion");
+        const aLaVista = () => {
+          const b = boton.getBoundingClientRect();
+          const enMedio = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return b.height > 0 && boton.contains(enMedio);
+        };
+        const medidas = {};
+        for (const posicion of ["minima", "recogida", "desplegada"]) {
+          fijarEstadoHoja(posicion);
+          medidas[posicion] = aLaVista();
+        }
+        mostrarVista("informacion");
+        fijarEstadoHoja("recogida");
+        medidas.fueraDeLaBusqueda = aLaVista() && boton.parentElement === document.body;
+        responder(medidas);
+    """, ventana=MOVIL)
+
+    assert resultado == {
+        "minima": True, "recogida": True, "desplegada": True, "fueraDeLaBusqueda": True,
+    }
+
+
 def test_en_movil_el_pie_no_pasa_de_la_zona_pulsable(render):
     """
     Con relleno arriba y abajo medía 67px fijos al fondo de la hoja
