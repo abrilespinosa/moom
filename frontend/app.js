@@ -5044,8 +5044,18 @@ const botonIntercambiar = document.getElementById("ruta-intercambiar");
 const resultadoRuta = document.getElementById("ruta-resultado");
 const botonVolverRuta = document.getElementById("boton-volver-ruta");
 const botonComoLlegar = document.getElementById("boton-como-llegar");
+const ajustesRuta = document.getElementById("ruta-ajustes");
+const grupoLineasRuta = document.getElementById("ruta-lineas");
+const inputTachar = document.getElementById("ruta-tachar");
+const botonTachar = document.getElementById("ruta-boton-tachar");
+const listaTachadas = document.getElementById("ruta-tachadas");
+const casillaPaso = document.getElementById("ruta-paso");
 
 const estadoRuta = {
+  // Los cortes (obras, huelgas): ids de línea y de estación. Se mandan a
+  // /ruta, que los quita de la red antes de buscar.
+  cerradas: new Set(),
+  tachadas: new Set(),
   rutas: [],
   // Hora (epoch) a la que se pidió: las duraciones se cuentan desde aquí.
   ahora: 0,
@@ -5091,6 +5101,69 @@ function estacionPorNombre(texto) {
   return estacionesPlanificables().find((parada) => nombreEnRuta(parada).toLowerCase() === buscado) ?? null;
 }
 
+// Las líneas de las tres redes que se pueden cerrar: Metro (con Metro
+// Ligero) y Cercanías, en ese orden y por número.
+function lineasCerrables() {
+  const orden = { METRO: 0, METRO_LIGERO: 1, CERCANIAS: 2 };
+  return TODAS_LAS_LINEAS.filter((linea) => redDe(linea) in orden).sort(
+    (a, b) =>
+      orden[redDe(a)] - orden[redDe(b)] ||
+      String(a.numero).localeCompare(String(b.numero), "es", { numeric: true })
+  );
+}
+
+function pintarLineasCerrables() {
+  grupoLineasRuta.innerHTML = "";
+
+  lineasCerrables().forEach((linea) => {
+    const cerrada = estadoRuta.cerradas.has(linea.id);
+    const chip = elemento("button", "chip-linea chip-cerrable", linea.numero);
+    chip.type = "button";
+    // Inline: los colores salen del GTFS, uno por línea.
+    if (colorSeguro(linea.color)) chip.style.backgroundColor = `#${colorSeguro(linea.color)}`;
+    if (colorSeguro(linea.colorTexto)) chip.style.color = `#${colorSeguro(linea.colorTexto)}`;
+    chip.classList.toggle("cerrada", cerrada);
+    chip.setAttribute("aria-pressed", String(cerrada));
+    chip.title = t(cerrada ? "ruta.reabrirLinea" : "ruta.cerrarLinea", { numero: linea.numero });
+    chip.addEventListener("click", () => {
+      cerrada ? estadoRuta.cerradas.delete(linea.id) : estadoRuta.cerradas.add(linea.id);
+      pintarLineasCerrables();
+      calcularRutaMetro();
+    });
+    grupoLineasRuta.appendChild(chip);
+  });
+}
+
+function pintarTachadas() {
+  listaTachadas.innerHTML = "";
+
+  estadoRuta.tachadas.forEach((id) => {
+    const parada = PARADAS_POR_ID.get(id);
+    const boton = elemento("button", "ruta-tachada", `${parada ? nombreEnRuta(parada) : id} ✕`);
+    boton.type = "button";
+    boton.title = t("ruta.reabrirEstacion");
+    boton.addEventListener("click", () => {
+      estadoRuta.tachadas.delete(id);
+      calcularRutaMetro();
+    });
+    listaTachadas.appendChild(boton);
+  });
+
+  // Con los ajustes plegados no se ve que haya algo cortado, y una ruta rara
+  // sin explicación parece un fallo. El resumen lo cuenta.
+  const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
+  ajustesRuta.querySelector("summary").textContent =
+    cortes > 0 ? t("ruta.ajustesActivos", { n: cortes }) : t("ruta.ajustes");
+}
+
+function tacharEstacion() {
+  const estacion = estacionPorNombre(inputTachar.value);
+  if (!estacion) return;
+  estadoRuta.tachadas.add(estacion.id);
+  inputTachar.value = "";
+  calcularRutaMetro();
+}
+
 function rellenarEstacionesRuta() {
   if (listaEstacionesRuta.options.length > 0) {
     return;
@@ -5106,6 +5179,7 @@ function rellenarEstacionesRuta() {
 }
 
 async function calcularRutaMetro() {
+  pintarTachadas();
   const origen = estacionPorNombre(inputRutaOrigen.value);
 
   // «· la más cercana a ti» solo mientras el origen siga siendo el que se
@@ -5145,7 +5219,10 @@ async function calcularRutaMetro() {
     fecha,
     segundos: String(segundos),
     andando: String(segundosAndando),
+    modo_tachadas: casillaPaso.checked ? "paso" : "corte",
   });
+  if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
+  if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
 
   let datos;
   try {
@@ -5223,8 +5300,8 @@ function elemento(etiqueta, clase, texto) {
 // conoce las de Metro.
 function chipDeRuta(linea) {
   const chip = elemento("span", "chip-linea", linea.numero ?? "?");
-  if (linea.color) chip.style.backgroundColor = `#${linea.color}`;
-  if (linea.colorTexto) chip.style.color = `#${linea.colorTexto}`;
+  if (colorSeguro(linea.color)) chip.style.backgroundColor = `#${colorSeguro(linea.color)}`;
+  if (colorSeguro(linea.colorTexto)) chip.style.color = `#${colorSeguro(linea.colorTexto)}`;
   return chip;
 }
 
@@ -5256,7 +5333,10 @@ function pintarRutas() {
 
   if (rutas.length === 0 && !estadoRuta.pendientes) {
     limpiarRutaEnMapa();
-    resultadoRuta.appendChild(elemento("p", "ruta-mensaje", t("ruta.sinCamino")));
+    const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
+    resultadoRuta.appendChild(
+      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : "ruta.sinCamino"))
+    );
     return;
   }
 
@@ -5331,7 +5411,7 @@ function espinaDeRuta(ruta) {
 
   const fila = (hora, clase, titulo, color) => {
     const item = elemento("li", `ruta-paso ${clase}`);
-    if (color) item.style.setProperty("--color-tramo", `#${color}`);
+    if (colorSeguro(color)) item.style.setProperty("--color-tramo", `#${colorSeguro(color)}`);
     item.appendChild(elemento("span", "ruta-hora", hora));
     const texto = elemento("div", "ruta-paso-texto");
     texto.appendChild(elemento("strong", "", titulo));
@@ -5425,7 +5505,7 @@ function dibujarRutaEnMapa(ruta) {
     if (paso.tipo === "tren") {
       const camino = coordenadas(paso.recorrido);
       capasRutaMetro.push(
-        L.polyline(camino, { color: `#${paso.linea.color ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa)
+        L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa)
       );
       puntos.push(...camino);
     } else {
@@ -5446,7 +5526,7 @@ function dibujarRutaEnMapa(ruta) {
       capasRutaMetro.push(
         L.circleMarker([parada.lat, parada.lon], {
           radius: 7,
-          color: esExtremo ? `#${paso.linea.color ?? "888888"}` : "#1f2937",
+          color: esExtremo ? `#${colorSeguro(paso.linea.color) ?? "888888"}` : "#1f2937",
           weight: 4,
           fillColor: "#ffffff",
           fillOpacity: 1,
@@ -5726,6 +5806,7 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
 
   await esperarAQueCarguenLasParadas();
   rellenarEstacionesRuta();
+  pintarLineasCerrables();
 
   if (origen) inputRutaOrigen.value = nombreEnRuta(origen);
   if (destino) inputRutaDestino.value = nombreEnRuta(destino);
@@ -5782,6 +5863,12 @@ botonIntercambiar.addEventListener("click", () => {
 // La entrada principal (decisión de Abril, 2026-12-08): junto al buscador.
 // Sale desde tu estación más cercana si sabemos dónde estás.
 botonComoLlegar.addEventListener("click", () => irEnMetroA(null));
+
+botonTachar.addEventListener("click", tacharEstacion);
+inputTachar.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") tacharEstacion();
+});
+casillaPaso.addEventListener("change", calcularRutaMetro);
 
 // --- LA DIRECCIÓN DE CADA VISTA ---
 //

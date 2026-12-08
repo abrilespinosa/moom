@@ -134,3 +134,48 @@ def test_el_paseo_se_valida(sin_red):
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha,
                                      "segundos": segundos, "andando": -1})
     assert r.status_code == 422
+
+
+def test_con_la_1_cerrada_no_se_va_por_la_1(sin_red):
+    # Sol -> Pinar de Chamartín es la 1 de punta a punta. Cerrada, hay que
+    # dar la vuelta por otras.
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    params = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
+    lineas = lambda r: {p["linea"]["id"] for ruta in r.json()["rutas"] for p in ruta["pasos"] if p["tipo"] == "tren"}
+    assert "METRO-4__1___" in lineas(cliente.get("/ruta", params=params))
+    cerrada = cliente.get("/ruta", params={**params, "cerradas": "METRO-4__1___"})
+    assert cerrada.json()["rutas"] and "METRO-4__1___" not in lineas(cerrada)
+
+
+def test_una_estacion_tachada_no_sale_en_ninguna_ruta(sin_red):
+    # Bilbao está en la 1 entre Sol y Pinar de Chamartín. Se busca por nombre
+    # para no depender del id.
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    bilbao = next(i for i, p in main.PARADAS_POR_ID.items() if p["nombre"] == "Bilbao" and p["fuente"] == "METRO")
+    params = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos,
+              "tachadas": bilbao}
+    for modo in ("corte", "paso"):
+        r = cliente.get("/ruta", params={**params, "modo_tachadas": modo})
+        assert r.status_code == 200
+        for ruta in r.json()["rutas"]:
+            for paso in ruta["pasos"]:
+                if paso["tipo"] == "tren":
+                    # Ni se sube ni se baja; con "paso" el tren sigue de largo.
+                    assert bilbao not in paso["recorrido"]
+                    assert paso["desde"]["id"] != bilbao and paso["hasta"]["id"] != bilbao
+        if modo == "corte":
+            # Cortada en Bilbao, la 1 no puede llevarte de Sol a Pinar.
+            directas = [ruta for ruta in r.json()["rutas"] if ruta["trenes"] == 1]
+            assert not directas
+
+
+def test_los_cortes_se_validan(sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    base = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
+    assert cliente.get("/ruta", params={**base, "modo_tachadas": "otro"}).status_code == 422
+    assert cliente.get("/ruta", params={**base, "tachadas": "72"}).status_code == 404
+    assert cliente.get("/ruta", params={**base, "cerradas": ",".join(["x"] * 101)}).status_code == 422

@@ -311,6 +311,29 @@
       </div>
       <datalist id="ruta-estaciones"></datalist>
 
+      <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por
+           debajo del pliegue, que es lo que se ha venido a ver. Abril
+           (2026-12-08): poder cerrar una línea o unas estaciones es esencial
+           (obras, huelgas), así que vuelve con el planificador multimodal. -->
+      <details id="ruta-ajustes">
+        <summary data-t="ruta.ajustes">Cortes y ajustes</summary>
+
+        <p class="ruta-ajuste-titulo" id="titulo-lineas-cerradas" data-t="ruta.lineasCerradas">Líneas cerradas (pulsa para cerrar)</p>
+        <div id="ruta-lineas" role="group" aria-labelledby="titulo-lineas-cerradas"></div>
+
+        <p class="ruta-ajuste-titulo" data-t="ruta.estacionesTachadas">Estaciones tachadas</p>
+        <div class="ruta-tachar">
+          <input id="ruta-tachar" list="ruta-estaciones" autocomplete="off"
+                 placeholder="Estación" aria-label="Estación que tachar" data-t-placeholder="ruta.tachar.placeholder" data-t-aria-label="ruta.tachar.aria" />
+          <button id="ruta-boton-tachar" type="button" data-t="ruta.tachar">Tachar</button>
+        </div>
+        <div id="ruta-tachadas"></div>
+        <label class="ruta-casilla">
+          <input type="checkbox" id="ruta-paso" />
+          <span data-t="ruta.pasoSinParar">Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)</span>
+        </label>
+      </details>
+
       <div id="ruta-resultado" aria-live="polite"></div>
     </div>
 

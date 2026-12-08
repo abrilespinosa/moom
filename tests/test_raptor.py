@@ -121,3 +121,44 @@ def test_tras_afinar_se_vuelve_a_filtrar_el_frente():
     lenta = {"trenes": 2, "llegada": 1800}
     rapida = {"trenes": 1, "llegada": 1700}
     assert frente_de_pareto([lenta, rapida]) == [rapida]
+
+
+# --- Cortes: líneas cerradas y estaciones tachadas (aplicar_cortes) ---
+
+from backend.planificador import aplicar_cortes, pasillos_sin  # noqa: E402
+
+
+def test_una_linea_cerrada_no_se_usa():
+    sin_l2 = aplicar_cortes(PATRONES, cerradas=["L2"])
+    rutas = raptor(sin_l2, PASILLOS, {"A": 900}, {"D": 0})
+    assert [(r["trenes"], r["llegada"]) for r in rutas] == [(1, 3000)]
+    assert "L2" in PATRONES, "no se puede tocar el original: viene de una caché"
+
+
+def test_tachada_en_corte_parte_la_linea():
+    # Con B cortada, L1 va de A a... nada: A sola no es un trozo. Y de B a C
+    # tampoco: B no existe. Solo queda M.
+    cortada = aplicar_cortes(PATRONES, tachadas=["B"], modo="corte")
+    assert not any(p["paradas"][0] == "A" and "C" in p["paradas"] for p in cortada.values())
+    assert raptor(cortada, PASILLOS, {"A": 900}, {"E": 0}) == []
+
+
+def test_tachada_en_paso_los_trenes_siguen_sin_parar():
+    # L1 pasa por B sin parar: A -> C sigue valiendo, con las mismas horas.
+    con_paso = aplicar_cortes(PATRONES, tachadas=["B"], modo="paso")
+    ruta = raptor(con_paso, PASILLOS, {"A": 900}, {"E": 0})[0]
+    assert ruta["llegada"] == 1900
+    # Y en B ya no se puede cambiar a L2.
+    assert raptor(con_paso, PASILLOS, {"A": 900}, {"D": 0})[0]["llegada"] == 3000
+
+
+def test_tachada_en_frecuencia_conserva_el_tiempo_de_viaje():
+    tres = {"M": {"linea": "M", "tipo": "frecuencia", "paradas": ["A", "X", "D"], "intervalo": 600, "acumulado": [0, 700, 1500]}}
+    con_paso = aplicar_cortes(tres, tachadas=["X"], modo="paso")
+    assert raptor(con_paso, {}, {"A": 900}, {"D": 0})[0]["llegada"] == 3000
+    assert raptor(aplicar_cortes(tres, tachadas=["X"]), {}, {"A": 900}, {"D": 0}) == []
+
+
+def test_una_estacion_tachada_cierra_sus_pasillos():
+    assert pasillos_sin(PASILLOS, ["E"]) == {"C": []}
+    assert raptor(PATRONES, pasillos_sin(PASILLOS, ["E"]), {"A": 900}, {"E": 0}) == []

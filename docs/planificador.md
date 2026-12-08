@@ -24,9 +24,10 @@ llega antes que las que usan menos.**
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
 antiguo (`/metro/ruta`, `backend/planificador_metro.py`) sigue ahí pero el
-frontend ya no lo llama. Con él se fueron sus ajustes: cerrar líneas, tachar
-estaciones, «menos transbordos» y el tiempo de transbordo a mano; `/ruta`
-todavía no los sabe hacer.
+frontend ya no lo llama. **Cerrar líneas y tachar estaciones volvieron** el
+2026-12-08 sobre `/ruta` (Abril: «es esencial»); «menos transbordos» y el
+tiempo de transbordo a mano no, porque las tarjetas ya enseñan la ruta con
+menos trenes cuando existe.
 
 ---
 
@@ -267,6 +268,16 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
   medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
   horarias.
 - `completa`: `true` para esperar a todos los datos en vivo (ver arriba).
+- `andando`: segundos hasta llegar a pie al origen; los trenes salen de ahí.
+- `cerradas`: ids de línea separados por comas (`METRO-4__2___`). Se quitan
+  sus patrones antes de RAPTOR.
+- `tachadas`: ids de estación separados por comas, y `modo_tachadas`:
+  `corte` (por defecto; la vía queda cortada y cada patrón se parte en los
+  trozos de antes y de después) o `paso` (los trenes pasan sin parar; se
+  quita la parada y se conservan los tiempos). Sus pasillos se cierran en los
+  dos modos. Lo hace `aplicar_cortes()` / `pasillos_sin()`, puras, con tests
+  en `tests/test_raptor.py`. Como mucho 100 de cada; una estación desconocida
+  da 404.
 - Si el horario de Cercanías no se puede bajar o está caducado, se
   planifica sin Cercanías y la respuesta lo dice (`"cercanias": false`).
 - La respuesta trae `pendientes` y las rutas ordenadas por llegada. Cada
@@ -298,6 +309,7 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | 2026-12-08 | Metro por frecuencia con espera completa, llegada «aproximada» | No hay horas de Metro; inventarlas daría precisión falsa |
 | 2026-12-08 | Dos fases: buscar con datos guardados, afinar en vivo | Velocidad + el dato que más se nota (tu primer tren) real |
 | 2026-12-08 | Recoletos ↔ Colón se queda como paseo por la calle | A veces compensa; la interfaz dirá que hay que salir |
+| 2026-12-08 | Vuelven cerrar líneas y tachar estaciones (corte o paso sin parar) | Abril: esencial para obras y huelgas |
 | 2026-12-08 | Primero rutas rápidas (≤ 1,5 s), luego las completas; la mejor siempre arriba | No hacer esperar: el CRTM a veces tarda 3,5 s |
 | 2026-12-08 | Se entra por un botón «Cómo llegar» junto al buscador (opción 1A) | Es la función principal; prima sobre el principio 6 de no entrar desde arriba |
 | 2026-12-08 | Rutas en tarjetas bajo el mapa; al pulsar una se despliega la ruta abierta (la espina) sin perder el mapa | Mezcla de las opciones 3A y 3B |
@@ -356,7 +368,14 @@ Lo que hace, en el orden en que pasa:
    (`false`) o solo «Andando hasta…» (sin dato).
 7. El mapa dibuja la ruta desplegada: cada tren por sus estaciones
    (`recorrido`, que `/ruta` devuelve para eso), los pasillos y el paseo en
-   punteado.
+   punteado. En móvil se encuadra por encima de la hoja.
+8. **«Cortes y ajustes»**, plegado bajo los campos: chips de todas las líneas
+   de Metro, Metro Ligero y Cercanías (pulsar cierra/reabre), un campo para
+   tachar estaciones y la casilla «pasan sin parar». Plegado, el resumen dice
+   cuántos cortes hay activos, para que una ruta rara no parezca un fallo. Sin
+   camino, el mensaje lo atribuye a los cortes. Los cortes viven en
+   `estadoRuta` y no van en la dirección: duran mientras la página esté
+   abierta.
 
 Tests: `tests/frontend/test_como_llegar.py` y
 `tests/frontend/test_paseo_a_la_estacion.py`. Las rápidas se miran con un
@@ -416,3 +435,7 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   cola de 5 y Chrome perdía `textos.js`/`app.js` en ~1 de cada 5 cargas; y
   `escribirRuta()` soltaba su cerrojo con `setTimeout(0)`, que a veces llegaba
   antes que el `hashchange`, y la vista se reabría sola.
+- **Cortes**: `cerradas`, `tachadas` y `modo_tachadas` en `/ruta`, y el
+  desplegable «Cortes y ajustes» recuperado del planificador antiguo, ahora
+  con Metro Ligero y Cercanías. Comprobado en real: con la 10 cerrada,
+  Alsacia → Aravaca pasa a ir por la 2, la R y la C7.

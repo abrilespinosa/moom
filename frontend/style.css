@@ -1899,6 +1899,17 @@ body {
     z-index: 1;
   }
 
+  /* Las líneas del planificador: 40px de chip, 44 de zona de pulsación. */
+  .chip-linea.chip-cerrable {
+    position: relative;
+  }
+
+  .chip-linea.chip-cerrable::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+
   /* 16px es el umbral por debajo del cual Safari en iOS hace zoom
      automático al enfocar un campo, descuadrando toda la página. */
   #input-buscar {
@@ -3164,7 +3175,8 @@ body {
   color: var(--texto-suave);
 }
 
-.ruta-campo input {
+.ruta-campo input,
+.ruta-tachar input {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -3179,7 +3191,8 @@ body {
   color: var(--texto);
 }
 
-.ruta-campo input:focus {
+.ruta-campo input:focus,
+.ruta-tachar input:focus {
   outline: none;
   background: var(--superficie);
   box-shadow: 0 0 0 3px var(--acento-suave), var(--sombra-sutil);
@@ -3196,6 +3209,113 @@ body {
   font-size: 18px;
   color: var(--texto);
   cursor: pointer;
+}
+
+#ruta-ajustes {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+#ruta-ajustes summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--acento-texto);
+  cursor: pointer;
+}
+
+.ruta-ajuste-titulo {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+#ruta-lineas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Las líneas cerrables son el mismo distintivo, más grande para el dedo. */
+.chip-linea.chip-cerrable {
+  min-width: 40px;
+  height: 40px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Cerrada: sin relleno y tachada. El color de la línea queda en el borde
+   para poder reconocerla, y la tachadura dice el estado sin depender solo
+   del color. */
+.chip-linea.chip-cerrable.cerrada {
+  background: transparent !important;
+  color: var(--texto-suave) !important;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  opacity: 0.7;
+}
+
+.ruta-tachar {
+  display: flex;
+  gap: 8px;
+}
+
+.ruta-tachar input {
+  margin-top: 0;
+}
+
+#ruta-boton-tachar {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#ruta-tachadas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+#ruta-tachadas:empty {
+  display: none;
+}
+
+.ruta-tachada {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 18px;
+  background: var(--superficie);
+  font: inherit;
+  font-size: 13px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.ruta-casilla {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.ruta-casilla input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--acento-texto);
 }
 
 #ruta-resultado {

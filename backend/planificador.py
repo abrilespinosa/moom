@@ -628,6 +628,69 @@ def afinar(ruta, patrones, salida, en_vivo, retrasos):
     }
 
 
+# --- CORTES: líneas cerradas y estaciones tachadas ---
+#
+# Obras, huelgas, una estación cerrada. Abril (2026-12-08): «poder marcar si
+# una línea cierra x paradas o entera es esencial». Se aplican sobre los
+# patrones antes de RAPTOR, así que el algoritmo no sabe nada de esto.
+
+
+def aplicar_cortes(patrones, cerradas=(), tachadas=(), modo="corte"):
+    """
+    Una copia de `patrones` sin las líneas `cerradas` (ids como
+    "METRO-4__2___") ni las estaciones `tachadas`. No toca el original, que
+    viene de una caché.
+
+    modo "corte": la vía queda cortada en la estación tachada y cada patrón se
+      parte en los trozos de antes y de después; no se puede cruzar.
+    modo "paso": los trenes pasan por ella sin parar; se quita la parada y
+      el tiempo de recorrido se conserva.
+
+    Cada trozo guarda sus columnas de horas (o su acumulado), así que las
+    cuentas de RAPTOR siguen valiendo: solo cambia por dónde se puede subir.
+    """
+    cerradas, tachadas = set(cerradas), set(tachadas)
+    resultado = {}
+    for id_, patron in patrones.items():
+        if patron["linea"] in cerradas:
+            continue
+        indices = [i for i, parada in enumerate(patron["paradas"]) if parada not in tachadas]
+        if len(indices) == len(patron["paradas"]):
+            resultado[id_] = patron
+            continue
+        if modo == "paso":
+            trozos = [indices]
+        else:
+            # Índices seguidos: un hueco es una estación tachada.
+            trozos, actual = [], []
+            for i in indices:
+                if actual and i != actual[-1] + 1:
+                    trozos.append(actual)
+                    actual = []
+                actual.append(i)
+            trozos.append(actual)
+        for n, trozo in enumerate(t for t in trozos if len(t) >= 2):
+            nuevo = {**patron, "paradas": [patron["paradas"][i] for i in trozo]}
+            if patron["tipo"] == "frecuencia":
+                nuevo["acumulado"] = [patron["acumulado"][i] for i in trozo]
+            else:
+                nuevo["viajes"] = [[viaje[i] for i in trozo] for viaje in patron["viajes"]]
+            resultado[f"{id_}~{n}"] = nuevo
+    return resultado
+
+
+def pasillos_sin(pasillos, tachadas):
+    """Los pasillos sin las estaciones tachadas: cerrada, no se entra ni se sale."""
+    tachadas = set(tachadas)
+    if not tachadas:
+        return pasillos
+    return {
+        estacion: [(otra, s) for otra, s in lista if otra not in tachadas]
+        for estacion, lista in pasillos.items()
+        if estacion not in tachadas
+    }
+
+
 def frente_de_pareto(rutas):
     """De menos trenes a más, solo las que llegan antes que todas las anteriores."""
     resultado = []

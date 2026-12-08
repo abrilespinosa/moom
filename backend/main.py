@@ -41,11 +41,13 @@ from backend.renfe_client import obtener_actualizaciones, obtener_horario, obten
 from backend.planificador_metro import cargar_grafo, calcular_rutas
 from backend.planificador import (
     afinar,
+    aplicar_cortes,
     cargar_horario_ligero,
     frente_de_pareto,
     leer_ajustes,
     leer_por_la_calle,
     pasillos,
+    pasillos_sin,
     patrones_cercanias,
     patrones_ligero,
     patrones_metro,
@@ -1441,7 +1443,17 @@ def _presentar_paso(paso, patrones):
 
 
 @app.get("/ruta")
-def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = False, andando: int = 0):
+def ruta(
+    origen: str,
+    destino: str,
+    fecha: str,
+    segundos: int,
+    completa: bool = False,
+    andando: int = 0,
+    cerradas: str = "",
+    tachadas: str = "",
+    modo_tachadas: str = "corte",
+):
     """
     Rutas entre dos estaciones de Metro, Metro Ligero o Cercanías, saliendo
     ahora: la que menos trenes usa y, de las demás, solo las que llegan
@@ -1460,6 +1472,10 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
               dice "pendientes", pedir la completa y reordenar.
     andando:  segundos hasta llegar a pie a la estación de origen (0 si ya
               estás). Las rutas salen de ahí, no de ahora.
+    cerradas: ids de línea separados por comas ("METRO-4__2___,CERCANIAS-C10").
+    tachadas: ids de estación separados por comas.
+    modo_tachadas: "corte" (la vía queda cortada) o "paso" (los trenes pasan
+              sin parar). Ver aplicar_cortes() en planificador.py.
 
     Las rutas van de la que llega antes a la que llega después: si una que
     tardó en afinarse resulta mejor, pasa la primera.
@@ -1481,6 +1497,16 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
         raise HTTPException(status_code=422, detail="segundos fuera de rango")
     if not 0 <= andando <= 3 * 3600:
         raise HTTPException(status_code=422, detail="andando fuera de rango")
+    if modo_tachadas not in ("corte", "paso"):
+        raise HTTPException(status_code=422, detail="modo_tachadas debe ser corte o paso")
+    lineas_cerradas = [l for l in cerradas.split(",") if l]
+    estaciones_tachadas = [e for e in tachadas.split(",") if e]
+    # Un tope para que nadie mande miles: en la realidad son una o dos.
+    if len(lineas_cerradas) > 100 or len(estaciones_tachadas) > 100:
+        raise HTTPException(status_code=422, detail="demasiados cortes")
+    for estacion in estaciones_tachadas:
+        if estacion not in PARADAS_POR_ID or red_de(PARADAS_POR_ID[estacion]) is None:
+            raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
 
     ahora = int(time.time())
     # Madrid está a una o dos horas justas de UTC, así que su medianoche cae
@@ -1500,7 +1526,8 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
     # Quien sale de casa llega a la estación de origen pasado el paseo
     # (andando, que calcula el navegador): un tren que pasa antes no le sirve.
     salida = ahora + andando
-    rutas = raptor(patrones, PASILLOS, {origen: salida}, {destino: 0})
+    patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
+    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), {origen: salida}, {destino: 0})
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
     estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["tipo"] == "frecuencia"})

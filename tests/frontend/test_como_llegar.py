@@ -180,3 +180,50 @@ def test_desde_una_estacion_se_abre_con_el_origen_puesto(render):
     assert resultado["origen"] == "Alsacia"
     assert resultado["foco"] == "ruta-destino"
     assert not resultado["siguePidiendoLlegadas"], "la estación se suelta al entrar al planificador"
+
+
+def test_cerrar_una_linea_y_tachar_una_estacion(render):
+    """
+    Abril (2026-12-08): marcar que una línea cierra entera o unas estaciones
+    es esencial. Se comprueba lo que viaja al backend, que el resumen plegado
+    cuente los cortes y que sin camino lo diga por los cortes.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        abrirRutaMetro({ origen: PARADAS_POR_ID.get("est_4_323"), destino: PARADAS_POR_ID.get("cer_18001") });
+        await esperarA(() => document.querySelector(".ruta-tarjeta"));
+        const pedidas = () => performance.getEntriesByType("resource").map((e) => new URL(e.name))
+            .filter((u) => u.pathname.endsWith("/ruta"));
+
+        // Tachar Tirso de Molina con la vía cortada (lo de por defecto).
+        document.getElementById("ruta-tachar").value = "Tirso de Molina";
+        document.getElementById("ruta-boton-tachar").click();
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("tachadas")));
+        const conTachada = pedidas().find((u) => u.searchParams.get("tachadas")).searchParams;
+
+        // Cerrar la 2.
+        const chip = [...document.querySelectorAll("#ruta-lineas .chip-cerrable")].find((c) => c.textContent === "2");
+        chip.click();
+        await esperarA(() => document.querySelector(".ruta-mensaje"));
+        const conCerrada = pedidas().find((u) => u.searchParams.get("cerradas")).searchParams;
+
+        responder({
+            chips: [...document.querySelectorAll("#ruta-lineas .chip-cerrable")].map((c) => c.textContent),
+            tachadas: conTachada.get("tachadas"),
+            modo: conTachada.get("modo_tachadas"),
+            cerradas: conCerrada.get("cerradas"),
+            pulsada: document.querySelector("#ruta-lineas .chip-cerrable.cerrada")?.getAttribute("aria-pressed"),
+            resumen: document.querySelector("#ruta-ajustes summary").textContent,
+            etiquetaTachada: document.querySelector(".ruta-tachada").textContent,
+            mensaje: document.querySelector(".ruta-mensaje").textContent,
+        });
+    """)
+
+    # Solo líneas de tren, no de autobús: la 27 y la 270 de la EMT no salen.
+    assert "2" in resultado["chips"] and "27" not in resultado["chips"]
+    assert resultado["tachadas"] == "est_4_99" and resultado["modo"] == "corte"
+    assert resultado["cerradas"] == "METRO-4__2___"
+    assert resultado["pulsada"] == "true"
+    assert "2" in resultado["resumen"], "plegado, el resumen tiene que decir que hay cortes"
+    assert resultado["etiquetaTachada"].startswith("Tirso de Molina")
+    assert resultado["mensaje"].startswith("Con estos cortes")

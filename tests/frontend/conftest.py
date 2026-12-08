@@ -370,6 +370,9 @@ def _ruta(ruta):
             _pasillo(CHUECA, RECOLETOS, ahora + 2100, 400, False),
         ],
     }
+    # Con una línea cerrada no hay camino: así se ve el mensaje de los cortes.
+    if "cerradas=" in ruta:
+        return {"ahora": ahora, "cercanias": True, "pendientes": False, "rutas": []}
     if "completa=true" not in ruta:
         return {"ahora": ahora, "cercanias": True, "pendientes": True, "rutas": [transbordo, directa]}
     mejor = {
