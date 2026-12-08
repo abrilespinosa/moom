@@ -17,7 +17,7 @@ const selectorIdioma = document.getElementById("boton-idioma");
 selectorIdioma.addEventListener("change", () => cambiarIdioma(selectorIdioma.value));
 
 // La página de privacidad se enlaza en el idioma de la interfaz.
-const PAGINA_PRIVACIDAD = { en: "privacy.html", fr: "confidentialite.html", it: "privacy-it.html", pt: "privacy-pt.html", de: "privacy-de.html" };
+const PAGINA_PRIVACIDAD = { en: "privacy.html", fr: "confidentialite.html", it: "privacy-it.html", pt: "privacy-pt.html", de: "privacy-de.html", "zh-Hans": "privacy-zh.html" };
 if (PAGINA_PRIVACIDAD[IDIOMA]) {
   document.getElementById("enlace-privacidad").href = PAGINA_PRIVACIDAD[IDIOMA];
 }
@@ -1219,16 +1219,6 @@ function distanciaAndando(parada) {
   }
 
   return distanciaEnMetros(ubicacionUsuario, parada) * RODEO_CALLEJERO;
-}
-
-// «452 min» no se lee de un vistazo: pasada la hora va en horas y minutos.
-// «h» y «min» valen igual en español, inglés y francés, así que no pasan por
-// textos.js.
-function duracionLegible(minutos) {
-  if (minutos < 60) return `${minutos} min`;
-  const horas = Math.floor(minutos / 60);
-  const resto = minutos % 60;
-  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
 }
 
 function describirDistancia(metros) {
@@ -4697,44 +4687,44 @@ cargarIncidencias();
 // es ir a la página de planos de Metro y coger la URL nueva.
 const PLANOS = [
   {
-    titulo: { es: "Plano de Metro y Metro Ligero", en: "Metro and Light Rail map", fr: "Plan du Metro et du Metro Ligero", it: "Mappa di Metro e Metro Ligero", pt: "Mapa do Metro e do Metro Ligero", de: "Netzplan für Metro und Metro Ligero" },
-    detalle: { es: "El esquemático de toda la red, con las zonas tarifarias", en: "Diagram of the whole network, with the fare zones", fr: "Le schéma de tout le réseau, avec les zones tarifaires", it: "Schema di tutta la rete, con le zone tariffarie", pt: "Esquema de toda a rede, com as zonas tarifárias", de: "Das gesamte Netz mit den Tarifzonen" },
+    titulo: { es: "Plano de Metro y Metro Ligero", en: "Metro and Light Rail map", fr: "Plan du Metro et du Metro Ligero", it: "Mappa di Metro e Metro Ligero", pt: "Mapa do Metro e do Metro Ligero", de: "Netzplan für Metro und Metro Ligero", "zh-Hans": "Metro 和 Metro Ligero 线路图" },
+    detalle: { es: "El esquemático de toda la red, con las zonas tarifarias", en: "Diagram of the whole network, with the fare zones", fr: "Le schéma de tout le réseau, avec les zones tarifaires", it: "Schema di tutta la rete, con le zone tariffarie", pt: "Esquema de toda a rede, com as zonas tarifárias", de: "Das gesamte Netz mit den Tarifzonen", "zh-Hans": "全网示意图，标有票价分区" },
     peso: "PDF · 6,2 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/planoesquematico_0.pdf",
   },
   {
-    titulo: { es: "Plano de Metro sobre callejero", en: "Metro map on the street map", fr: "Plan du Metro sur le plan des rues", it: "Mappa del Metro su stradario", pt: "Mapa do Metro sobre a rede de ruas", de: "Metroplan mit Stadtkarte" },
-    detalle: { es: "Las mismas líneas, pero situadas sobre el mapa de la ciudad", en: "The same lines, placed on the city map", fr: "Les mêmes lignes, placées sur le plan de la ville", it: "Le stesse linee sulla mappa della città", pt: "As mesmas linhas sobre o mapa da cidade", de: "Dieselben Linien auf dem Stadtplan" },
+    titulo: { es: "Plano de Metro sobre callejero", en: "Metro map on the street map", fr: "Plan du Metro sur le plan des rues", it: "Mappa del Metro su stradario", pt: "Mapa do Metro sobre a rede de ruas", de: "Metroplan mit Stadtkarte", "zh-Hans": "Metro 街道线路图" },
+    detalle: { es: "Las mismas líneas, pero situadas sobre el mapa de la ciudad", en: "The same lines, placed on the city map", fr: "Les mêmes lignes, placées sur le plan de la ville", it: "Le stesse linee sulla mappa della città", pt: "As mesmas linhas sobre o mapa da cidade", de: "Dieselben Linien auf dem Stadtplan", "zh-Hans": "在城市地图上标出相同线路" },
     peso: "PDF · 3,6 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/planometrocartografico_mar2026.pdf",
   },
   {
-    titulo: { es: "Plano turístico", en: "Tourist map", fr: "Plan touristique", it: "Mappa turistica", pt: "Mapa turístico", de: "Touristenplan" },
-    detalle: { es: "Con los museos y las zonas de interés señalados", en: "With museums and places of interest marked", fr: "Avec les musées et les lieux d’intérêt indiqués", it: "Con musei e luoghi di interesse segnalati", pt: "Com museus e locais de interesse assinalados", de: "Mit Museen und Sehenswürdigkeiten" },
+    titulo: { es: "Plano turístico", en: "Tourist map", fr: "Plan touristique", it: "Mappa turistica", pt: "Mapa turístico", de: "Touristenplan", "zh-Hans": "旅游地图" },
+    detalle: { es: "Con los museos y las zonas de interés señalados", en: "With museums and places of interest marked", fr: "Avec les musées et les lieux d’intérêt indiqués", it: "Con musei e luoghi di interesse segnalati", pt: "Com museus e locais de interesse assinalados", de: "Mit Museen und Sehenswürdigkeiten", "zh-Hans": "标有博物馆和景点" },
     peso: "PDF · 1,6 MB",
     url: "https://www.metromadrid.es/sites/default/files/web/planos/Planoturistico.pdf",
   },
   {
-    titulo: { es: "Planos de autobuses urbanos (EMT)", en: "City bus maps (EMT)", fr: "Plans des bus urbains (EMT)", it: "Mappe dei bus urbani (EMT)", pt: "Mapas dos autocarros urbanos (EMT)", de: "Stadtbuspläne (EMT)" },
-    detalle: { es: "La red de la EMT, en la web del Consorcio", en: "The EMT network, on the Consorcio's website", fr: "Le réseau de l’EMT, sur le site du Consorcio", it: "La rete EMT sul sito del Consorcio", pt: "A rede da EMT, no site do Consorcio", de: "Das EMT-Netz auf der Website des Consorcio" },
+    titulo: { es: "Planos de autobuses urbanos (EMT)", en: "City bus maps (EMT)", fr: "Plans des bus urbains (EMT)", it: "Mappe dei bus urbani (EMT)", pt: "Mapas dos autocarros urbanos (EMT)", de: "Stadtbuspläne (EMT)", "zh-Hans": "市区公交线路图（EMT）" },
+    detalle: { es: "La red de la EMT, en la web del Consorcio", en: "The EMT network, on the Consorcio's website", fr: "Le réseau de l’EMT, sur le site du Consorcio", it: "La rete EMT sul sito del Consorcio", pt: "A rede da EMT, no site do Consorcio", de: "Das EMT-Netz auf der Website des Consorcio", "zh-Hans": "马德里交通联盟网站上的 EMT 公交网络" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/autobuses-emt/planos/",
   },
   {
-    titulo: { es: "Planos de autobuses interurbanos", en: "Intercity bus maps", fr: "Plans des bus interurbains", it: "Mappe dei bus extraurbani", pt: "Mapas dos autocarros interurbanos", de: "Regionalbuspläne" },
-    detalle: { es: "Los verdes, los que salen de Madrid", en: "The green buses that leave Madrid", fr: "Les bus verts qui sortent de Madrid", it: "I bus verdi che escono da Madrid", pt: "Os verdes, que saem de Madrid", de: "Die grünen Busse, die aus Madrid hinausfahren" },
+    titulo: { es: "Planos de autobuses interurbanos", en: "Intercity bus maps", fr: "Plans des bus interurbains", it: "Mappe dei bus extraurbani", pt: "Mapas dos autocarros interurbanos", de: "Regionalbuspläne", "zh-Hans": "城际公交线路图" },
+    detalle: { es: "Los verdes, los que salen de Madrid", en: "The green buses that leave Madrid", fr: "Les bus verts qui sortent de Madrid", it: "I bus verdi che escono da Madrid", pt: "Os verdes, que saem de Madrid", de: "Die grünen Busse, die aus Madrid hinausfahren", "zh-Hans": "驶出马德里市区的绿色公交车" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/autobuses-interurbanos/planos/",
   },
   {
-    titulo: { es: "Plano de Cercanías", en: "Cercanías commuter rail map", fr: "Plan des trains de banlieue Cercanías", it: "Mappa di Cercanías", pt: "Mapa de Cercanías", de: "Cercanías-Netzplan" },
-    detalle: { es: "La red de trenes de cercanías de Renfe", en: "Renfe's commuter rail network", fr: "Le réseau de trains de banlieue de la Renfe", it: "La rete ferroviaria suburbana di Renfe", pt: "A rede de comboios suburbanos da Renfe", de: "Das Nahverkehrsnetz von Renfe" },
+    titulo: { es: "Plano de Cercanías", en: "Cercanías commuter rail map", fr: "Plan des trains de banlieue Cercanías", it: "Mappa di Cercanías", pt: "Mapa de Cercanías", de: "Cercanías-Netzplan", "zh-Hans": "Cercanías 线路图" },
+    detalle: { es: "La red de trenes de cercanías de Renfe", en: "Renfe's commuter rail network", fr: "Le réseau de trains de banlieue de la Renfe", it: "La rete ferroviaria suburbana di Renfe", pt: "A rede de comboios suburbanos da Renfe", de: "Das Nahverkehrsnetz von Renfe", "zh-Hans": "Renfe 市郊铁路网络" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/cercanias-renfe/planos/",
   },
   {
-    titulo: { es: "Planos por municipio", en: "Maps by town", fr: "Plans par commune", it: "Mappe per comune", pt: "Mapas por município", de: "Pläne nach Gemeinde" },
-    detalle: { es: "El transporte de un municipio concreto, en un solo plano", en: "Transport in one town, on a single map", fr: "Les transports d’une commune, sur un seul plan", it: "I trasporti di un comune su un’unica mappa", pt: "Os transportes de cada município num só mapa", de: "Der Nahverkehr einer Gemeinde auf einem einzigen Plan" },
+    titulo: { es: "Planos por municipio", en: "Maps by town", fr: "Plans par commune", it: "Mappe per comune", pt: "Mapas por município", de: "Pläne nach Gemeinde", "zh-Hans": "各市镇交通图" },
+    detalle: { es: "El transporte de un municipio concreto, en un solo plano", en: "Transport in one town, on a single map", fr: "Les transports d’une commune, sur un seul plan", it: "I trasporti di un comune su un’unica mappa", pt: "Os transportes de cada município num só mapa", de: "Der Nahverkehr einer Gemeinde auf einem einzigen Plan", "zh-Hans": "一张图查看某个市镇的公共交通" },
     peso: "Web",
     url: "https://www.crtm.es/tu-transporte-publico/info-por-municipio/planos",
   },
@@ -4751,52 +4741,52 @@ const PLANOS = [
 
 const TARIFAS = [
   {
-    grupo: { es: "Un viaje suelto", en: "Single ticket", fr: "Un trajet simple", it: "Biglietto singolo", pt: "Bilhete simples", de: "Einzelfahrt" },
+    grupo: { es: "Un viaje suelto", en: "Single ticket", fr: "Un trajet simple", it: "Biglietto singolo", pt: "Bilhete simples", de: "Einzelfahrt", "zh-Hans": "单程票" },
     filas: [
-      { que: { es: "Autobús de la EMT", en: "EMT city bus", fr: "Bus urbain de l’EMT", it: "Bus urbano EMT", pt: "Autocarro da EMT", de: "Stadtbus der EMT" }, precio: "1,50 €" },
-      { que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations", fr: "selon le nombre de stations", it: "in base al numero di stazioni", pt: "consoante o número de estações", de: "je nach Anzahl der Stationen" } },
-      { que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)", fr: "Metro + Metro Ligero (combiné)", it: "Metro + Metro Ligero (combinato)", pt: "Metro + Metro Ligero (combinado)", de: "Metro + Metro Ligero (Kombiticket)" }, precio: "3,00 €" },
-      { que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus" }, precio: "1,50 € a 3,00 €", nota: { es: "según las zonas que cruces", en: "depending on the zones you cross", fr: "selon les zones traversées", it: "in base alle zone attraversate", pt: "consoante as zonas atravessadas", de: "je nach durchfahrenen Tarifzonen" } },
-      { que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)", fr: "Exprés Aeropuerto (EMT)", it: "Exprés Aeropuerto (EMT)", pt: "Exprés Aeropuerto (EMT)", de: "Exprés Aeropuerto (EMT)" }, precio: "5,00 €" },
+      { que: { es: "Autobús de la EMT", en: "EMT city bus", fr: "Bus urbain de l’EMT", it: "Bus urbano EMT", pt: "Autocarro da EMT", de: "Stadtbus der EMT", "zh-Hans": "EMT 公交" }, precio: "1,50 €" },
+      { que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A", "zh-Hans": "Metro A 区" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations", fr: "selon le nombre de stations", it: "in base al numero di stazioni", pt: "consoante o número de estações", de: "je nach Anzahl der Stationen", "zh-Hans": "视乘坐站数而定" } },
+      { que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)", fr: "Metro + Metro Ligero (combiné)", it: "Metro + Metro Ligero (combinato)", pt: "Metro + Metro Ligero (combinado)", de: "Metro + Metro Ligero (Kombiticket)", "zh-Hans": "Metro + Metro Ligero（联票）" }, precio: "3,00 €" },
+      { que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus", "zh-Hans": "城际公交" }, precio: "1,50 € a 3,00 €", nota: { es: "según las zonas que cruces", en: "depending on the zones you cross", fr: "selon les zones traversées", it: "in base alle zone attraversate", pt: "consoante as zonas atravessadas", de: "je nach durchfahrenen Tarifzonen", "zh-Hans": "视途经的票价分区而定" } },
+      { que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)", fr: "Exprés Aeropuerto (EMT)", it: "Exprés Aeropuerto (EMT)", pt: "Exprés Aeropuerto (EMT)", de: "Exprés Aeropuerto (EMT)", "zh-Hans": "Exprés Aeropuerto（EMT）" }, precio: "5,00 €" },
     ],
   },
   {
-    grupo: { es: "Diez viajes", en: "Ten trips", fr: "Dix trajets", it: "Dieci viaggi", pt: "Dez viagens", de: "Zehn Fahrten" },
+    grupo: { es: "Diez viajes", en: "Ten trips", fr: "Dix trajets", it: "Dieci viaggi", pt: "Dez viagens", de: "Zehn Fahrten", "zh-Hans": "十次票" },
     filas: [
-      { que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1", fr: "Metro zone A, EMT et ML1", it: "Metro zona A, EMT e ML1", pt: "Metro zona A, EMT e ML1", de: "Metro Zone A, EMT und ML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús", fr: "l’ancien Metrobús", it: "l’ex Metrobús", pt: "o antigo Metrobús", de: "früher Metrobús" } },
-      { que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur", fr: "MetroEste, MetroNorte et MetroSur", it: "MetroEste, MetroNorte e MetroSur", pt: "MetroEste, MetroNorte e MetroSur", de: "MetroEste, MetroNorte und MetroSur" }, precio: "6,70 €" },
-      { que: { es: "Combinado Metro", en: "Metro combined", fr: "Combiné Metro", it: "Biglietto combinato Metro", pt: "Combinado Metro", de: "Metro-Kombiticket" }, precio: "10,90 €" },
+      { que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1", fr: "Metro zone A, EMT et ML1", it: "Metro zona A, EMT e ML1", pt: "Metro zona A, EMT e ML1", de: "Metro Zone A, EMT und ML1", "zh-Hans": "Metro A 区、EMT 和 ML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús", fr: "l’ancien Metrobús", it: "l’ex Metrobús", pt: "o antigo Metrobús", de: "früher Metrobús", "zh-Hans": "原 Metrobús" } },
+      { que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur", fr: "MetroEste, MetroNorte et MetroSur", it: "MetroEste, MetroNorte e MetroSur", pt: "MetroEste, MetroNorte e MetroSur", de: "MetroEste, MetroNorte und MetroSur", "zh-Hans": "MetroEste、MetroNorte 和 MetroSur" }, precio: "6,70 €" },
+      { que: { es: "Combinado Metro", en: "Metro combined", fr: "Combiné Metro", it: "Biglietto combinato Metro", pt: "Combinado Metro", de: "Metro-Kombiticket", "zh-Hans": "Metro 联票" }, precio: "10,90 €" },
     ],
   },
   {
-    grupo: { es: "Abono de 30 días", en: "30-day pass", fr: "Abonnement 30 jours", it: "Abbonamento di 30 giorni", pt: "Passe de 30 dias", de: "30-Tage-Abo" },
+    grupo: { es: "Abono de 30 días", en: "30-day pass", fr: "Abonnement 30 jours", it: "Abbonamento di 30 giorni", pt: "Passe de 30 dias", de: "30-Tage-Abo", "zh-Hans": "30 天通票" },
     filas: [
-      { que: { es: "Zona A", en: "Zone A", fr: "Zone A", it: "Zona A", pt: "Zona A", de: "Zone A" }, precio: "32,70 €" },
-      { que: { es: "Zona B1", en: "Zone B1", fr: "Zone B1", it: "Zona B1", pt: "Zona B1", de: "Zone B1" }, precio: "38,20 €" },
-      { que: { es: "Zona B2", en: "Zone B2", fr: "Zone B2", it: "Zona B2", pt: "Zona B2", de: "Zone B2" }, precio: "43,20 €" },
-      { que: { es: "Zonas B3, C1 y C2", en: "Zones B3, C1 and C2", fr: "Zones B3, C1 et C2", it: "Zone B3, C1 e C2", pt: "Zonas B3, C1 e C2", de: "Zonen B3, C1 und C2" }, precio: "49,20 €" },
-      { que: { es: "Abono Joven, hasta 25 años", en: "Youth pass, up to age 25", fr: "Abono Joven, jusqu’à 25 ans", it: "Abono Joven, fino a 25 anni", pt: "Abono Joven, até aos 25 anos", de: "Abono Joven, bis 25 Jahre" }, precio: "10,00 €", nota: { es: "cualquier zona", en: "any zone", fr: "toutes zones", it: "tutte le zone", pt: "qualquer zona", de: "alle Zonen" } },
-      { que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)", fr: "Tarjeta Azul (carte bleue)", it: "Tarjeta Azul", pt: "Tarjeta Azul", de: "Tarjeta Azul" }, precio: "3,70 €" },
+      { que: { es: "Zona A", en: "Zone A", fr: "Zone A", it: "Zona A", pt: "Zona A", de: "Zone A", "zh-Hans": "A 区" }, precio: "32,70 €" },
+      { que: { es: "Zona B1", en: "Zone B1", fr: "Zone B1", it: "Zona B1", pt: "Zona B1", de: "Zone B1", "zh-Hans": "B1 区" }, precio: "38,20 €" },
+      { que: { es: "Zona B2", en: "Zone B2", fr: "Zone B2", it: "Zona B2", pt: "Zona B2", de: "Zone B2", "zh-Hans": "B2 区" }, precio: "43,20 €" },
+      { que: { es: "Zonas B3, C1 y C2", en: "Zones B3, C1 and C2", fr: "Zones B3, C1 et C2", it: "Zone B3, C1 e C2", pt: "Zonas B3, C1 e C2", de: "Zonen B3, C1 und C2", "zh-Hans": "B3、C1 和 C2 区" }, precio: "49,20 €" },
+      { que: { es: "Abono Joven, hasta 25 años", en: "Youth pass, up to age 25", fr: "Abono Joven, jusqu’à 25 ans", it: "Abono Joven, fino a 25 anni", pt: "Abono Joven, até aos 25 anos", de: "Abono Joven, bis 25 Jahre", "zh-Hans": "Abono Joven（25 岁及以下）" }, precio: "10,00 €", nota: { es: "cualquier zona", en: "any zone", fr: "toutes zones", it: "tutte le zone", pt: "qualquer zona", de: "alle Zonen", "zh-Hans": "所有分区" } },
+      { que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)", fr: "Tarjeta Azul (carte bleue)", it: "Tarjeta Azul", pt: "Tarjeta Azul", de: "Tarjeta Azul", "zh-Hans": "Tarjeta Azul" }, precio: "3,70 €" },
     ],
   },
   {
-    grupo: { es: "Gratis", en: "Free", fr: "Gratuit", it: "Gratis", pt: "Grátis", de: "Kostenlos" },
+    grupo: { es: "Gratis", en: "Free", fr: "Gratuit", it: "Gratis", pt: "Grátis", de: "Kostenlos", "zh-Hans": "免费" },
     filas: [
-      { que: { es: "De 7 a 14 años", en: "Ages 7 to 14", fr: "De 7 à 14 ans", it: "Da 7 a 14 anni", pt: "Dos 7 aos 14 anos", de: "7 bis 14 Jahre" }, precio: "0 €" },
-      { que: { es: "Menores de 7 años", en: "Under 7", fr: "Moins de 7 ans", it: "Sotto i 7 anni", pt: "Menores de 7 anos", de: "Unter 7 Jahren" }, precio: "0 €" },
+      { que: { es: "De 7 a 14 años", en: "Ages 7 to 14", fr: "De 7 à 14 ans", it: "Da 7 a 14 anni", pt: "Dos 7 aos 14 anos", de: "7 bis 14 Jahre", "zh-Hans": "7 至 14 岁" }, precio: "0 €" },
+      { que: { es: "Menores de 7 años", en: "Under 7", fr: "Moins de 7 ans", it: "Sotto i 7 anni", pt: "Menores de 7 anos", de: "Unter 7 Jahren", "zh-Hans": "7 岁以下" }, precio: "0 €" },
     ],
   },
 ];
 
 const ENLACES_DE_TARIFAS = [
   {
-    titulo: { es: "Todos los precios, en el CRTM", en: "All prices, on the CRTM website", fr: "Tous les prix, sur le site du CRTM", it: "Tutti i prezzi sul sito del CRTM", pt: "Todos os preços, no site do CRTM", de: "Alle Preise beim CRTM" },
-    detalle: { es: "Incluye familias numerosas, discapacidad y el resto de zonas", en: "Includes large families, disability and the other zones", fr: "Avec familles nombreuses, handicap et les autres zones", it: "Include famiglie numerose, disabilità e le altre zone", pt: "Inclui famílias numerosas, pessoas com deficiência e as restantes zonas", de: "Auch für kinderreiche Familien, Menschen mit Behinderung und weitere Tarifzonen" },
+    titulo: { es: "Todos los precios, en el CRTM", en: "All prices, on the CRTM website", fr: "Tous les prix, sur le site du CRTM", it: "Tutti i prezzi sul sito del CRTM", pt: "Todos os preços, no site do CRTM", de: "Alle Preise beim CRTM", "zh-Hans": "CRTM 完整票价" },
+    detalle: { es: "Incluye familias numerosas, discapacidad y el resto de zonas", en: "Includes large families, disability and the other zones", fr: "Avec familles nombreuses, handicap et les autres zones", it: "Include famiglie numerose, disabilità e le altre zone", pt: "Inclui famílias numerosas, pessoas com deficiência e as restantes zonas", de: "Auch für kinderreiche Familien, Menschen mit Behinderung und weitere Tarifzonen", "zh-Hans": "含多子女家庭、残障人士及其他分区的票价" },
     url: "https://www.crtm.es/billetes-y-tarifas/",
   },
   {
-    titulo: { es: "La tarifa oficial (BOCM)", en: "The official fares (BOCM)", fr: "Les tarifs officiels (BOCM)", it: "Le tariffe ufficiali (BOCM)", pt: "As tarifas oficiais (BOCM)", de: "Offizieller Tarif (BOCM)" },
-    detalle: { es: "El boletín del que salen estas cifras", en: "The official bulletin these prices come from (in Spanish)", fr: "Le bulletin officiel d’où viennent ces prix (en espagnol)", it: "Il bollettino ufficiale da cui provengono questi prezzi", pt: "O boletim oficial em que estes preços foram publicados", de: "Das Amtsblatt, in dem diese Preise veröffentlicht wurden" },
+    titulo: { es: "La tarifa oficial (BOCM)", en: "The official fares (BOCM)", fr: "Les tarifs officiels (BOCM)", it: "Le tariffe ufficiali (BOCM)", pt: "As tarifas oficiais (BOCM)", de: "Offizieller Tarif (BOCM)", "zh-Hans": "官方票价（BOCM）" },
+    detalle: { es: "El boletín del que salen estas cifras", en: "The official bulletin these prices come from (in Spanish)", fr: "Le bulletin officiel d’où viennent ces prix (en espagnol)", it: "Il bollettino ufficiale da cui provengono questi prezzi", pt: "O boletim oficial em que estes preços foram publicados", de: "Das Amtsblatt, in dem diese Preise veröffentlicht wurden", "zh-Hans": "公布这些票价的官方公报" },
     peso: "PDF · 0,15 MB",
     url: "https://www.crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf",
   },
@@ -4810,6 +4800,9 @@ function cifraEnIdioma(texto) {
   if (IDIOMA === "fr" && texto) return texto.replace(/ a (\d)/g, " à $1").replace(" MB", " Mo");
   if (IDIOMA === "it" && texto) return texto.replace(/€ a (\d)/g, "€ – $1");
   if (IDIOMA === "de" && texto) return texto.replace(/€ a (\d)/g, "€ bis $1");
+  if (IDIOMA === "zh-Hans" && texto) {
+    return texto.replace(/(\d),(\d)/g, "$1.$2").replace(/€ a (\d)/g, "€ 至 $1");
+  }
   if (IDIOMA !== "en" || !texto) return texto;
   return texto
     .replace(/(\d+),(\d+) €/g, "€$1.$2")
@@ -4823,29 +4816,29 @@ function cifraEnIdioma(texto) {
 // a comprobarlas, no a creerme.
 const ENLACES_DE_ACCESIBILIDAD = [
   {
-    titulo: { es: "Accesibilidad en el transporte público", en: "Public transport accessibility", fr: "Accessibilité des transports publics", it: "Accessibilità del trasporto pubblico", pt: "Acessibilidade nos transportes públicos", de: "Barrierefreiheit im Nahverkehr" },
-    detalle: { es: "Comunidad de Madrid: flota de autobuses interurbanos 100% accesible", en: "Comunidad de Madrid: 100% accessible interurban bus fleet", fr: "Comunidad de Madrid : flotte de bus interurbains 100 % accessible", it: "Comunidad de Madrid: flotta di bus extraurbani interamente accessibile", pt: "Comunidad de Madrid: frota de autocarros interurbanos 100% acessível", de: "Comunidad de Madrid: Alle Regionalbusse sind barrierefrei" },
+    titulo: { es: "Accesibilidad en el transporte público", en: "Public transport accessibility", fr: "Accessibilité des transports publics", it: "Accessibilità del trasporto pubblico", pt: "Acessibilidade nos transportes públicos", de: "Barrierefreiheit im Nahverkehr", "zh-Hans": "公共交通无障碍信息" },
+    detalle: { es: "Comunidad de Madrid: flota de autobuses interurbanos 100% accesible", en: "Comunidad de Madrid: 100% accessible interurban bus fleet", fr: "Comunidad de Madrid : flotte de bus interurbains 100 % accessible", it: "Comunidad de Madrid: flotta di bus extraurbani interamente accessibile", pt: "Comunidad de Madrid: frota de autocarros interurbanos 100% acessível", de: "Comunidad de Madrid: Alle Regionalbusse sind barrierefrei", "zh-Hans": "据马德里自治区政府，所有城际公交车均提供无障碍设施" },
     url: "https://www.comunidad.madrid/transporte/accesibilidad-transporte-publico",
   },
   {
-    titulo: { es: "Accesibilidad de Metro de Madrid", en: "Madrid Metro accessibility", fr: "Accessibilité du Metro de Madrid", it: "Accessibilità di Metro de Madrid", pt: "Acessibilidade do Metro de Madrid", de: "Barrierefreiheit bei Metro de Madrid" },
-    detalle: { es: "La lista oficial de estaciones, de donde salen los distintivos", en: "The official list of stations the badges come from", fr: "La liste officielle des stations, source des pictogrammes", it: "L’elenco ufficiale delle stazioni da cui provengono le indicazioni di accessibilità", pt: "Lista oficial de estações usada para as indicações de acessibilidade", de: "Die offizielle Stationsliste, auf der die Kennzeichnungen beruhen" },
+    titulo: { es: "Accesibilidad de Metro de Madrid", en: "Madrid Metro accessibility", fr: "Accessibilité du Metro de Madrid", it: "Accessibilità di Metro de Madrid", pt: "Acessibilidade do Metro de Madrid", de: "Barrierefreiheit bei Metro de Madrid", "zh-Hans": "Metro de Madrid 无障碍信息" },
+    detalle: { es: "La lista oficial de estaciones, de donde salen los distintivos", en: "The official list of stations the badges come from", fr: "La liste officielle des stations, source des pictogrammes", it: "L’elenco ufficiale delle stazioni da cui provengono le indicazioni di accessibilità", pt: "Lista oficial de estações usada para as indicações de acessibilidade", de: "Die offizielle Stationsliste, auf der die Kennzeichnungen beruhen", "zh-Hans": "无障碍标识所依据的官方车站名单" },
     url: "https://www.metromadrid.es/es/accesibilidad",
   },
   {
-    titulo: { es: "Plano de Cercanías Madrid (Renfe)", en: "Cercanías Madrid map (Renfe)", fr: "Plan des Cercanías de Madrid (Renfe)", it: "Mappa di Cercanías Madrid (Renfe)", pt: "Mapa de Cercanías Madrid (Renfe)", de: "Netzplan für Cercanías Madrid (Renfe)" },
-    detalle: { es: "Enero de 2025, con las estaciones accesibles marcadas", en: "January 2025, with accessible stations marked", fr: "Janvier 2025, avec les stations accessibles indiquées", it: "Gennaio 2025, con le stazioni accessibili segnalate", pt: "Janeiro de 2025, com as estações acessíveis assinaladas", de: "Januar 2025, mit Kennzeichnung barrierefreier Stationen" },
+    titulo: { es: "Plano de Cercanías Madrid (Renfe)", en: "Cercanías Madrid map (Renfe)", fr: "Plan des Cercanías de Madrid (Renfe)", it: "Mappa di Cercanías Madrid (Renfe)", pt: "Mapa de Cercanías Madrid (Renfe)", de: "Netzplan für Cercanías Madrid (Renfe)", "zh-Hans": "Cercanías Madrid 线路图（Renfe）" },
+    detalle: { es: "Enero de 2025, con las estaciones accesibles marcadas", en: "January 2025, with accessible stations marked", fr: "Janvier 2025, avec les stations accessibles indiquées", it: "Gennaio 2025, con le stazioni accessibili segnalate", pt: "Janeiro de 2025, com as estações acessíveis assinaladas", de: "Januar 2025, mit Kennzeichnung barrierefreier Stationen", "zh-Hans": "2025 年 1 月版，标出无障碍车站" },
     peso: "PDF · 1,8 MB",
     url: "https://www.renfe.com/content/dam/renfe/es/Viajeros/Secciones/Cercanias/Mapas/2025/Mapa_Madrid_Cercanias.pdf",
   },
   {
-    titulo: { es: "Accesibilidad de la EMT", en: "EMT accessibility", fr: "Accessibilité de l’EMT", it: "Accessibilità dell’EMT", pt: "Acessibilidade da EMT", de: "Barrierefreiheit bei der EMT" },
-    detalle: { es: "Flota, rampas y medidas para personas con movilidad reducida", en: "Fleet, ramps and measures for people with reduced mobility", fr: "Flotte, rampes et mesures pour les personnes à mobilité réduite", it: "Flotta, rampe e misure per le persone a mobilità ridotta", pt: "Frota, rampas e medidas para pessoas com mobilidade reduzida", de: "Fahrzeuge, Rampen und Hilfen für Menschen mit eingeschränkter Mobilität" },
+    titulo: { es: "Accesibilidad de la EMT", en: "EMT accessibility", fr: "Accessibilité de l’EMT", it: "Accessibilità dell’EMT", pt: "Acessibilidade da EMT", de: "Barrierefreiheit bei der EMT", "zh-Hans": "EMT 无障碍信息" },
+    detalle: { es: "Flota, rampas y medidas para personas con movilidad reducida", en: "Fleet, ramps and measures for people with reduced mobility", fr: "Flotte, rampes et mesures pour les personnes à mobilité réduite", it: "Flotta, rampe e misure per le persone a mobilità ridotta", pt: "Frota, rampas e medidas para pessoas com mobilidade reduzida", de: "Fahrzeuge, Rampen und Hilfen für Menschen mit eingeschränkter Mobilität", "zh-Hans": "车辆、坡道及行动不便人士的辅助措施" },
     url: "https://www.emtmadrid.es/Empresa/RSC/Accesibilidad",
   },
   {
-    titulo: { es: "NaviLens en las paradas de la EMT", en: "NaviLens at EMT stops", fr: "NaviLens aux arrêts de l’EMT", it: "NaviLens alle fermate EMT", pt: "NaviLens nas paragens da EMT", de: "NaviLens an den EMT-Haltestellen" },
-    detalle: { es: "La nota que anunció el despliegue, de marzo de 2023", en: "The March 2023 announcement of the rollout", fr: "L’annonce du déploiement, de mars 2023", it: "Il comunicato di lancio, di marzo 2023", pt: "O comunicado de lançamento, de março de 2023", de: "Mitteilung zur Einführung vom März 2023" },
+    titulo: { es: "NaviLens en las paradas de la EMT", en: "NaviLens at EMT stops", fr: "NaviLens aux arrêts de l’EMT", it: "NaviLens alle fermate EMT", pt: "NaviLens nas paragens da EMT", de: "NaviLens an den EMT-Haltestellen", "zh-Hans": "EMT 站点的 NaviLens" },
+    detalle: { es: "La nota que anunció el despliegue, de marzo de 2023", en: "The March 2023 announcement of the rollout", fr: "L’annonce du déploiement, de mars 2023", it: "Il comunicato di lancio, di marzo 2023", pt: "O comunicado de lançamento, de março de 2023", de: "Mitteilung zur Einführung vom März 2023", "zh-Hans": "2023 年 3 月发布的启用公告" },
     url: "https://www.emtmadrid.es/Noticias/EMT-instala-codigos-NaviLens-en-sus-paradas-para-m.aspx",
   },
 ];

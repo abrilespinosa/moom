@@ -1,6 +1,6 @@
 """
-La aplicación en inglés, francés, italiano, portugués y alemán, para quien no lee español (turistas). Los tests van
-en español (conftest fija «moom:idioma»); este lo cambia a mano.
+El navegador de pruebas arranca en español para que el idioma del sistema
+no altere la suite. Aquí se comprueban las demás traducciones.
 """
 
 import pytest
@@ -190,6 +190,56 @@ def test_en_aleman_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["dias"] == "Fr, Sa"
     assert resultado["precio"] == "1,50 € bis 2,00 €"
     assert resultado["peso"] == "PDF · 6,2 MB"
+
+
+def test_en_chino_simplificado_la_interfaz_usa_noto_y_conserva_los_nombres(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        const detectados = ["zh", "zh-CN", "zh-SG", "zh-Hans-CN", "zh-TW", "zh-Hant-HK"].map((preferido) => {
+          Object.defineProperty(navigator, "languages", { configurable: true, value: [preferido] });
+          return idiomaInicial();
+        });
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "zh-Hans");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+        const fuentes = await document.fonts.load('400 16px "Noto Sans SC"', "即将到站");
+        responder({
+          detectados,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          duracion: duracionLegible(67),
+          fuente: fuentes.some((fuente) => fuente.status === "loaded"),
+          familia: getComputedStyle(document.body).fontFamily,
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """)
+
+    assert resultado["detectados"] == ["zh-Hans", "zh-Hans", "zh-Hans", "zh-Hans", "en", "en"]
+    assert resultado["lang"] == resultado["opcion"] == "zh-Hans"
+    assert resultado["boton"] == "中文"
+    assert resultado["placeholder"] == "搜索站点或线路…"
+    assert "站点" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "周五、周六"
+    assert resultado["precio"] == "1.50 € 至 2.00 €"
+    assert resultado["duracion"] == "1 小时 7 分钟"
+    assert resultado["fuente"]
+    assert resultado["familia"].index("Inter") < resultado["familia"].index("Noto Sans SC")
+    assert resultado["privacidad"] == "privacy-zh.html"
 
 
 def test_en_espanol_por_defecto_en_los_tests(render):

@@ -35,7 +35,8 @@
 // v8: la versión en italiano añade privacy-it.html.
 // v9: la versión en portugués añade privacy-pt.html.
 // v10: la versión en alemán añade privacy-de.html.
-const VERSION = "moom-v10";
+// v11: la versión en chino simplificado añade privacy-zh.html.
+const VERSION = "moom-v11";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -52,6 +53,7 @@ const CONCHA = [
   "/privacy-it.html",
   "/privacy-pt.html",
   "/privacy-de.html",
+  "/privacy-zh.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
