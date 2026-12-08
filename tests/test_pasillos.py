@@ -9,7 +9,7 @@ existir sin que nadie lo note.
 import pytest
 
 from backend.gtfs_loader import cargar_todas_las_paradas
-from backend.planificador import leer_ajustes, pasillos, red_de, segundos_andando
+from backend.planificador import leer_ajustes, leer_por_la_calle, pasillos, red_de, segundos_andando
 
 ESTACIONES = cargar_todas_las_paradas()
 RED = {e["id"]: red_de(e) for e in ESTACIONES}
@@ -66,3 +66,18 @@ def test_los_ajustes_quitan_y_crean_pasillos(tmp_path):
     red = pasillos(ESTACIONES, leer_ajustes(csv))
     assert not _une(red, "cer_18101", "est_90_58")
     assert ("cer_18101", 900) in red["est_10_23"]
+
+
+def test_por_la_calle_solo_afirma_lo_que_dice_el_csv(tmp_path):
+    csv = tmp_path / "pasillos.csv"
+    csv.write_text("a,b,segundos,por\nx,y,,calle\nx,z,300,dentro\ny,z,200,\n", encoding="utf-8")
+    calle = leer_por_la_calle(csv)
+    assert calle == {frozenset(("x", "y")): True, frozenset(("x", "z")): False}
+    # Una fila sin segundos no toca el tiempo automático.
+    assert leer_ajustes(csv) == {frozenset(("x", "z")): 300, frozenset(("y", "z")): 200}
+
+
+def test_colon_y_recoletos_van_por_la_calle():
+    from backend.main import POR_LA_CALLE
+    assert POR_LA_CALLE[frozenset(("est_4_58", "cer_18001"))] is True
+    assert POR_LA_CALLE[frozenset(("est_4_11", "cer_18101"))] is False

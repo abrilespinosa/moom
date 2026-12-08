@@ -101,14 +101,31 @@ def leer_ajustes(ruta=ARCHIVO_AJUSTES):
     dos sentidos. Líneas vacías y comentarios (#) se ignoran.
     """
     ajustes = {}
+    for pareja, fila in _filas_de_ajustes(ruta):
+        segundos = (fila["segundos"] or "").strip()
+        if segundos:  # vacío: la fila solo dice por dónde se va
+            ajustes[pareja] = None if segundos == "-" else int(segundos)
+    return ajustes
+
+
+def leer_por_la_calle(ruta=ARCHIVO_AJUSTES):
+    """
+    {(a, b): True si hay que salir a la calle, False si se va por dentro}.
+    Las parejas que no estén aquí no se saben, y la interfaz no afirma nada:
+    decir «por dentro» donde no hay pasillo deja a alguien buscándolo.
+    """
+    return {
+        pareja: fila["por"].strip() == "calle"
+        for pareja, fila in _filas_de_ajustes(ruta)
+        if (fila.get("por") or "").strip() in ("calle", "dentro")
+    }
+
+
+def _filas_de_ajustes(ruta):
     with open(ruta, encoding="utf-8") as archivo:
         filas = (linea for linea in archivo if linea.strip() and not linea.startswith("#"))
         for fila in csv.DictReader(filas):
-            segundos = fila["segundos"].strip()
-            ajustes[frozenset((fila["a"].strip(), fila["b"].strip()))] = (
-                None if segundos == "-" else int(segundos)
-            )
-    return ajustes
+            yield frozenset((fila["a"].strip(), fila["b"].strip())), fila
 
 
 def pasillos(estaciones, ajustes):

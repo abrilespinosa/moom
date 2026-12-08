@@ -19,7 +19,7 @@ llega antes que las que usan menos.**
 | 3 | El algoritmo (RAPTOR) | Hecho, probado con una red de juguete |
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho, sin interfaz |
-| 6 | La interfaz | Pendiente |
+| 6 | La interfaz | Diseño elegido (ver decisiones), sin programar |
 
 Todavía **no hay nada visible** en la aplicación: el planificador de Metro
 que se ve hoy (`/metro/ruta`, `backend/planificador_metro.py`) es el
@@ -192,8 +192,14 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
 - Correcciones a mano en `backend/data/ajustes_metro/pasillos.csv`. Hoy:
   **Gran Vía ↔ Sol Cercanías** (pasillo subterráneo directo, a 361 m).
 - **Recoletos ↔ Colón** se queda aunque no tengan correspondencia por
-  dentro: el pasillo significa «se puede ir andando». La interfaz tendrá que
-  distinguir «cambia de andén» de «sal a la calle y camina».
+  dentro: el pasillo significa «se puede ir andando».
+- **¿Por dentro o por la calle?** Columna `por` del mismo CSV: `dentro`,
+  `calle` o vacía. `/ruta` lo devuelve en cada paso de pasillo como
+  `porLaCalle` (`true`, `false` o `null`). La interfaz dice «Sal a la calle»
+  **solo** con `true`, es decir, solo si no se puede hacer el transbordo por
+  la estación (decisión de Abril). Con `null` no afirma nada: decir «por
+  dentro» donde no hay pasillo deja a alguien buscándolo. Hoy marcados: Gran
+  Vía ↔ Sol (`dentro`) y Colón ↔ Recoletos (`calle`); los otros 31, sin saber.
 
 ---
 
@@ -290,6 +296,11 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | 2026-12-08 | Dos fases: buscar con datos guardados, afinar en vivo | Velocidad + el dato que más se nota (tu primer tren) real |
 | 2026-12-08 | Recoletos ↔ Colón se queda como paseo por la calle | A veces compensa; la interfaz dirá que hay que salir |
 | 2026-12-08 | Primero rutas rápidas (≤ 1,5 s), luego las completas; la mejor siempre arriba | No hacer esperar: el CRTM a veces tarda 3,5 s |
+| 2026-12-08 | Se entra por un botón «Cómo llegar» junto al buscador (opción 1A) | Es la función principal; prima sobre el principio 6 de no entrar desde arriba |
+| 2026-12-08 | Rutas en tarjetas bajo el mapa; al pulsar una se despliega la ruta abierta (la espina) sin perder el mapa | Mezcla de las opciones 3A y 3B |
+| 2026-12-08 | Sin «Llegar a las…» | El backend no sabe buscar hacia atrás y no se enseña lo que no se puede cumplir |
+| 2026-12-08 | Estados: punto verde = en vivo, «≈» = aproximado, aviso discontinuo = cargando | Los de la maqueta 4 |
+| 2026-12-08 | «Sal a la calle» solo si no se puede hacer el transbordo por la estación | Columna `por` de `pasillos.csv` |
 
 ---
 
@@ -352,3 +363,7 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
     L8 (aproximado); 19:38.
 - **Parte 5b**: `pendientes`, `completa=true` y rutas ordenadas por llegada,
   para enseñar primero lo rápido y luego lo completo.
+- **Parte 6, diseño**: maquetas en
+  <https://claude.ai/artifact/Ed7LVpXx1bE9rLLU326tic>; Abril eligió el
+  2026-12-08 (tabla de decisiones). En el backend, la columna `por` y el
+  campo `porLaCalle`.

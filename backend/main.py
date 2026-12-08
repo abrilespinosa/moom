@@ -44,6 +44,7 @@ from backend.planificador import (
     cargar_horario_ligero,
     frente_de_pareto,
     leer_ajustes,
+    leer_por_la_calle,
     pasillos,
     patrones_cercanias,
     patrones_ligero,
@@ -1286,6 +1287,7 @@ def ruta_metro(
 # Los pasillos solo dependen de dónde están las estaciones: una vez, al
 # arrancar (~20 ms).
 PASILLOS = pasillos(PARADAS, leer_ajustes())
+POR_LA_CALLE = leer_por_la_calle()
 
 # Para casar el destino de un tren en vivo del CRTM con una estación. Medido
 # el 2026-12-08 en 8 estaciones: 66 de 75 trenes casan por el código del
@@ -1405,6 +1407,8 @@ def _presentar_paso(paso, patrones):
             "hasta": estacion(paso["hasta"]),
             "segundos": paso["segundos"],
             "llegada": paso["llegada"],
+            # True: sal a la calle; False: por dentro; None: no se sabe.
+            "porLaCalle": POR_LA_CALLE.get(frozenset((paso["desde"], paso["hasta"]))),
         }
     patron = patrones[paso["patron"]]
     linea = LINEAS_POR_ID.get(patron["linea"], {})
