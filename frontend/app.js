@@ -3005,7 +3005,18 @@ function horaDeMadrid(segundosEpoch) {
   return FORMATO_HORA_MADRID.format(new Date(segundosEpoch * 1000));
 }
 
-// Un tren, en su tarjeta. Cuatro casos:
+// Lo que falta, como en las otras redes («7 min», «Llegando»), y la hora del
+// reloj solo a partir de los 60 minutos. La hora en Madrid y no la del móvil,
+// por eso no se usa la rama de la hora de formatearEspera().
+function esperaCercanias(segundosEpoch) {
+  const segundos = segundosEpoch - Date.now() / 1000;
+  if (segundos >= 3600) return horaDeMadrid(segundosEpoch);
+  const { valor, unidad } = formatearEspera(segundos);
+  return unidad ? `${valor} ${unidad}` : valor;
+}
+
+// Un tren, en su tarjeta. Lo que no está tachado sale en minutos si falta
+// menos de una hora («7 min»), y si no, como hora. Cuatro casos:
 //   en hora      17:50
 //   con retraso  ~17:42~ 17:47 / Retraso de 5 min      (tachada en rojo)
 //   sin directo  17:50 / Programado · sin confirmar
@@ -3032,11 +3043,11 @@ function crearTarjetaCercanias(tren) {
     hora = tachada;
     nota = `<span class="nota-cercanias nota-roja">${t(tren.estado === "cancelado" ? "cercanias.cancelado" : "cercanias.noPara")}</span>`;
   } else if (conRetraso) {
-    hora = `${tachada} <span class="hora-cercanias">${horaDeMadrid(tren.estimada)}</span>`;
+    hora = `${tachada} <span class="hora-cercanias">${esperaCercanias(tren.estimada)}</span>`;
     nota = `<span class="nota-cercanias nota-roja">${t("cercanias.retraso", { n: tren.retraso })}</span>`;
   } else {
     // En hora, adelantado (raro) o sin directo: una sola hora, la mejor que hay.
-    hora = `<span class="hora-cercanias">${horaDeMadrid(tren.estimada ?? tren.programada)}</span>`;
+    hora = `<span class="hora-cercanias">${esperaCercanias(tren.estimada ?? tren.programada)}</span>`;
     if (tren.estado === "programado") {
       nota = `<span class="nota-cercanias">${t("cercanias.programado")}</span>`;
     }

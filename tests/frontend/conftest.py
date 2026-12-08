@@ -27,6 +27,7 @@ import shutil
 import socketserver
 import subprocess
 import threading
+import time
 
 import pytest
 
@@ -398,6 +399,9 @@ LLEGADAS_CERCANIAS = {
         _tren_cercanias("puntual", "en_vivo", 1800000600, 1800000600, 0),
         _tren_cercanias("sin_dato", "programado", 1800000900),
         _tren_cercanias("cancelado", "cancelado", 1800000900),
+        # Relativo al reloj real: a menos de una hora sale en minutos. 450 s
+        # y no 420 para que el redondeo hacia abajo dé 7 aunque el test tarde.
+        _tren_cercanias("pronto", "en_vivo", int(time.time()) + 450, int(time.time()) + 450, 0),
     ],
 }
 
