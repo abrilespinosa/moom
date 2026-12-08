@@ -2,8 +2,9 @@
 Planificador multimodal: Metro, Metro Ligero y Cercanías.
 
 Sustituirá a planificador_metro.py, que solo conoce Metro. Se construye por
-partes: de momento, los pasillos entre redes y el algoritmo (RAPTOR), que
-aún no se alimenta con los datos reales.
+partes: los pasillos entre redes, el algoritmo (RAPTOR) y los adaptadores
+que convierten los datos de cada red en patrones. Falta exponerlo en un
+endpoint. Explicación completa, para leer sin código: docs/planificador.md.
 
 PASILLOS. Cada red tiene sus propios ids de estación: Sol es una estación de
 Metro (est_90_58) y otra de Cercanías (cer_18101), y para el planificador son
@@ -172,7 +173,14 @@ def _primera_subida(patron, i, listo):
     acumulado, sin rehacer la cuenta en cada una.
     """
     if patron["tipo"] == "frecuencia":
-        return listo + patron["intervalo"] - patron["acumulado"][i], None
+        # Fuera de horario (Metro cierra de 1:30 a 6:00) se espera a que
+        # abra. Las ventanas son las horas en que SALE algún tren de esta
+        # parada; sin ventanas, abierto siempre (la red de juguete).
+        for abre, cierra in patron.get("abierto", [(-INFINITO, INFINITO)]):
+            salida = max(listo, abre) + patron["intervalo"]
+            if salida <= cierra:
+                return salida - patron["acumulado"][i], None
+        return None
     viajes = patron["viajes"]
     j = bisect.bisect_left(viajes, listo, key=lambda viaje: viaje[i])
     return (None, viajes[j]) if j < len(viajes) else None
@@ -304,3 +312,159 @@ def _reconstruir(de_donde, patrones, k, parada):
             pasos.append({"tipo": "tren", "patron": id_, "desde": desde, "hasta": parada, "salida": salida, "llegada": hora})
             parada = desde
             k -= 1
+
+
+# ---------------------------------------------------------------------------
+# De los datos de cada red a patrones
+#
+# Todas las horas pasan a epoch (segundos desde 1970, como el horario de
+# Cercanías): así las tres redes comparten reloj y no hay que saber cuándo
+# empieza el día en Madrid, que el backend no sabe calcular (sin tzdata en
+# Vercel). El navegador manda la fecha de Madrid y cuántos segundos han
+# pasado desde su medianoche, y de ahí sale la medianoche en epoch.
+# ---------------------------------------------------------------------------
+
+UN_DIA = 24 * 3600
+
+# Metro abre a las 6:00 y cierra a la 1:30 todos los días (frequencies.txt
+# del GTFS: la primera franja empieza a las 6:05 y la última acaba a las
+# 2:00 con el último tren de cabecera hacia la 1:30).
+# ponytail: una sola ventana y un solo intervalo por línea (la media de 8:00
+# a 20:00 en laborable). De noche y en festivo pasan menos trenes y la espera
+# real es mayor; frequencies.txt tiene las franjas si hace falta afinarlo.
+METRO_ABRE = 6 * 3600
+METRO_CIERRA = 25 * 3600 + 30 * 60
+
+
+def _ventanas_metro(medianoche):
+    """La de anoche (por si se consulta de madrugada) y la de hoy."""
+    return [
+        (medianoche - UN_DIA + METRO_ABRE, medianoche - UN_DIA + METRO_CIERRA),
+        (medianoche + METRO_ABRE, medianoche + METRO_CIERRA),
+    ]
+
+
+def _recorridos_de_servicio(tramos):
+    """
+    Las dos secuencias de estaciones (ida y vuelta) de un servicio del grafo
+    de Metro, que solo guarda tramos sueltos. Comprobado el 2026-12-08: todos
+    son líneas rectas (dos extremos) salvo la 6 y la 12, circulares.
+
+    En las circulares la secuencia da DOS vueltas: un patrón no se puede
+    recorrer más allá de su última parada, y así se puede subir en
+    cualquier estación y viajar hasta una vuelta entera.
+    """
+    vecinos = {}
+    for a, b, _ in tramos:
+        vecinos.setdefault(a, set()).add(b)
+
+    extremos = sorted(e for e, v in vecinos.items() if len(v) == 1)
+    circular = not extremos
+    inicio = extremos[0] if extremos else min(vecinos)
+
+    secuencia = [inicio]
+    anterior = None
+    while True:
+        siguientes = sorted(vecinos[secuencia[-1]] - {anterior})
+        if not siguientes:
+            break
+        siguiente = siguientes[0]
+        if circular and siguiente == inicio:
+            break
+        anterior = secuencia[-1]
+        secuencia.append(siguiente)
+
+    if circular:
+        ida = secuencia * 2 + [inicio]
+        vuelta = ([inicio] + secuencia[:0:-1]) * 2 + [inicio]
+        return [ida, vuelta]
+    return [secuencia, secuencia[::-1]]
+
+
+def patrones_metro(grafo, medianoche):
+    segundos = {}
+    for id_, servicio in grafo["servicios"].items():
+        for a, b, s in servicio["tramos"]:
+            segundos[(id_, a, b)] = s
+
+    patrones = {}
+    for id_, servicio in grafo["servicios"].items():
+        for n, paradas in enumerate(_recorridos_de_servicio(servicio["tramos"])):
+            acumulado = [0]
+            for a, b in zip(paradas, paradas[1:]):
+                acumulado.append(acumulado[-1] + segundos[(id_, a, b)])
+            patrones[f"{id_}>{n}"] = {
+                "tipo": "frecuencia",
+                "linea": f"METRO-{servicio['linea']}",
+                "paradas": paradas,
+                "intervalo": servicio["intervalo"],
+                "acumulado": acumulado,
+                "abierto": _ventanas_metro(medianoche),
+                "estimada": servicio.get("estimada", False),
+            }
+    return patrones
+
+
+def servicios_del_dia(horario, fecha):
+    """
+    Los service_id del Metro Ligero que circulan en `fecha` (date): los de
+    su día de la semana dentro de su vigencia, cambiados por los festivos.
+    """
+    clave = fecha.strftime("%Y%m%d")
+    activos = {
+        id_
+        for id_, s in horario["servicios"].items()
+        if fecha.weekday() in s["dias"] and s["desde"] <= clave <= s["hasta"]
+    }
+    cambio = horario["excepciones"].get(clave, {"anade": [], "quita": []})
+    return (activos - set(cambio["quita"])) | set(cambio["anade"])
+
+
+def patrones_ligero(horario, fecha, medianoche):
+    """
+    Los tranvías de ayer y de hoy. Los de ayer, por los que salen pasada la
+    medianoche (25:30 del día anterior): sin ellos, a las 0:30 no habría
+    Metro Ligero.
+    """
+    patrones = {}
+    for dias_atras in (1, 0):
+        dia = fecha.fromordinal(fecha.toordinal() - dias_atras)
+        base = medianoche - dias_atras * UN_DIA
+        servicios = servicios_del_dia(horario, dia)
+        for n, patron in enumerate(horario["patrones"]):
+            destino = patrones.setdefault(f"{patron['linea']}#{n}", {
+                "tipo": "horario",
+                "linea": patron["linea"],
+                "paradas": patron["paradas"],
+                "viajes": [],
+            })
+            for servicio, viajes in patron["viajes"].items():
+                if servicio in servicios:
+                    destino["viajes"].extend([base + h for h in viaje] for viaje in viajes)
+    for patron in patrones.values():
+        patron["viajes"].sort()
+    return {k: v for k, v in patrones.items() if v["viajes"]}
+
+
+def patrones_cercanias(horario):
+    """
+    Del horario diario de Renfe (rama datos), ya en epoch. Un patrón por
+    línea y secuencia exacta de estaciones: un semidirecto que se salta
+    paradas es otro patrón, y así ningún tren adelanta a otro dentro de uno.
+    """
+    patrones = {}
+    for viaje in horario["viajes"].values():
+        paradas = tuple(p for p, _ in viaje["p"])
+        clave = (viaje["l"], paradas)
+        patron = patrones.setdefault(clave, {
+            "tipo": "horario",
+            "linea": viaje["l"],
+            "paradas": list(paradas),
+            "viajes": [],
+        })
+        patron["viajes"].append([h for _, h in viaje["p"]])
+    resultado = {}
+    for n, patron in enumerate(patrones.values()):
+        patron["viajes"].sort()
+        resultado[f"{patron['linea']}#{n}"] = patron
+    return resultado
