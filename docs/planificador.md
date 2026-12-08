@@ -1,0 +1,441 @@
+# El planificador multimodal
+
+Cómo funciona el planificador de rutas que combina **Metro, Metro Ligero y
+Cercanías**, por qué se hizo así y en qué punto está. Se actualiza con cada
+paso. Rama: `feat/multimodal-route-planner` (desde el 2026-12-08).
+
+Si solo quieres recordar una cosa: **el planificador busca por rondas; en
+cada ronda se permite un tren más, y solo enseña una ruta con más trenes si
+llega antes que las que usan menos.**
+
+---
+
+## 1. En qué punto está
+
+| Parte | Qué | Estado |
+|---|---|---|
+| 1 | Horario de Metro Ligero precalculado | Hecho |
+| 2 | Pasillos entre redes | Hecho |
+| 3 | El algoritmo (RAPTOR) | Hecho, probado con una red de juguete |
+| 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
+| 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
+| 6 | La interfaz | Hecha, en la rama; sin publicar |
+
+La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
+misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
+antiguo (`/metro/ruta`, `backend/planificador_metro.py`) sigue ahí pero el
+frontend ya no lo llama. **Cerrar líneas y tachar estaciones volvieron** el
+2026-12-08 sobre `/ruta` (Abril: «es esencial»); «menos transbordos» y el
+tiempo de transbordo a mano no, porque las tarjetas ya enseñan la ruta con
+menos trenes cuando existe.
+
+---
+
+## 2. Palabras que salen todo el rato
+
+- **GTFS**: el formato en que los operadores publican sus horarios. Son
+  varios `.txt` con columnas: `stops.txt` (paradas), `trips.txt` (viajes),
+  `stop_times.txt` (a qué hora pasa cada viaje por cada parada),
+  `frequencies.txt` (cada cuánto pasa, si no hay horas fijas),
+  `calendar.txt` (qué días circula cada servicio).
+- **Viaje**: un tren concreto, por ejemplo «el Cercanías C3 que sale de Sol
+  a las 18:38».
+- **Patrón**: una línea con una secuencia fija de estaciones, con todos los
+  viajes que paran exactamente en esas estaciones y en ese orden. Ejemplo:
+  «ML1 de Pinar de Chamartín a Las Tablas». Un semidirecto que se salta
+  paradas es otro patrón. RAPTOR trabaja con patrones.
+- **Patrón con horario**: se sabe la hora de cada tren (Metro Ligero,
+  Cercanías).
+- **Patrón con frecuencia**: solo se sabe cada cuánto pasa (Metro: «cada 4
+  min»).
+- **Pasillo**: andar de una estación a otra de **otra red**, por ejemplo de
+  Sol de Metro a Sol de Cercanías.
+- **Ronda**: una vuelta del algoritmo. En la ronda *k* se permite usar como
+  mucho *k* trenes.
+- **Frente de Pareto**: quedarse solo con las opciones que no son peores en
+  todo que otra. Aquí: una ruta con más trenes solo se guarda si llega
+  antes.
+- **Epoch**: segundos desde el 1-1-1970. Es como se guardan las horas dentro
+  del planificador para que las tres redes compartan reloj.
+- **Día de servicio**: en GTFS un día de trenes no acaba a medianoche. El
+  último tranvía de la noche del lunes se escribe «25:42» del lunes, no
+  «01:42» del martes.
+- **Dijkstra**: el algoritmo clásico de camino más corto. Lo usa el
+  planificador de Metro antiguo.
+- **Yen**: un añadido a Dijkstra para sacar la segunda, la tercera… mejor
+  ruta, bloqueando tramos de la primera. Con RAPTOR ya no hace falta: las
+  rondas dan las alternativas solas.
+
+---
+
+## 3. Cómo piensa RAPTOR
+
+RAPTOR (Delling, Pajor y Werneck, Microsoft Research, 2012). Está en
+`backend/planificador.py`, función `raptor()`.
+
+Hay una explicación interactiva con dibujo, paso a paso:
+<https://claude.ai/artifact/QgGsFGMNmahbQMugESF62S> (privada, de Abril).
+
+### El ejemplo
+
+```
+        L1 (horario)            L2 (horario)
+    A ──────────────── B ─────────────────── D
+    │   sale 9:02, 9:18   sale 9:10, 9:12    │
+    │                                        │
+    │                  C ── pasillo 5 min ── E
+    │                                        │
+    └──────────── M (frecuencia) ────────────┘
+         cada 10 min, tarda 25 min de A a D
+```
+
+Estás en A a las 9:00 y quieres ir a D. Cambiar de andén cuesta 4 min.
+
+1. **Ronda 0.** Solo sabes que estás en A a las 9:00. A queda «marcada»: es
+   desde donde se mirarán trenes en la ronda siguiente.
+2. **Ronda 1 (un tren).** Todo lo que sale de A:
+   - L1 de las 9:02: B a las 9:07 y C a las 9:12. Andando desde C, E a las
+     9:17.
+   - M no tiene horario: se supone que **se acaba de ir**. Esperas 10 min y
+     llegas a D a las 9:35.
+
+   Mejor llegada a D: **1 tren, 9:35**. Quedan marcadas B, C, E y D.
+3. **Ronda 2 (dos trenes).** Solo desde lo que mejoró en la ronda 1. En B
+   llegaste a las 9:07 y con el cambio de andén estás listo a las 9:11. El
+   L2 de las 9:10 se ha ido, coges el de las 9:12 y llegas a D a las 9:18.
+   9:18 es antes que 9:35: se guarda **2 trenes, 9:18**.
+4. **Ronda 3.** Nada mejora. No queda nada marcado y la búsqueda termina.
+
+Resultado: «directo en M, 9:35» y «L1 + L2, 9:18». Tú eliges si 17 min
+valen un transbordo.
+
+### Por qué es rápido
+
+En cada ronda solo se recorren los patrones que pasan por alguna estación
+que **mejoró** en la ronda anterior, y cada patrón de una sola pasada, de
+principio a fin. Con las tres redes de Madrid (126 patrones) una búsqueda
+tarda **1–3 ms**.
+
+### Las reglas que vigilan los tests
+
+`tests/test_raptor.py`, con la red del ejemplo (en segundos en vez de
+minutos):
+
+- Más trenes solo si se llega antes (Pareto).
+- El cambio de andén (`CAMBIO_DE_ANDEN`, 240 s) hace perder el tren justo.
+- En frecuencia se espera **el intervalo entero**, no la mitad.
+- Los pasillos funcionan.
+- Con varios destinos posibles cuenta el paseo final de cada uno.
+
+Cada regla se rompió a propósito para comprobar que su test falla.
+
+---
+
+## 4. De dónde sale cada red
+
+Todas las horas se convierten a **epoch**. El backend no sabe qué día es en
+Madrid (en Vercel no hay base de datos de zonas horarias), así que el
+navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
+
+### Metro: frecuencia (`patrones_metro`)
+
+- **No hay horas de trenes.** Comprobado el 2026-12-08: el GTFS de Metro solo
+  trae 120 viajes «plantilla» y `frequencies.txt`, con `exact_times` vacío en
+  sus 790 filas. Eso quiere decir que Metro **declara** que no sigue un
+  horario fijo. El GTFS oficial más nuevo sigue siendo el `20250527`.
+- Se usa el grafo que ya existía (`grafo_metro.json`): tiempos entre
+  estaciones (mediana de los laborables) e intervalo de cada línea (media de
+  8:00 a 20:00).
+- **Espera completa**: se supone que el tren se acaba de ir. Tira alto a
+  propósito, igual que la distancia andando de «Cerca de ti»: así un
+  transbordo a un tren con hora exacta no se pierde por optimismo. Las
+  llegadas que dependen de Metro son **aproximadas** y la ruta lo dirá.
+- **Horario de apertura**: de 6:00 a 1:30. Fuera de eso se espera a que abra.
+- Todas las líneas son rectas salvo la **6 y la 12, circulares**. En ellas el
+  patrón da dos vueltas, para poder subir en cualquier estación y viajar
+  hasta una vuelta entera.
+- La 7, la 9 y la 10 son dos servicios cada una (hay que cambiar de tren).
+- La Línea 3 no tiene viajes en el GTFS: sus tiempos son estimados (ver
+  `CLAUDE.md`, planificador de Metro).
+
+### Metro Ligero: horario (`patrones_ligero`)
+
+- Sale de `metro_ligero_horario.json`, que genera
+  `python -m scripts.precalcular_metro_ligero`. 3.001 tranvías en 8 patrones
+  (ida y vuelta de ML1, ML2, ML3 y ML4).
+- **Las horas del GTFS van una hora por detrás.** En los 3.001 viajes, la
+  hora escrita en el nombre del viaje es exactamente 60 min más tarde que la
+  de `stop_times.txt`. La buena es la del nombre: el primer tranvía de la
+  ML1 sale de Pinar de Chamartín hacia las **6:05** (confirmado por Abril) y
+  `stop_times` decía 5:05. El script suma 1 h.
+  **Pendiente:** si el GTFS está en hora UTC, en verano serían 2 h. Mirar un
+  tranvía real después del último domingo de marzo.
+- Cuatro tipos de día (lunes a jueves, viernes, sábado, domingo) y los
+  festivos cambiados en `calendar_dates.txt`: el 8-12-2026 va con horario de
+  domingo.
+- Se cargan los tranvías de **ayer y de hoy**, porque los de pasada la
+  medianoche son del día anterior.
+
+### Cercanías: horario (`patrones_cercanias`)
+
+- Sale del `horario.json` que la tarea diaria publica cada madrugada en la
+  rama `datos` (hoy y los dos días siguientes, ya en epoch). El backend lo
+  baja con una hora de caché.
+- Horas **redondeadas al minuto** (es lo que publica Renfe).
+- El GTFS de Renfe es de toda España; el script se queda con Madrid
+  (`route_id` que empieza por `10T`): 95 estaciones.
+- Un patrón por línea y secuencia exacta de estaciones.
+
+### Pasillos (`pasillos`)
+
+- Cada red tiene sus ids: Sol es `est_90_58` en Metro y `cer_18101` en
+  Cercanías. Sin pasillos, el planificador nunca propondría cambiar de red.
+- Se crean solos entre estaciones de **redes distintas a menos de 300 m**.
+  Tiempo: **240 s de cambio de red + el paseo** (distancia × 1,25 por el
+  rodeo, a 4,5 km/h). Salen 32.
+- Correcciones a mano en `backend/data/ajustes_metro/pasillos.csv`. Hoy:
+  **Gran Vía ↔ Sol Cercanías** (pasillo subterráneo directo, a 361 m).
+- **Recoletos ↔ Colón** se queda aunque no tengan correspondencia por
+  dentro: el pasillo significa «se puede ir andando».
+- **¿Por dentro o por la calle?** Columna `por` del mismo CSV: `dentro`,
+  `calle` o vacía. `/ruta` lo devuelve en cada paso de pasillo como
+  `porLaCalle` (`true`, `false` o `null`). La interfaz dice «Sal a la calle»
+  **solo** con `true`, es decir, solo si no se puede hacer el transbordo por
+  la estación (decisión de Abril). Con `null` no afirma nada: decir «por
+  dentro» donde no hay pasillo deja a alguien buscándolo. Hoy marcados: Gran
+  Vía ↔ Sol (`dentro`) y Colón ↔ Recoletos (`calle`); los otros 31, sin saber.
+
+---
+
+## 5. Las dos fases y el endpoint `/ruta`
+
+1. **Fase 1, buscar.** RAPTOR con los datos guardados: horarios y
+   frecuencias. Milisegundos.
+2. **Fase 2, afinar** (`afinar()` en `planificador.py`). Cada ruta que salió
+   se vuelve a recorrer paso a paso con lo que se sabe ahora:
+   - **Metro**: se pregunta al CRTM qué trenes pasan **solo en las
+     estaciones donde subes** (2 o 3 consultas a la vez, no cientos). Se
+     coge el primero de esa línea y ese sentido. Si no aparece, se queda la
+     espera supuesta y el paso sale como **aproximado**.
+   - **Cercanías**: se suma el retraso en vivo de cada tren, y los
+     cancelados se saltan (`renfe_client.obtener_actualizaciones()`).
+   - Al cambiar las horas, una ruta puede dejar de compensar o dejar de ser
+     posible (se fue el último tren), así que al final se vuelve a filtrar
+     el frente de Pareto.
+
+Por qué no todo en vivo desde el principio: RAPTOR explora cientos de
+estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
+
+### Cómo se sabe el sentido de un tren en vivo
+
+El CRTM da la línea y el destino de cada tren («2 → LAS ROSAS»). El tren
+sirve si su destino aparece **más adelante** en el patrón por el que vas.
+Para casar el destino con una estación nuestra se prueba primero el código
+del andén y luego el nombre. Medido el 2026-12-08 en 8 estaciones: 66 de 75
+trenes casan por el andén, 9 por el nombre y **ninguno se queda sin casar**.
+
+### El plazo de 1,5 s
+
+El CRTM tardó 0,4 s, 0,4 s y **3,5 s** en tres consultas seguidas a Sol.
+Esperar siempre al más lento hacía que cada ruta tardase ~2,2 s. Ahora la
+fase 2 espera **como mucho 1,5 s** (`PLAZO_EN_VIVO` en `main.py`): las
+estaciones que no han contestado se quedan con la espera supuesta. Con eso
+las respuestas tardan **0,5–1,2 s**.
+
+### Primero rápido, luego completo (decisión de Abril, 2026-12-08)
+
+Abril no quiere que se espere más, sino ver antes unas rutas rápidas y
+correctas, con un «cargando» abajo, y que las que tardan aparezcan después:
+
+1. El navegador pide `/ruta` normal. Responde en ≤ 1,5 s con lo que haya
+   llegado y dice `"pendientes": true` si alguna estación no contestó.
+2. Solo en ese caso pide `/ruta?...&completa=true`, que espera a todas.
+   Suele tardar menos de lo que parece: lo que llegó tarde a la primera
+   llamada ya está en la caché del CRTM (20 s), si cae en la misma
+   instancia del servidor.
+3. Las rutas siempre llegan **ordenadas por hora de llegada**. Si una que
+   tardó resulta mejor, pasa la primera.
+
+### El endpoint
+
+```
+GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
+```
+
+- `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
+  Cualquier otra cosa (una parada de autobús) da 404.
+- `fecha`: el día en Madrid. `segundos`: los que han pasado desde su
+  medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
+  horarias.
+- `completa`: `true` para esperar a todos los datos en vivo (ver arriba).
+- `andando`: segundos hasta llegar a pie al origen; los trenes salen de ahí.
+- `cerradas`: ids de línea separados por comas (`METRO-4__2___`). Se quitan
+  sus patrones antes de RAPTOR.
+- `tachadas`: ids de estación separados por comas, y `modo_tachadas`:
+  `corte` (por defecto; la vía queda cortada y cada patrón se parte en los
+  trozos de antes y de después) o `paso` (los trenes pasan sin parar; se
+  quita la parada y se conservan los tiempos). Sus pasillos se cierran en los
+  dos modos. Lo hace `aplicar_cortes()` / `pasillos_sin()`, puras, con tests
+  en `tests/test_raptor.py`. Como mucho 100 de cada; una estación desconocida
+  da 404.
+- Si el horario de Cercanías no se puede bajar o está caducado, se
+  planifica sin Cercanías y la respuesta lo dice (`"cercanias": false`).
+- La respuesta trae `pendientes` y las rutas ordenadas por llegada. Cada
+  ruta trae `llegada`, `trenes`, `aproximada` y sus `pasos`. Un paso de
+  tren lleva la línea (número y color), «hacia» (lo que pone en el andén),
+  desde, hasta, cuántas paradas, salida, llegada, `enVivo` y `aproximado`.
+  Un pasillo lleva desde, hasta y los segundos.
+
+**Lo que da la API en vivo del CRTM** (medido el 2026-12-08, **festivo**,
+17:51, 6 estaciones, una consulta cada una; repetir en laborable):
+
+- De 1 a 4 trenes por sentido. Cubre unos 5–15 min en líneas frecuentes y
+  hasta 35–40 min en las poco frecuentes (L9 a Arganda, ML2).
+- Resolución de 1 minuto.
+- A veces falta un sentido (Nuevos Ministerios sin la 10 hacia Puerta del
+  Sur), y en las cabeceras solo salían trenes llegando. **Hay que prever
+  siempre que falte el dato.**
+
+---
+
+## 6. Decisiones tomadas
+
+| Fecha | Decisión | Por qué |
+|---|---|---|
+| 2026-12-08 | Planificador multimodal y fiabilidad por línea, antes que el modo «Waze» | Es lo que diferencia a moom de las apps genéricas |
+| 2026-12-08 | Primero el planificador | |
+| 2026-12-08 | Pasillos automáticos por distancia + CSV de correcciones | Menos mantenimiento que una lista a mano |
+| 2026-12-08 | Horario real (RAPTOR) en vez de media espera | Cercanías pasa cada 15–30 min y la media engaña |
+| 2026-12-08 | Metro por frecuencia con espera completa, llegada «aproximada» | No hay horas de Metro; inventarlas daría precisión falsa |
+| 2026-12-08 | Dos fases: buscar con datos guardados, afinar en vivo | Velocidad + el dato que más se nota (tu primer tren) real |
+| 2026-12-08 | Recoletos ↔ Colón se queda como paseo por la calle | A veces compensa; la interfaz dirá que hay que salir |
+| 2026-12-08 | Vuelven cerrar líneas y tachar estaciones (corte o paso sin parar) | Abril: esencial para obras y huelgas |
+| 2026-12-08 | Primero rutas rápidas (≤ 1,5 s), luego las completas; la mejor siempre arriba | No hacer esperar: el CRTM a veces tarda 3,5 s |
+| 2026-12-08 | Se entra por un botón «Cómo llegar» junto al buscador (opción 1A) | Es la función principal; prima sobre el principio 6 de no entrar desde arriba |
+| 2026-12-08 | Rutas en tarjetas bajo el mapa; al pulsar una se despliega la ruta abierta (la espina) sin perder el mapa | Mezcla de las opciones 3A y 3B |
+| 2026-12-08 | Sin «Llegar a las…» | El backend no sabe buscar hacia atrás y no se enseña lo que no se puede cumplir |
+| 2026-12-08 | Estados: punto verde = en vivo, «≈» = aproximado, aviso discontinuo = cargando | Los de la maqueta 4 |
+| 2026-12-08 | «Sal a la calle» solo si no se puede hacer el transbordo por la estación | Columna `por` de `pasillos.csv` |
+
+---
+
+## 7. Límites conocidos
+
+- **Metro**: un solo intervalo por línea (el de laborable de día). De noche
+  y en festivo la espera real es mayor.
+- **Metro Ligero**: el desfase de +1 h puede ser +2 h en verano (sin
+  comprobar).
+- **La fase 2 solo rehace las rutas que encontró la fase 1.** Como la fase 1
+  supone lo peor en Metro, puede que una ruta que con el dato en vivo fuera
+  la mejor no llegue a encontrarse.
+- **Metro Ligero no usa tiempos en vivo**: su horario ya es exacto, y no
+  está comprobado si lo que da la API en vivo es más que ese horario.
+- Dentro de un patrón se supone que **ningún tren adelanta a otro**. Es lo
+  normal en una vía.
+- Origen y destino son estaciones; «desde donde estoy» vendrá con la
+  interfaz (RAPTOR ya admite varios orígenes con su paseo sumado).
+- Los pasillos se calculan todos contra todos (~80.000 parejas, 20 ms). Si
+  entran los autobuses (13.000 paradas) habrá que usar una rejilla.
+
+---
+
+## 7b. La interfaz (`frontend/app.js`, sección PLANIFICADOR)
+
+Lo que hace, en el orden en que pasa:
+
+1. Se entra por **«Cómo llegar»** junto al buscador (sale desde tu estación
+   más cercana si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
+   ficha de una estación (Metro, Metro Ligero o Cercanías) o por el **icono de
+   ruta** de un resultado del buscador.
+2. Los campos usan un `<datalist>` con las estaciones de las tres redes. Las
+   que no son de Metro llevan su red detrás («Sol (Cercanías)»): hay nombres
+   repetidos entre redes.
+3. Si el origen se puso solo, primero se calcula **el paseo** hasta la
+   estación por las calles (en el navegador, como antes) y se manda a `/ruta`
+   como `andando`: los trenes salen de cuando llegas, no de ahora.
+4. Llegan las **rápidas** y se pintan como tarjetas: hora de llegada grande,
+   duración desde ahora y número de trenes, las líneas con su color, y de
+   dónde y a qué hora sale el primer tren. La primera va desplegada.
+5. Si la respuesta trae `pendientes`, debajo sale **«Afinando con trenes en
+   vivo…»** y se piden las completas. Al llegar se reordena y la mejor pasa
+   arriba, desplegada, **salvo que hayas desplegado tú otra**: entonces se
+   respeta la tuya.
+6. La ruta desplegada es **la espina**: hora a la izquierda, nodo y trazo del
+   color de la línea, y la estación. Punto verde = en vivo; «≈» =
+   aproximada; «según horario» = Cercanías sin noticias de Renfe. Un cambio
+   de tren en la misma estación dice «cambia de andén»; un pasillo entre
+   redes dice «Sal a la calle» (solo con `porLaCalle: true`), «Por dentro»
+   (`false`) o solo «Andando hasta…» (sin dato).
+7. El mapa dibuja la ruta desplegada: cada tren por sus estaciones
+   (`recorrido`, que `/ruta` devuelve para eso), los pasillos y el paseo en
+   punteado. En móvil se encuadra por encima de la hoja.
+8. **«Cortes y ajustes»**, plegado bajo los campos: chips de todas las líneas
+   de Metro, Metro Ligero y Cercanías (pulsar cierra/reabre), un campo para
+   tachar estaciones y la casilla «pasan sin parar». Plegado, el resumen dice
+   cuántos cortes hay activos, para que una ruta rara no parezca un fallo. Sin
+   camino, el mensaje lo atribuye a los cortes. Los cortes viven en
+   `estadoRuta` y no van en la dirección: duran mientras la página esté
+   abierta.
+
+Tests: `tests/frontend/test_como_llegar.py` y
+`tests/frontend/test_paseo_a_la_estacion.py`. Las rápidas se miran con un
+`MutationObserver` porque en Chrome headless el tiempo es virtual y las
+completas llegan antes de la siguiente comprobación de `esperarA`.
+
+---
+
+## 8. Archivos
+
+| Archivo | Qué hay |
+|---|---|
+| `backend/planificador.py` | Pasillos, RAPTOR, los adaptadores de cada red y la fase 2 |
+| `backend/main.py` (sección PLANIFICADOR MULTIMODAL) | El endpoint `/ruta`: pide los datos en vivo y presenta el resultado |
+| `backend/data/precalculado/metro_ligero_horario.json` | Horario de Metro Ligero |
+| `backend/data/precalculado/grafo_metro.json` | Tiempos e intervalos de Metro (del planificador antiguo) |
+| `backend/data/ajustes_metro/pasillos.csv` | Correcciones de pasillos |
+| `scripts/precalcular_metro_ligero.py` | Genera el horario de Metro Ligero (`--zip` para usar uno ya bajado) |
+| `tests/test_pasillos.py` | Pasillos |
+| `tests/test_raptor.py` | El algoritmo, con la red de juguete |
+| `tests/test_red_planificador.py` | Los adaptadores, con datos reales |
+| `tests/test_ruta.py` | El endpoint, con las APIs sustituidas por datos de mentira |
+| `frontend/app.js` (sección PLANIFICADOR) | La interfaz |
+| `tests/frontend/test_como_llegar.py` | La interfaz en el navegador |
+
+---
+
+## 9. Historial
+
+- **Parte 1** (`df77414`): horario de Metro Ligero, con la corrección de +1 h.
+- **Parte 2** (`a656f71`, `d1f4f38`): pasillos entre redes, y Gran Vía ↔ Sol
+  a mano.
+- **Parte 3** (`13163fd`): RAPTOR con la red de juguete.
+- **Parte 4** (`73c440b`): los datos reales. Rutas probadas el 2026-12-08 a las 18:35
+  (festivo):
+  - Sol → Pinar de Chamartín: «L1 directo, 19:09» o «C3 hasta Chamartín +
+    L1, 19:04».
+  - Puerta del Sol → Aeropuerto T4: C4b hasta Chamartín + C1, 19:20.
+  - Alsacia → Estación de Aravaca: L2 + L6 + C10, 19:37.
+- **Parte 5**: endpoint `/ruta` y fase 2. Probado el 2026-12-08 a las 18:42
+  (festivo):
+  - Puerta del Sol → Pinar de Chamartín: L1 directo, 18:43 → 19:07, **en
+    vivo**.
+  - Alsacia → Estación de Aravaca: L2 en vivo hasta Ópera, R (aproximado)
+    hasta Príncipe Pío, C10 en vivo hasta Aravaca y andando; 19:37.
+  - Puerta del Sol → Aeropuerto T4: C4a en vivo hasta Nuevos Ministerios y
+    L8 (aproximado); 19:38.
+- **Parte 5b**: `pendientes`, `completa=true` y rutas ordenadas por llegada,
+  para enseñar primero lo rápido y luego lo completo.
+- **Parte 6, diseño**: maquetas en
+  <https://claude.ai/artifact/Ed7LVpXx1bE9rLLU326tic>; Abril eligió el
+  2026-12-08 (tabla de decisiones). En el backend, la columna `por` y el
+  campo `porLaCalle`.
+- **Parte 6, interfaz**: la vista nueva sobre `/ruta`, con `andando` y
+  `recorrido` añadidos al endpoint. De paso se arreglaron dos cosas de los
+  tests de navegador: el servidor de mentira atendía de uno en uno con una
+  cola de 5 y Chrome perdía `textos.js`/`app.js` en ~1 de cada 5 cargas; y
+  `escribirRuta()` soltaba su cerrojo con `setTimeout(0)`, que a veces llegaba
+  antes que el `hashchange`, y la vista se reabría sola.
+- **Cortes**: `cerradas`, `tachadas` y `modo_tachadas` en `/ruta`, y el
+  desplegable «Cortes y ajustes» recuperado del planificador antiguo, ahora
+  con Metro Ligero y Cercanías. Comprobado en real: con la 10 cerrada,
+  Alsacia → Aravaca pasa a ir por la 2, la R y la C7.

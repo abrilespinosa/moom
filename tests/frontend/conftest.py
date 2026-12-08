@@ -318,48 +318,72 @@ INCIDENCIAS = {
     ],
 }
 
-# Una ruta de Metro con transbordo y la L3 estimada, más una alternativa
-# directa, para el planificador. Misma forma que /metro/ruta.
-def _parada(id_, nombre):
+# El planificador: Alsacia -> Recoletos (Cercanías). Misma forma que /ruta.
+# Las horas van respecto a ahora porque la interfaz las cuenta desde ahí.
+L2 = {"id": "METRO-4__2___", "numero": "2", "color": "ED1C24", "colorTexto": "FFFFFF", "fuente": "METRO"}
+L3 = {"id": "METRO-4__3___", "numero": "3", "color": "FFD000", "colorTexto": "1F2937", "fuente": "METRO"}
+
+
+def _estacion(id_, nombre):
     return {"id": id_, "nombre": nombre}
 
 
-RUTA_METRO = {
-    "versionGtfs": "20250527",
-    "rutas": [
-        {
-            "segundos": 1380,
-            "esperaInicial": 150,
-            "estimada": True,
-            "tramos": [
-                {
-                    "servicio": "4__2___", "linea": "4__2___", "hacia": "Cuatro Caminos",
-                    "estimado": False, "segundos": 600,
-                    "paradas": [_parada("est_4_323", "Alsacia"), _parada("est_4_99", "Tirso de Molina")],
-                },
-                {
-                    "servicio": "4__3___", "linea": "4__3___", "hacia": "Moncloa",
-                    "estimado": True, "segundos": 330,
-                    "paradas": [_parada("est_4_99", "Tirso de Molina"), _parada("est_4_77", "Chueca")],
-                },
-            ],
-            "transbordos": [{"estacion": "est_4_99", "nombre": "Tirso de Molina", "segundos": 300}],
-        },
-        {
-            "segundos": 1620,
-            "esperaInicial": 150,
-            "estimada": False,
-            "tramos": [
-                {
-                    "servicio": "4__2___", "linea": "4__2___", "hacia": "Cuatro Caminos",
-                    "estimado": False, "segundos": 1470,
-                    "paradas": [_parada("est_4_323", "Alsacia"), _parada("est_4_77", "Chueca")],
-                },
-            ],
-            "transbordos": [],
-        },
-    ],
-}
+ALSACIA, TIRSO, CHUECA, RECOLETOS = (
+    _estacion("est_4_323", "Alsacia"),
+    _estacion("est_4_99", "Tirso de Molina"),
+    _estacion("est_4_77", "Chueca"),
+    _estacion("cer_18001", "Recoletos"),
+)
+
+
+def _tren(linea, desde, hasta, salida, llegada, en_vivo, hacia="Cuatro Caminos", estimada=False):
+    return {
+        "tipo": "tren", "linea": linea, "desde": desde, "hasta": hasta, "hacia": hacia,
+        "paradas": 1, "recorrido": [desde["id"], hasta["id"]], "salida": salida, "llegada": llegada,
+        "enVivo": en_vivo, "aproximado": not en_vivo, "estimada": estimada,
+    }
+
+
+def _pasillo(desde, hasta, llegada, segundos, por_la_calle):
+    return {"tipo": "pasillo", "desde": desde, "hasta": hasta, "segundos": segundos,
+            "llegada": llegada, "porLaCalle": por_la_calle}
+
+
+def _ruta(ruta):
+    """
+    Lo rápido sale con dos rutas y "pendientes"; lo completo (completa=true)
+    trae una tercera que llega ANTES, para ver que se reordena.
+    """
+    ahora = int(time.time())
+    transbordo = {
+        "llegada": ahora + 1700, "trenes": 2, "aproximada": True,
+        "pasos": [
+            _tren(L2, ALSACIA, TIRSO, ahora + 60, ahora + 660, True),
+            _tren(L3, TIRSO, CHUECA, ahora + 900, ahora + 1230, False, hacia="Moncloa", estimada=True),
+            _pasillo(CHUECA, RECOLETOS, ahora + 1700, 470, True),
+        ],
+    }
+    directa = {
+        "llegada": ahora + 2100, "trenes": 1, "aproximada": False,
+        "pasos": [
+            _tren(L2, ALSACIA, CHUECA, ahora + 300, ahora + 1700, True),
+            _pasillo(CHUECA, RECOLETOS, ahora + 2100, 400, False),
+        ],
+    }
+    # Con una línea cerrada no hay camino: así se ve el mensaje de los cortes.
+    if "cerradas=" in ruta:
+        return {"ahora": ahora, "cercanias": True, "pendientes": False, "rutas": []}
+    if "completa=true" not in ruta:
+        return {"ahora": ahora, "cercanias": True, "pendientes": True, "rutas": [transbordo, directa]}
+    mejor = {
+        "llegada": ahora + 1500, "trenes": 1, "aproximada": False,
+        "pasos": [
+            _tren(L2, ALSACIA, TIRSO, ahora + 120, ahora + 700, True),
+            _pasillo(TIRSO, RECOLETOS, ahora + 1500, 800, None),
+        ],
+    }
+    return {"ahora": ahora, "cercanias": True, "pendientes": False, "rutas": [mejor, transbordo, directa]}
+
 
 # Todas las horas de servicio con dato, subiendo de 10 a 100 viajeros por
 # autobús: así la hora actual siempre tiene nivel, sea cuando sea que se
@@ -428,7 +452,6 @@ BICIMAD = {
 RESPUESTAS = {
     "/bicimad": BICIMAD,
     "/cercanias/estacion/cer_18001": llegadas_cercanias,
-    "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,
     "/metro/parada/est_4_323": METRO_ALSACIA,
@@ -441,6 +464,20 @@ RESPUESTAS = {
     "/linea/EMT-027/afluencia": AFLUENCIA_27,
     "/parada/72": LLEGADAS_EMT,
 }
+
+
+class _Servidor(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    """
+    Con hilos y una cola de conexiones amplia. El TCPServer de serie atiende
+    de una en una con una cola de 5, y Chrome abre más a la vez al cargar la
+    página: las que no cabían se perdían y a veces textos.js y app.js no
+    llegaban a ejecutarse. Era la causa de los «el guion no llamó a
+    responder()» sueltos (medido el 2026-12-08: 7 de 36 cargas fallaban
+    antes, ver CLAUDE.md).
+    """
+
+    daemon_threads = True
+    request_queue_size = 64
 
 
 class _Manejador(http.server.SimpleHTTPRequestHandler):
@@ -456,8 +493,9 @@ class _Manejador(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def _responder_api(self, ruta):
-        if ruta in RESPUESTAS:
-            respuesta = RESPUESTAS[ruta]
+        # /ruta depende de la consulta (completa=true), que RESPUESTAS no ve.
+        if ruta == "/ruta" or ruta in RESPUESTAS:
+            respuesta = _ruta(self.path) if ruta == "/ruta" else RESPUESTAS[ruta]
             # Una función cuando el dato depende de la hora a la que se pide.
             if callable(respuesta):
                 respuesta = respuesta()
@@ -508,7 +546,7 @@ def sitio(tmp_path_factory):
     _sustituir_leaflet(directorio / "index.html")
 
     manejador = lambda *args: _Manejador(*args, directory=str(directorio))
-    servidor = socketserver.TCPServer(("127.0.0.1", 0), manejador)
+    servidor = _Servidor(("127.0.0.1", 0), manejador)
     hilo = threading.Thread(target=servidor.serve_forever, daemon=True)
     hilo.start()
 

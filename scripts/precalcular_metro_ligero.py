@@ -4,7 +4,7 @@ Precalcula Metro Ligero a partir del GTFS del CRTM:
     python -m scripts.precalcular_metro_ligero [--zip RUTA]
 
 Escribe backend/data/precalculado/metro_ligero.json con estaciones, líneas y
-colores. Se versiona, como cercanias.json, y se regenera a mano cuando el CRTM
+colores, y metro_ligero_horario.json con el horario para el planificador. Se versiona, como cercanias.json, y se regenera a mano cuando el CRTM
 publique un volcado nuevo. Sin --zip lo descarga (400 KB, sin clave).
 
 LO QUE SE COMPROBÓ ANTES DE ESCRIBIR ESTO (2026-12-07, volcado 20261118).
@@ -62,6 +62,10 @@ from backend.gtfs_loader import (
 # El portal de datos abiertos del CRTM (ArcGIS), el mismo enlace que da
 # Mobility Database (mdb-2802) como fuente oficial.
 URL_GTFS = "https://www.arcgis.com/sharing/rest/content/items/aaed26cc0ff64b0c947ac0bc3e033196/data"
+
+SALIDA_HORARIO = os.path.join(
+    os.path.dirname(__file__), "..", "backend", "data", "precalculado", "metro_ligero_horario.json"
+)
 
 SALIDA = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -137,6 +141,117 @@ def precalcular(carpeta):
     return {"paradas": paradas, "lineas": lineas, "colores": colores}
 
 
+# Las horas de stop_times van UNA HORA POR DETRÁS de la realidad. En los 3.001
+# viajes del volcado 20261118, la hora que lleva el propio trip_id
+# ("..._04:55:00_...") es exactamente 60 min más tarde que la primera de
+# stop_times, y la buena es la del trip_id: el primer tranvía de la ML1 en
+# Pinar de Chamartín sale hacia las 6:05 (lo confirmó Abril, que lo usa), y
+# stop_times decía 5:05. Parece exportado en UTC.
+# ponytail: desfase fijo. Si de verdad es UTC, en horario de verano serían
+# 2 h y esto se quedaría corto una hora. SIN COMPROBAR: mirar un tranvía real
+# después del último domingo de marzo.
+DESFASE_STOP_TIMES = 3600
+
+# Un viaje que, ya corregido, empieza antes de esta hora es de la noche
+# anterior (la ML1 cierra hacia la 1:40) y no del amanecer. Se pasa al
+# formato GTFS de "pasadas las 24": 1:01 -> 25:01 del mismo día de servicio.
+# El primer tranvía del día (Parla) sale a las 4:44.
+CORTE_MADRUGADA = 4 * 3600
+
+
+def _segundos(hora):
+    """'25:03:10' -> 90190. Pasadas las 24 h es el mismo día de servicio."""
+    h, m, s = hora.split(":")
+    return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+def horario(carpeta):
+    """
+    El horario de Metro Ligero agrupado como lo necesita el planificador.
+
+    A diferencia de Metro, este GTFS trae la hora de cada tranvía (comprobado
+    el 2026-12-08: frequencies.txt vacío, horas con segundos), y la llegada y
+    la salida coinciden en todas las paradas, así que basta una hora por
+    parada.
+
+    Un "patrón" es una línea con una secuencia concreta de estaciones. Todos
+    sus viajes paran en las mismas estaciones en el mismo orden, que es lo
+    que RAPTOR necesita para recorrerlos de una vez. Una misma línea puede
+    tener varios (viajes cortos, entradas a cocheras).
+
+    Los días: calendar.txt da cuatro tipos (lunes a jueves, viernes, sábado y
+    domingo) y calendar_dates.txt los cambia en los festivos. Se guardan tal
+    cual y el backend decide con la fecha que le mande el navegador, porque
+    el backend no sabe qué día es en Madrid (sin tzdata en Vercel).
+    """
+    estacion_de = _estacion_de_cada_anden(carpeta, "utf-8-sig")
+
+    def filas(nombre):
+        with open(f"{carpeta}/{nombre}", encoding="utf-8-sig") as archivo:
+            yield from csv.DictReader(archivo)
+
+    viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in filas("trips.txt")}
+
+    paradas_de = {}
+    for f in filas("stop_times.txt"):
+        paradas_de.setdefault(f["trip_id"], []).append(
+            (int(f["stop_sequence"]), estacion_de[f["stop_id"]], _segundos(f["departure_time"]))
+        )
+
+    patrones = {}
+    for viaje, paradas in paradas_de.items():
+        paradas.sort()
+        estaciones, horas = [], []
+        desfase = DESFASE_STOP_TIMES
+        if paradas[0][2] + desfase < CORTE_MADRUGADA:
+            desfase += 24 * 3600
+        for _, estacion, hora in paradas:
+            hora += desfase
+            # Dos andenes seguidos de la misma estación son un solo punto.
+            if estaciones and estaciones[-1] == estacion:
+                continue
+            estaciones.append(estacion)
+            horas.append(hora)
+        linea, servicio = viajes[viaje]
+        patron = patrones.setdefault(
+            (linea, tuple(estaciones)),
+            {"linea": f"METRO-{linea}", "paradas": estaciones, "viajes": {}},
+        )
+        patron["viajes"].setdefault(servicio, []).append(horas)
+
+    # ponytail: se supone que dentro de un patrón ningún tranvía adelanta a
+    # otro (ordenar por la primera hora ordena todas). Es lo normal en una
+    # vía; si un volcado lo rompe, RAPTOR daría llegadas algo peores, nunca
+    # imposibles.
+    for patron in patrones.values():
+        for lista in patron["viajes"].values():
+            lista.sort()
+
+    dias = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    servicios = {
+        f["service_id"]: {
+            "dias": [i for i, d in enumerate(dias) if f[d] == "1"],
+            "desde": f["start_date"],
+            "hasta": f["end_date"],
+        }
+        for f in filas("calendar.txt")
+    }
+    excepciones = {}
+    for f in filas("calendar_dates.txt"):
+        clave = "anade" if f["exception_type"] == "1" else "quita"
+        excepciones.setdefault(f["date"], {"anade": [], "quita": []})[clave].append(f["service_id"])
+
+    with open(f"{carpeta}/feed_info.txt", encoding="utf-8-sig") as archivo:
+        version = next(csv.DictReader(archivo))["feed_version"]
+
+    return {
+        "version": version,
+        "servicios": servicios,
+        "excepciones": excepciones,
+        "patrones": list(patrones.values()),
+    }
+
+
 def main():
     argumentos = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     argumentos.add_argument("--zip", help="GTFS ya descargado, en vez de bajarlo")
@@ -153,6 +268,7 @@ def main():
     with tempfile.TemporaryDirectory() as carpeta:
         zipfile.ZipFile(io.BytesIO(contenido)).extractall(carpeta)
         datos = precalcular(carpeta)
+        datos_horario = horario(carpeta)
 
     sin_recorrido = [l["numero"] for l in datos["lineas"] if not l["sentidos"]]
     print(
@@ -162,6 +278,11 @@ def main():
 
     with open(SALIDA, "w", encoding="utf-8") as archivo:
         json.dump(datos, archivo, ensure_ascii=False, separators=(",", ":"))
+
+    viajes = sum(len(v) for p in datos_horario["patrones"] for v in p["viajes"].values())
+    print(f"horario: {len(datos_horario['patrones'])} patrones, {viajes} viajes")
+    with open(SALIDA_HORARIO, "w", encoding="utf-8") as archivo:
+        json.dump(datos_horario, archivo, ensure_ascii=False, separators=(",", ":"))
 
 
 if __name__ == "__main__":

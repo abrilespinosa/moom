@@ -1,0 +1,83 @@
+"""
+Pasillos entre redes del planificador multimodal (backend/planificador.py).
+
+Sobre los datos precalculados reales: lo que más duele aquí es que un volcado
+nuevo mueva una estación o le cambie el id y un intercambiador deje de
+existir sin que nadie lo note.
+"""
+
+import pytest
+
+from backend.gtfs_loader import cargar_todas_las_paradas
+from backend.planificador import leer_ajustes, leer_por_la_calle, pasillos, red_de, segundos_andando
+
+ESTACIONES = cargar_todas_las_paradas()
+RED = {e["id"]: red_de(e) for e in ESTACIONES}
+
+
+@pytest.fixture(scope="module")
+def red():
+    return pasillos(ESTACIONES, leer_ajustes())
+
+
+def _une(red, a, b):
+    return any(otra == b for otra, _ in red.get(a, []))
+
+
+@pytest.mark.parametrize(
+    "a, b",
+    [
+        ("cer_18101", "est_90_58"),  # Sol: Cercanías y Metro
+        ("cer_18000", "est_90_54"),  # Atocha
+        ("cer_18002", "est_90_71"),  # Nuevos Ministerios
+        ("est_10_10", "est_4_202"),  # Colonia Jardín: Metro Ligero y Metro
+        ("est_10_1", "est_4_263"),   # Pinar de Chamartín
+    ],
+)
+def test_los_grandes_intercambiadores_estan_unidos(red, a, b):
+    assert _une(red, a, b) and _une(red, b, a)
+
+
+def test_nunca_une_dos_estaciones_de_la_misma_red(red):
+    for a, otros in red.items():
+        for b, _ in otros:
+            assert RED[a] != RED[b], (a, b)
+
+
+def test_es_simetrico_y_con_el_mismo_tiempo(red):
+    for a, otros in red.items():
+        for b, segundos in otros:
+            assert (a, segundos) in red[b]
+
+
+def test_mas_lejos_cuesta_mas():
+    # Con un máximo en vez de una suma, todos los pasillos salían iguales.
+    assert segundos_andando(3) < segundos_andando(228)
+
+
+def test_los_ajustes_quitan_y_crean_pasillos(tmp_path):
+    csv = tmp_path / "pasillos.csv"
+    csv.write_text(
+        "# comentario\n"
+        "a,b,segundos\n"
+        "est_90_58,cer_18101,-\n"       # Sol deja de estar unido
+        "est_10_23,cer_18101,900\n"     # Aravaca ML con Sol: lejísimos, a mano
+    )
+    red = pasillos(ESTACIONES, leer_ajustes(csv))
+    assert not _une(red, "cer_18101", "est_90_58")
+    assert ("cer_18101", 900) in red["est_10_23"]
+
+
+def test_por_la_calle_solo_afirma_lo_que_dice_el_csv(tmp_path):
+    csv = tmp_path / "pasillos.csv"
+    csv.write_text("a,b,segundos,por\nx,y,,calle\nx,z,300,dentro\ny,z,200,\n", encoding="utf-8")
+    calle = leer_por_la_calle(csv)
+    assert calle == {frozenset(("x", "y")): True, frozenset(("x", "z")): False}
+    # Una fila sin segundos no toca el tiempo automático.
+    assert leer_ajustes(csv) == {frozenset(("x", "z")): 300, frozenset(("y", "z")): 200}
+
+
+def test_colon_y_recoletos_van_por_la_calle():
+    from backend.main import POR_LA_CALLE
+    assert POR_LA_CALLE[frozenset(("est_4_58", "cer_18001"))] is True
+    assert POR_LA_CALLE[frozenset(("est_4_11", "cer_18101"))] is False

@@ -1,0 +1,24 @@
+# Correcciones a mano de los pasillos entre redes (backend/planificador.py).
+# Los pasillos se generan solos: toda pareja de estaciones de redes distintas
+# (Metro, Metro Ligero, Cercanías) a menos de 300 m en línea recta, con el
+# tiempo andando estimado. Aquí se corrige lo que salga mal:
+#
+#   segundos = número  -> crea el pasillo o cambia su tiempo
+#   segundos = -       -> quita el pasillo (no se comunican de verdad)
+#   segundos vacío     -> deja el tiempo automático
+#
+#   por = dentro       -> se cambia sin salir de la estación
+#   por = calle        -> hay que salir a la calle (la interfaz lo avisa)
+#   por vacío          -> no se sabe; la interfaz no dice ni una cosa ni otra
+#
+# La pareja vale en los dos sentidos. Explica el porqué, con la fecha, en una
+# línea de comentario justo encima.
+a,b,segundos,por
+# Gran Vía (Metro) y Sol (Cercanías): pasillo subterráneo directo, sin salir a
+# la calle (confirmado por Abril, 2026-12-08). Están a 361 m, fuera del radio
+# automático. Tiempo con la fórmula general (240 s + paseo): su longitud real
+# está sin medir y seguramente es algo menos.
+est_4_11,cer_18101,601,dentro
+# Colón (Metro) y Recoletos (Cercanías): no hay correspondencia subterránea,
+# se va por la calle (Abril, 2026-12-08).
+est_4_58,cer_18001,,calle

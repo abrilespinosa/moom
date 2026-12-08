@@ -1,5 +1,5 @@
 """
-Rutas en Metro desde el buscador: el icono de ruta de una estación abre el
+Cómo llegar desde el buscador: el icono de ruta de una estación abre el
 planificador con ella de destino y tu estación más cercana de origen, y el
 primer paso es el paseo hasta ella, calculado en el navegador por las calles.
 """
@@ -62,6 +62,7 @@ def test_el_icono_de_ruta_abre_el_planificador_desde_tu_estacion(render):
         document.querySelector("#lista-resultados .boton-ruta").click();
 
         await esperarA(() => document.querySelector(".ruta-andando"));
+        const pedida = performance.getEntriesByType("resource").map((e) => e.name).find((u) => u.includes("/ruta?"));
 
         const etiqueta = document.getElementById("ruta-origen-auto");
         responder({
@@ -70,7 +71,7 @@ def test_el_icono_de_ruta_abre_el_planificador_desde_tu_estacion(render):
           destino: document.getElementById("ruta-destino").value,
           etiquetaVisible: etiqueta.getBoundingClientRect().width > 0,
           primerPaso: document.querySelector(".ruta-pasos > li").textContent,
-          total: Number(document.querySelector(".ruta-minutos").textContent),
+          andando: Number(new URL(pedida).searchParams.get("andando")),
           puntoDelMapa: capasRutaMetro.some((c) => c._opciones?.dashArray),
         });
     """)
@@ -79,9 +80,11 @@ def test_el_icono_de_ruta_abre_el_planificador_desde_tu_estacion(render):
     assert resultado["origen"] == "Alsacia"
     assert resultado["destino"] == "Chueca"
     assert resultado["etiquetaVisible"]
-    assert resultado["primerPaso"].startswith("Andando hasta Alsacia")
-    # La ruta de mentira dura 1380 s (23 min) en Metro; el total suma el paseo.
-    assert resultado["total"] > 23
+    assert "Tu ubicación" in resultado["primerPaso"]
+    assert "Andando hasta Alsacia" in resultado["primerPaso"]
+    # El paseo se manda al backend: los trenes salen de cuando llegas a la
+    # estación, no de ahora. ~200 m son unos 3 minutos.
+    assert 60 < resultado["andando"] < 600
     assert resultado["puntoDelMapa"], "el paseo se dibuja en punteado"
 
 

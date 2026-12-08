@@ -1,0 +1,229 @@
+"""
+El planificador: «Cómo llegar», en Metro, Metro Ligero y Cercanías.
+
+El cálculo se prueba en tests/test_raptor.py y tests/test_ruta.py; aquí, lo
+que solo se ve en el navegador: la entrada junto al buscador, las tarjetas
+que se despliegan, el aviso mientras llegan las rutas completas y que la
+mejor pase arriba, «Sal a la calle» solo cuando toca, la ruta en el mapa y
+que se borre al salir, y la entrada desde la ficha de una estación.
+"""
+
+import pytest
+
+pytestmark = pytest.mark.navegador
+
+# Las líneas de la ruta que siguen puestas en el mapa. En el Leaflet de
+# mentira, una polilínea es la capa que guarda _puntos.
+LINEAS_EN_MAPA = "[...mapa._capas].filter((c) => c._puntos).length"
+
+
+def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
+    resultado = render(f"""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+
+        document.getElementById("boton-como-llegar").click();
+        await esperarA(() => vistaVisible() === "vista-ruta-metro");
+        const alAbrir = document.activeElement.id;
+
+        const escribir = (id, texto) => {{
+            const campo = document.getElementById(id);
+            campo.value = texto;
+            campo.dispatchEvent(new Event("input", {{ bubbles: true }}));
+        }};
+        // Las rápidas, con el aviso de que faltan trenes en vivo. Se miran con
+        // un observador y no esperando: con el tiempo virtual de Chrome, las
+        // completas llegan antes de la siguiente comprobación de esperarA.
+        let rapidas = null;
+        new MutationObserver(() => {{
+            if (!rapidas && document.querySelector(".ruta-afinando")) {{
+                rapidas = {{
+                    tarjetas: document.querySelectorAll(".ruta-tarjeta").length,
+                    primeraAbierta: document.querySelector(".ruta-tarjeta").classList.contains("abierta"),
+                }};
+            }}
+        }}).observe(resultadoRuta, {{ childList: true, subtree: true }});
+
+        escribir("ruta-origen", "Alsacia");
+        escribir("ruta-destino", "Recoletos (Cercanías)");
+        await esperarA(() => rapidas);
+
+        // Las completas: la nueva llega antes y pasa arriba, ya desplegada.
+        await esperarA(() => !document.querySelector(".ruta-afinando"));
+        // En epoch y no el texto de la hora: pasada la medianoche «00:04» va
+        // antes que «23:54» al ordenar texto.
+        const llegadas = estadoRuta.rutas.map((r) => r.llegada);
+        const abierta = document.querySelector(".ruta-tarjeta.abierta");
+        const completas = {{
+            tarjetas: document.querySelectorAll(".ruta-tarjeta").length,
+            laPrimeraEsLaAbierta: abierta === document.querySelector(".ruta-tarjeta"),
+            llegadaPrimera: estadoRuta.rutas[0].llegada,
+            llegadas,
+            // Pasillo sin dato (porLaCalle null): no dice ni calle ni dentro.
+            salALaCalle: !!abierta.querySelector(".ruta-sal-a-la-calle"),
+            pasillo: abierta.querySelector(".ruta-pasillo small").textContent,
+            lineasEnMapa: {LINEAS_EN_MAPA},
+            encuadrada: !!mapa._encuadre,
+            direccionUrl: location.hash,
+        }};
+
+        // La del transbordo: L3 aproximada y por la calle hasta Recoletos.
+        document.querySelectorAll(".ruta-cabecera")[1].click();
+        const conTransbordo = document.querySelector(".ruta-tarjeta.abierta");
+        const transbordo = {{
+            esLaSegunda: conTransbordo === document.querySelectorAll(".ruta-tarjeta")[1],
+            salALaCalle: conTransbordo.querySelector(".ruta-sal-a-la-calle")?.textContent,
+            cambiaDeAnden: conTransbordo.textContent.includes("Tirso de Molina · cambia de andén"),
+            enVivo: conTransbordo.querySelectorAll(".ruta-paso .punto-en-vivo").length,
+            aproximada: conTransbordo.querySelector(".ruta-llegada").textContent.startsWith("≈"),
+            lineasEnMapa: {LINEAS_EN_MAPA},
+        }};
+
+        // La directa: el pasillo va por dentro.
+        document.querySelectorAll(".ruta-cabecera")[2].click();
+        const porDentro = document.querySelector(".ruta-tarjeta.abierta .ruta-pasillo small").textContent;
+
+        document.getElementById("boton-volver-ruta").click();
+        responder({{
+            alAbrir, rapidas, completas, transbordo, porDentro,
+            vistaTrasVolver: vistaVisible(),
+            lineasTrasVolver: {LINEAS_EN_MAPA},
+        }});
+    """)
+
+    assert resultado["alAbrir"] == "ruta-origen", "el foco tiene que ir al primer campo vacío"
+    assert resultado["rapidas"] == {"tarjetas": 2, "primeraAbierta": True}
+
+    completas = resultado["completas"]
+    assert completas["tarjetas"] == 3 and completas["laPrimeraEsLaAbierta"]
+    assert completas["llegadas"] == sorted(completas["llegadas"])
+    assert not completas["salALaCalle"], "sin dato no se afirma que haya que salir"
+    assert completas["pasillo"].startswith("Andando hasta Recoletos (Cercanías)")
+    assert completas["lineasEnMapa"] == 2 and completas["encuadrada"]
+    assert completas["direccionUrl"] == "#/como-llegar/est_4_323/cer_18001"
+
+    transbordo = resultado["transbordo"]
+    assert transbordo["esLaSegunda"]
+    assert transbordo["salALaCalle"].startswith("Sal a la calle")
+    assert transbordo["cambiaDeAnden"]
+    assert transbordo["enVivo"] == 1, "solo la L2 va en vivo; la L3 es aproximada"
+    assert transbordo["aproximada"]
+    assert transbordo["lineasEnMapa"] == 3, "la ruta anterior tiene que borrarse del mapa"
+
+    assert resultado["porDentro"].startswith("Por dentro hasta Recoletos")
+    assert resultado["vistaTrasVolver"] == "vista-busqueda"
+    assert resultado["lineasTrasVolver"] == 0, "al salir no pueden quedar rayas en el mapa"
+
+
+def test_elegir_una_ruta_aguanta_la_llegada_de_las_completas(render):
+    """
+    Si la persona ya ha desplegado otra mientras se afinaban, no se le cambia
+    debajo del dedo: sigue abierta la suya aunque la nueva pase arriba.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        // La elección se hace justo al pintarse las rápidas, antes de que
+        // lleguen las completas (ver el observador del test anterior).
+        let elegida = null;
+        new MutationObserver(() => {
+            if (!elegida && document.querySelector(".ruta-afinando")) {
+                elegida = claveDeRuta(estadoRuta.rutas[1]);
+                document.querySelectorAll(".ruta-cabecera")[1].click();
+            }
+        }).observe(resultadoRuta, { childList: true, subtree: true });
+        abrirRutaMetro({ origen: PARADAS_POR_ID.get("est_4_323"), destino: PARADAS_POR_ID.get("cer_18001") });
+        await esperarA(() => elegida && estadoRuta.rutas.length === 3);
+        responder({
+            sigue: estadoRuta.abierta === elegida,
+            primeraCerrada: !document.querySelector(".ruta-tarjeta").classList.contains("abierta"),
+        });
+    """)
+
+    assert resultado == {"sigue": True, "primeraCerrada": True}
+
+
+def test_desde_una_estacion_se_abre_con_el_origen_puesto(render):
+    """
+    El botón sale en Metro y en Cercanías y no en autobús, y al pulsarlo el
+    origen ya está puesto y el foco espera en el destino. Se mide si se VE el
+    botón (caja con tamaño), no su atributo hidden, que el propio código
+    acaba de escribir.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const boton = document.getElementById("boton-ir-desde");
+        const seVe = () => boton.getBoundingClientRect().height > 0;
+
+        seleccionarParada(PARADAS_POR_ID.get("72"));
+        await esperarA(() => vistaVisible() === "vista-llegadas");
+        const enBus = seVe();
+
+        seleccionarParada(PARADAS_POR_ID.get("cer_18001"));
+        await esperarA(() => seVe());
+        const enCercanias = seVe();
+
+        seleccionarParada(PARADAS_POR_ID.get("est_4_323"));
+        await esperarA(() => seVe());
+
+        boton.click();
+        await esperarA(() => vistaVisible() === "vista-ruta-metro" && document.getElementById("ruta-origen").value);
+
+        responder({
+            enBus, enCercanias,
+            origen: document.getElementById("ruta-origen").value,
+            foco: document.activeElement.id,
+            siguePidiendoLlegadas: STOP_ID_METRO !== null,
+        });
+    """)
+
+    assert not resultado["enBus"], "en una parada de autobús no hay ruta en tren que pedir"
+    assert resultado["enCercanias"]
+    assert resultado["origen"] == "Alsacia"
+    assert resultado["foco"] == "ruta-destino"
+    assert not resultado["siguePidiendoLlegadas"], "la estación se suelta al entrar al planificador"
+
+
+def test_cerrar_una_linea_y_tachar_una_estacion(render):
+    """
+    Abril (2026-12-08): marcar que una línea cierra entera o unas estaciones
+    es esencial. Se comprueba lo que viaja al backend, que el resumen plegado
+    cuente los cortes y que sin camino lo diga por los cortes.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        abrirRutaMetro({ origen: PARADAS_POR_ID.get("est_4_323"), destino: PARADAS_POR_ID.get("cer_18001") });
+        await esperarA(() => document.querySelector(".ruta-tarjeta"));
+        const pedidas = () => performance.getEntriesByType("resource").map((e) => new URL(e.name))
+            .filter((u) => u.pathname.endsWith("/ruta"));
+
+        // Tachar Tirso de Molina con la vía cortada (lo de por defecto).
+        document.getElementById("ruta-tachar").value = "Tirso de Molina";
+        document.getElementById("ruta-boton-tachar").click();
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("tachadas")));
+        const conTachada = pedidas().find((u) => u.searchParams.get("tachadas")).searchParams;
+
+        // Cerrar la 2.
+        const chip = [...document.querySelectorAll("#ruta-lineas .chip-cerrable")].find((c) => c.textContent === "2");
+        chip.click();
+        await esperarA(() => document.querySelector(".ruta-mensaje"));
+        const conCerrada = pedidas().find((u) => u.searchParams.get("cerradas")).searchParams;
+
+        responder({
+            chips: [...document.querySelectorAll("#ruta-lineas .chip-cerrable")].map((c) => c.textContent),
+            tachadas: conTachada.get("tachadas"),
+            modo: conTachada.get("modo_tachadas"),
+            cerradas: conCerrada.get("cerradas"),
+            pulsada: document.querySelector("#ruta-lineas .chip-cerrable.cerrada")?.getAttribute("aria-pressed"),
+            resumen: document.querySelector("#ruta-ajustes summary").textContent,
+            etiquetaTachada: document.querySelector(".ruta-tachada").textContent,
+            mensaje: document.querySelector(".ruta-mensaje").textContent,
+        });
+    """)
+
+    # Solo líneas de tren, no de autobús: la 27 y la 270 de la EMT no salen.
+    assert "2" in resultado["chips"] and "27" not in resultado["chips"]
+    assert resultado["tachadas"] == "est_4_99" and resultado["modo"] == "corte"
+    assert resultado["cerradas"] == "METRO-4__2___"
+    assert resultado["pulsada"] == "true"
+    assert "2" in resultado["resumen"], "plegado, el resumen tiene que decir que hay cortes"
+    assert resultado["etiquetaTachada"].startswith("Tirso de Molina")
+    assert resultado["mensaje"].startswith("Con estos cortes")
