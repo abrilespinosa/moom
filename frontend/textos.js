@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS Y ALEMÁN ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN Y CHINO SIMPLIFICADO ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -1548,14 +1548,268 @@ const TEXTOS = {
     "ubicacion": "Mein Standort",
     "comoLlegar": "Route",
   },
+
+  "zh-Hans": {
+    "pagina.titulo": "Moom — 马德里实时公共交通",
+    "idioma.elegir": "语言",
+
+    "subtitulo.buscar": "搜索站点或线路",
+    "subtitulo.llegadas": "即将到站",
+    "subtitulo.linea": "线路走向",
+    "subtitulo.avisos": "EMT 运营公告",
+    "subtitulo.planos": "线路图和票价",
+    "subtitulo.ruta": "路线规划",
+    "buscador.etiqueta": "搜索站点或线路",
+    "buscador.placeholder": "搜索站点或线路…",
+    "filtros.grupo": "按交通网络筛选",
+    "filtros.todos": "全部",
+    "filtros.todos.titulo": "所有交通方式",
+    "filtros.urbano": "市区公交",
+    "filtros.urbano.titulo": "市区公交（EMT）",
+    "filtros.interurbano": "城际公交",
+    "filtros.interurbano.titulo": "城际公交（CRTM）",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Metro 和 Metro Ligero",
+    "filtros.cercanias": "Cercanías",
+    "filtros.cercanias.titulo": "Renfe Cercanías",
+    "filtros.bicimad": "BiciMAD",
+    "filtros.bicimad.titulo": "BiciMAD 站点",
+    "accesibles.etiqueta": "无障碍",
+    "accesibles.aria": "仅显示 Metro 和 Cercanías 的无障碍车站",
+    "accesibles.titulo": "仅显示 Metro 和 Cercanías 的无障碍车站",
+    "accesibles.nota":
+      "只有 Metro 和 Cercanías 公布各站的无障碍信息。<strong>EMT 市区公交和城际公交的所有车辆均提供无障碍设施</strong>，但各站的人行道和路缘情况暂无数据。",
+
+    "grupo.favoritos": "收藏",
+    "grupo.cerca": "附近站点",
+    "grupo.recientes": "最近查看",
+    "grupo.sinResultados": "未找到结果",
+    "grupo.lineas": "线路",
+    "grupo.paradas": "站点",
+    "favoritos.pista": "点击星标即可收藏站点和线路，方便在这里查看。",
+    "favoritos.quitar": "取消收藏",
+    "favoritos.guardar": "添加到收藏",
+    "favoritos.sinLlegadas": "暂无到站信息",
+
+    "red.EMT": "市区公交",
+    "red.CRTM": "城际公交",
+    "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
+    "red.CERCANIAS": "Cercanías",
+
+    "ficha.linea": ({ numero, nombre, red }) => `${red} ${numero} 号线，${nombre}。查看线路走向。`,
+    "ficha.parada": ({ partes }) => `${partes}。查看即将到站的班次。`,
+    "ficha.codigo": ({ codigo }) => `站点 ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `站点 ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `线路 ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `距离 ${distancia}`,
+    "ficha.comoLlegar": ({ nombre }) => `规划前往 ${nombre} 的路线`,
+    "distancia.alLado": "就在附近",
+    "distancia.titulo": "步行时间为估算值，按直线距离加上绕行余量计算",
+
+    "error.sinServidor": "无法连接服务器，因此地图暂未显示站点。请检查网络连接并刷新页面。",
+    "error.llegadas": "无法更新到站信息，当前显示的时间可能已过时。",
+    "error.tiemposMetro": "无法更新时间，当前显示的时间可能已过时。",
+    "error.trenes": "无法更新列车位置。",
+    "error.cercanias": "无法更新 Cercanías 的列车信息。",
+    "cercanias.horaPrevista": "预计到站",
+    "cercanias.retraso": ({ n }) => `晚点 ${n} 分钟`,
+    "cercanias.programado": "按时刻表 · 暂未确认",
+    "cercanias.cancelado": "已取消",
+    "cercanias.noPara": "不停靠本站",
+    "cercanias.sinHorario": "Cercanías 时刻表暂未更新，请稍后再试。",
+    "error.recorrido": "无法加载此线路的走向。",
+    "error.sinGeolocalizacion": "你的浏览器不支持定位。",
+    "error.ubicacion": "无法获取你的位置，请检查浏览器的定位权限。",
+
+    "llegadas.buscandoTrenes": "正在查询下一班列车…",
+    "llegadas.buscandoBuses": "正在查询到站信息…",
+    "llegadas.sinBuses": "目前没有公交车驶向本站。",
+    "llegadas.sinTrenes": "目前没有列车驶向本站。",
+    "llegadas.errorParada": "无法获取此站点的到站信息。",
+    "llegadas.errorEstacion": "无法获取此车站的到站时间。",
+    "llegadas.llegando": "即将到站",
+    "llegadas.estaLlegando": "即将到站",
+    "llegadas.min": "分钟",
+    "llegadas.luego": "随后",
+    "llegadas.perderAutobus": "你可能赶不上这班公交车",
+    "llegadas.perderTren": "你可能赶不上这班列车",
+    "llegadas.ahoraMismo": "刚刚",
+    "llegadas.haceSegundos": ({ n }) => `${n} 秒前`,
+    "llegadas.haceMinutos": ({ n }) => `${n} 分钟前`,
+    "llegadas.actualizado": ({ hace }) => `${hace}更新`,
+    "llegadas.tuTardas": ({ tiempo }) => `步行 ${tiempo}`,
+    "llegadas.verRuta": "在地图上查看这班公交车的行驶路线",
+    "llegadas.quitarRuta": "隐藏地图上的路线",
+    "llegadas.verRecorridoLinea": ({ numero }) => `查看 ${numero} 号线的走向`,
+    "llegadas.linea": ({ numero }) => `${numero} 号线`,
+    "globo.llegaEn": ({ tiempo }) => `${tiempo}后到站`,
+    "globo.llegaA": ({ hora }) => `${hora} 到站`,
+    "globo.linea": ({ linea, destino }) => `${linea} 号线 → ${destino}`,
+    "bicimad.disponibles": ({ bicis, anclajes }) => `${bicis} 辆车 · ${anclajes} 个空车位`,
+    "bicimad.fueraDeServicio": "暂停服务",
+    "bicimad.desconocida": "暂无可用信息",
+    "bicimad.noAlquila": "暂不可借车",
+    "bicimad.noDevuelve": "暂不可还车",
+    "bicimad.cargando": "正在加载站点…",
+    "bicimad.sinDatos": "BiciMAD 暂无响应",
+    "bicimad.cercaDelMapa": "地图中心附近",
+    "bicimad.estacionAria": ({ partes }) => `${partes}。在地图上查看。`,
+    "tren.sentido": ({ destino }) => `开往 ${destino}`,
+    "volver": "返回",
+    "volver.corto": "返回",
+    "volver.aBuscar": "返回搜索",
+    "comoLlegarDesdeAqui": "从这里出发",
+
+    "acc.universal": "全面无障碍",
+    "acc.universal.detalle": "设有电梯或坡道，并提供其他无障碍设施",
+    "acc.ascensor": "设有电梯或坡道",
+    "acc.ascensor.detalle": "无其他无障碍设施",
+    "acc.medidas": "无电梯或坡道",
+    "acc.medidas.detalle": "提供其他无障碍设施，但没有电梯或坡道",
+    "acc.cercaniasTrenes": "车站和列车均提供无障碍设施",
+    "acc.cercaniasTrenes.detalle": "据 Renfe 线路图",
+    "acc.cercaniasEstacion": "车站提供无障碍设施",
+    "acc.cercaniasEstacion.detalle": "部分列车不提供无障碍设施，详情请查询 Renfe",
+
+    "linea.paradas": ({ n }) => `${n} 站`,
+    "linea.hacia": ({ destino }) => `开往 ${destino}`,
+    "linea.sentido": ({ n }) => `方向 ${n}`,
+    "linea.sinRecorrido": "暂无线路走向",
+    "linea.sinRecorrido.texto": "该线路的开放数据未提供站点列表。你仍可在地图上查看站点和到站时间。",
+    "linea.paradaAria": ({ n, nombre }) => `第 ${n} 站，${nombre}。查看即将到站的班次。`,
+    "linea.paradaFueraDelMapa": "地图上没有此站点",
+    "horarios.titulo": "时刻表",
+    "horarios.sinDatos": "开放数据中没有此线路的时刻表。",
+    "horarios.sinTiposDeDia": "此线路的开放数据未区分工作日、周六和周日，因此所有发车时间一并列出。",
+    "horarios.hacia": ({ destino }) => `开往 ${destino}`,
+    "horarios.otroExtremo": "另一端终点站",
+    "horarios.cada": ({ n }) => `每 ${n} 分钟一班`,
+    "horarios.abrirHoja": "查看时刻表原图 ↗",
+    "horarios.hojaAlt": ({ sentido }) => `马德里交通联盟发布的此线路方向 ${sentido} 的时刻表。`,
+    "horarios.hojaError": "无法加载此方向的时刻表，请尝试在新标签页中打开。",
+    "horarios.buscando": "正在查询时刻表…",
+    "horarios.error": "无法加载时刻表。",
+    "afluencia.titulo": "客流 · 测试版",
+    "afluencia.verEnParada": ({ linea }) => `${linea} 号线客流（测试版）`,
+    "afluencia.titular": ({ hora, nivel }) => `${hora}:00 通常${nivel}`,
+    "afluencia.sinServicio": ({ hora }) => `${hora}:00 通常没有班次`,
+    "afluencia.nivel.tranquila": "较空",
+    "afluencia.nivel.normal": "客流适中",
+    "afluencia.nivel.concurrida": "较拥挤",
+    "afluencia.dia": "日期",
+    "afluencia.barrasEtiqueta": "各时段客流，请选择时段",
+    "afluencia.barra": ({ hora, nivel }) => `${hora}:00，${nivel}`,
+    "afluencia.sugerencia": ({ hora }) => `${hora}:00 通常人更少。`,
+    "afluencia.hayAvisos": "今天 EMT 发布了此线路的公告，车辆可能绕行。",
+    "afluencia.verAviso": "查看公告",
+    "afluencia.cortes": ({ evento }) => `${evento}：市中心通常有道路封闭，车辆可能绕行或跳过你的站点。当天的客流估算仅供参考。`,
+    "afluencia.evento.nochebuena": "平安夜",
+    "afluencia.evento.nochevieja": "跨年夜",
+    "afluencia.evento.vispera-reyes": "1 月 5 日三王节游行",
+    "afluencia.evento.semana-santa": "圣周",
+    "afluencia.evento.lunes-de-pascua": "复活节星期一",
+    "afluencia.evento.puente": "连休假期",
+    "afluencia.evento.orgullo": "骄傲游行日",
+    "afluencia.evento.maraton": "马德里马拉松",
+    "afluencia.perfil.evento": ({ evento }) => `其他年份的同一活动日（${evento}）`,
+    "afluencia.perfil.LA": "同期各周的工作日",
+    "afluencia.perfil.SA": "同期各周的周六",
+    "afluencia.perfil.FE": "同期各周的周日和节假日",
+    "afluencia.nota": ({ perfil, desde, hasta }) =>
+      `根据 EMT 从 ${desde} 到 ${hasta} 的开放数据，参考${perfil}估算。该数据比较整条线路的上车人数和运营车辆数，无法反映单辆车的拥挤程度。`,
+    "afluencia.sinDatos": "EMT 未公布此线路的客流数据。",
+    "afluencia.buscando": "正在计算…",
+    "afluencia.error": "无法加载客流数据。",
+
+    "avisos.enCurso": "生效中",
+    "avisos.programada": "即将生效",
+    "avisos.terminada": "已结束",
+    "avisos.sinFechas": "暂无日期",
+    "avisos.nEnCurso": ({ n }) => `${n} 条生效中`,
+    "avisos.nProgramados": ({ n }) => `${n} 条即将生效`,
+    "avisos.nAvisosProgramados": ({ n }) => `${n} 条即将生效的公告`,
+    "avisos.ninguno": "目前没有生效的公告",
+    "avisos.verPdf": "查看官方公告（PDF）↗",
+    "avisos.enTusLineas": ({ n }) => `你关注的线路有 ${n} 条公告`,
+    "avisos.deServicio": ({ n }) => `${n} 条运营公告`,
+    "avisos.enEspanol": "EMT 的公告原文为西班牙语。",
+
+    "info.planos": "线路图",
+    "info.tarifas": "车票和票价",
+    "info.accesibilidad": "无障碍出行",
+    "info.pestanaNueva": "（在新标签页中打开）",
+    "info.vigencia": "票价自 2026 年 1 月 1 日起生效",
+    "info.web": "网页",
+    "info.accesibilidad.html": `
+      <p>在 <strong>Metro</strong> 中，你可以查看各站是否设有电梯或坡道，并按此筛选。242 个车站中有 166 个符合条件，其余车站未列入官方名单。</p>
+      <p><strong>Cercanías</strong> 的 95 个车站中，有 41 个在 Renfe 官方线路图和开放数据中均标为无障碍。部分车站提供无障碍设施，但并非所有列车都提供，站点详情会注明这一点。</p>
+      <p><strong>公交站没有逐站的无障碍数据</strong>。EMT 未公布此类信息，CRTM 的大多数站点使用默认值，因此无法判断各站的人行道和路缘情况。</p>
+      <p>以下适用于 <strong>所有</strong> EMT 公交站：</p>
+      <ul>
+        <li>所有公交车都采用 <strong>低地板设计并设有坡道</strong>。</li>
+        <li>自 2023 年 5 月起，所有站点均配有 <strong>NaviLens 识别码</strong>，覆盖 4,499 个候车亭和 1,041 根站牌杆。该系统经 ONCE 和 CERMI 验证。用手机摄像头在移动中也能识别，最远可达 15 米，并可语音播报线路和等候时间。</li>
+      </ul>
+      <p>据马德里自治区政府，<strong>所有城际公交车</strong>均提供无障碍设施。各站的人行道和路缘情况暂无数据。</p>`,
+
+    "ruta.origen": "起点",
+    "ruta.origenAuto": "· 离你最近的车站",
+    "ruta.destino": "终点",
+    "ruta.origen.placeholder": "出发站",
+    "ruta.destino.placeholder": "到达站",
+    "ruta.intercambiar": "交换起点和终点",
+    "ruta.intercambiar.titulo": "交换",
+    "ruta.eligeEstaciones": "请从 Metro、Metro Ligero 和 Cercanías 的车站中选择起点和终点。",
+    "ruta.mismaEstacion": "起点和终点是同一车站。",
+    "ruta.error": "无法规划路线，请检查网络连接后重试。",
+    "ruta.sinCamino": "目前没有可到达的铁路路线。",
+    "ruta.nParadas": ({ n }) => `${n} 站`,
+    "ruta.estimado": "预计用时",
+    "ruta.andandoHasta": ({ estacion }) => `步行至 ${estacion}`,
+    "ruta.aproximada": " · 估算距离",
+    "ruta.ajustes": "停运与设置",
+    "ruta.ajustesActivos": ({ n }) => `停运与设置（${n} 项生效）`,
+    "ruta.lineasCerradas": "停运线路（点击停用）",
+    "ruta.estacionesTachadas": "已停用车站",
+    "ruta.tachar": "停用",
+    "ruta.tachar.placeholder": "车站",
+    "ruta.tachar.aria": "选择要停用的车站",
+    "ruta.pasoSinParar": "列车通过已停用车站时不停靠（关闭此选项会中断该区段）",
+    "ruta.reabrirLinea": ({ numero }) => `恢复 ${numero} 号线`,
+    "ruta.cerrarLinea": ({ numero }) => `停用 ${numero} 号线`,
+    "ruta.reabrirEstacion": "恢复此车站",
+    "ruta.sinCaminoConCortes": "当前停运设置下没有可到达的铁路路线，请恢复一条线路或一个车站。",
+    "ruta.duracion": ({ tiempo, n }) => `${tiempo} · 乘坐 ${n} 班列车`,
+    "ruta.saleDe": ({ estacion, hora }) => `${hora} 从 ${estacion} 出发`,
+    "ruta.hacia": ({ destino }) => `开往 ${destino}`,
+    "ruta.enVivo": "实时",
+    "ruta.horaAproximada": "估算时间",
+    "ruta.segunHorario": "按时刻表",
+    "ruta.cambiaDeAnden": "换站台",
+    "ruta.salALaCalle": ({ tiempo, estacion }) => `出站步行至 ${estacion} · ${tiempo}`,
+    "ruta.porDentro": ({ tiempo, estacion }) => `站内步行至 ${estacion} · ${tiempo}`,
+    "ruta.andandoA": ({ tiempo, estacion }) => `步行至 ${estacion} · ${tiempo}`,
+    "ruta.tuUbicacion": "你的位置",
+    "ruta.afinando": "正在根据实时列车信息调整路线…",
+    "ruta.afinandoDetalle": "更早到达的路线会排在首位。",
+    "ruta.sinCercanias": "Cercanías 时刻表暂不可用，本次路线未包含该网络。",
+
+    "pie.planos": "线路图和票价",
+    "pie.privacidad": "隐私",
+    "pie.privacidad.titulo": "隐私与使用条款",
+    "divisor": "调整面板宽度",
+    "divisor.titulo": "拖动以调整面板宽度（双击重置）",
+    "ubicacion": "我的位置",
+    "comoLlegar": "路线",
+  },
 };
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt", "de"];
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // Español para quien tenga el navegador en español o en otra lengua de
 // España (un madrileño con el móvil en catalán lee español sin problema);
-// francés, italiano, portugués y alemán con el navegador en esos idiomas e inglés para el resto.
+// Los idiomas disponibles se eligen según el navegador, con inglés de respaldo.
 // La elección manual se recuerda y manda sobre lo anterior.
 function idiomaInicial() {
   try {
@@ -1570,6 +1824,7 @@ function idiomaInicial() {
   if (/^it\b/.test(preferido)) return "it";
   if (/^pt\b/.test(preferido)) return "pt";
   if (/^de\b/.test(preferido)) return "de";
+  if (/^zh(?:-hans\b|(?:-(?:cn|sg))?$)/.test(preferido)) return "zh-Hans";
   return "en";
 }
 
@@ -1655,12 +1910,26 @@ const DIAS_EN_ALEMAN = {
 };
 const INICIALES_EN_ALEMAN = { L: "Mo", M: "Di", X: "Mi", J: "Do", V: "Fr", S: "Sa", D: "So" };
 
+const DIAS_EN_CHINO = {
+  "Laborables": "工作日",
+  "Lunes a jueves": "周一至周四",
+  "Viernes": "周五",
+  "Lunes a sábado": "周一至周六",
+  "Sábados": "周六",
+  "Fines de semana": "周末",
+  "Domingos y festivos": "周日及节假日",
+  "Todos los días": "每天",
+  "Sin servicio": "无班次",
+};
+const INICIALES_EN_CHINO = { L: "周一", M: "周二", X: "周三", J: "周四", V: "周五", S: "周六", D: "周日" };
+
 const DIAS_POR_IDIOMA = {
   en: [DIAS_EN_INGLES, INICIALES_EN_INGLES],
   fr: [DIAS_EN_FRANCES, INICIALES_EN_FRANCES],
   it: [DIAS_EN_ITALIANO, INICIALES_EN_ITALIANO],
   pt: [DIAS_EN_PORTUGUES, INICIALES_EN_PORTUGUES],
   de: [DIAS_EN_ALEMAN, INICIALES_EN_ALEMAN],
+  "zh-Hans": [DIAS_EN_CHINO, INICIALES_EN_CHINO],
 };
 
 function diasEnIdioma(dias) {
@@ -1671,11 +1940,24 @@ function diasEnIdioma(dias) {
   return dias
     .split(", ")
     .map((inicial) => iniciales[inicial] ?? inicial)
-    .join(", ");
+    .join(IDIOMA === "zh-Hans" ? "、" : ", ");
+}
+
+// «452 min» no se lee de un vistazo: pasada la hora va en horas y minutos.
+// Las abreviaturas latinas se conservan; en chino se usan las unidades locales.
+function duracionLegible(minutos) {
+  const chino = IDIOMA === "zh-Hans";
+  const unidadMinutos = chino ? "分钟" : "min";
+  if (minutos < 60) return `${minutos} ${unidadMinutos}`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  const unidadHoras = chino ? "小时" : "h";
+  const duracionHoras = `${horas} ${unidadHoras}`;
+  return resto === 0 ? duracionHoras : `${duracionHoras} ${resto} ${unidadMinutos}`;
 }
 
 // Para los textos de contenido que viven en las propias tablas de app.js
-// (planos, tarifas): cada uno es { es: "...", en: "...", fr: "...", it: "...", pt: "...", de: "..." }.
+// (planos, tarifas), con una clave por idioma.
 function enIdioma(texto) {
   return typeof texto === "object" && texto !== null ? texto[IDIOMA] ?? texto.es : texto;
 }
@@ -1688,7 +1970,7 @@ function aplicarTextosFijos() {
   document.documentElement.lang = IDIOMA;
   document.title = t("pagina.titulo");
   // El selector de la cabecera: la pastilla enseña el idioma activo.
-  document.getElementById("idioma-actual").textContent = IDIOMA.toUpperCase();
+  document.getElementById("idioma-actual").textContent = IDIOMA === "zh-Hans" ? "中文" : IDIOMA.toUpperCase();
   document.getElementById("boton-idioma").value = IDIOMA;
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));

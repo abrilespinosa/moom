@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>隐私与使用条款 — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← 返回地图</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a></p>
+    <h1>隐私与使用条款</h1>
+    <p class="actualizado">最后更新：2026 年 12 月 4 日</p>
+    <p>如有歧义，以<a href="privacidad.html" lang="es" hreflang="es">西班牙语版本</a>为准。</p>
+
+    <p>Moom 是一个非营利个人项目，在地图上实时显示马德里的公共交通信息。它没有用户账户，不销售任何商品，也不靠广告维持运营。</p>
+
+    <h2>隐私</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moom 不收集、存储或向任何地方发送你的个人数据。</strong>网站没有账户、数据库或访问分析。
+        如果你分享位置，<strong>你的精确位置仅保留在你的设备上</strong>。
+      </p>
+    </div>
+
+    <h3>你的位置</h3>
+    <p>
+      点击定位按钮后，浏览器会请求授权，并将坐标提供给页面。浏览器在本地使用坐标将地图居中，并计算各站点的距离。
+      <strong>你的精确位置不会发送给 Moom 服务器或任何第三方</strong>，也不会被保存。关闭标签页后，这些坐标就会消失。
+      即使不授权，其他功能也可以照常使用。
+    </p>
+    <p>
+      有一种情况只会用到粗略位置：如果你授权时完整站点列表仍在下载，浏览器会向 Moom 服务器请求
+      <strong>大致范围内的站点</strong>，让你更快开始使用。系统会将你的坐标四舍五入到小数点后两位，
+      对应边长约 1 公里的网格，无法据此确定你在哪条街或哪栋建筑。Moom 不保存这个范围，
+      但和其他访问网址一样，它可能留在托管服务商的技术日志中。站点的精确排序随后由你的浏览器计算。
+    </p>
+    <p>
+      从当前位置规划 Metro 路线时也是如此。<strong>前往车站的步行路线由浏览器计算</strong>。
+      浏览器按同样约 1 公里的网格分块下载道路地图。服务器只知道请求了哪些地图块，收不到你的精确位置。
+      因此，Moom 不使用需要知道你具体出发位置的外部路线规划服务。
+    </p>
+
+    <h3>浏览器会保存什么</h3>
+    <p>Moom <strong>不使用 Cookie</strong>。浏览器通过 <code>localStorage</code> 在本地保存以下四项，这些信息不会发送到服务器：</p>
+    <ul>
+      <li><strong>收藏</strong>（<code>moom:favoritos</code>）：只保存你用星标标记的站点和线路编号，也包括在站点详情中收藏的线路。</li>
+      <li><strong>最近查看的三个站点</strong>（<code>moom:recientes</code>）：只保存站点编号，以便下次访问时显示。</li>
+      <li><strong>面板宽度</strong>（<code>moom:ancho-panel</code>）：拖动分隔条时选定的宽度。</li>
+      <li><strong>语言</strong>（<code>moom:idioma</code>）：西班牙语、英语、法语、意大利语、葡萄牙语、德语或简体中文。只有你通过页眉的语言菜单修改时才会保存。</li>
+    </ul>
+    <p>这些设置只保存在你的设备上，不会用于识别或追踪你。你随时可以在浏览器中清除本站数据。</p>
+
+    <h3>浏览器会向哪些第三方发出请求</h3>
+    <p>虽然 Moom 不收集个人数据，但浏览器需要向其他服务器请求文件来绘制地图。与其他网络请求一样，请求会携带你的 IP 地址。完整列表如下：</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>服务提供方</th>
+            <th>用途</th>
+            <th>接收的信息</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>提供地图图像</td>
+            <td>你的 IP 地址及正在查看的地图区域</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>提供线路时刻表图片，仅在展开时加载</td>
+            <td>你的 IP 地址及正在查看的线路</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>托管网站</td>
+            <td>访问日志中的 IP 地址</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>字体和绘制地图的 <strong>Leaflet</strong> 库都<strong>由本站域名提供</strong>，这样打开地图时就不会因加载这些资源而将你的 IP 地址发送给 Google 或 CDN。</p>
+    <p>
+      <strong>到站时间</strong>由 <strong>Moom 服务器</strong>向 EMT、CRTM 和 Renfe 请求。它们只会看到服务器的 IP 地址。
+      <strong>时刻表图片</strong>是例外：只有在你展开某条线路的时刻表时，浏览器才会直接从马德里交通联盟下载这些图片。
+    </p>
+
+    <h3>你的权利</h3>
+    <p>《通用数据保护条例》赋予你访问、更正和删除个人数据的权利。Moom 不保留你的个人数据。如有疑问，可以在<a href="https://github.com/abrilespinosa/moom">项目仓库</a>中提交议题。</p>
+
+    <h2>使用条款</h2>
+
+    <h3>时间为估算值</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>为免错过公交车或列车，请勿只依赖 Moom。</strong>到站时间来自 EMT、CRTM 和 Renfe 的公开 API，可能有误、延迟或缺失。
+        对于城际公交，Moom 无法确定显示的时间来自正在行驶的车辆，还是仅来自计划时刻表。
+      </p>
+    </div>
+    <p>
+      距离和步行时间均为<strong>估算值</strong>。「附近站点」按直线距离加上绕行街区的余量计算。
+      Metro 路线的步行段依据 OpenStreetMap 道路，可能未反映施工或通道封闭。
+      如有疑问，请以 <a href="https://www.emtmadrid.es">EMT Madrid</a>、
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>、
+      <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid">Renfe Cercanías</a>
+      和 <a href="https://www.crtm.es">CRTM</a> 的官方信息为准。
+    </p>
+
+    <h3>免责声明</h3>
+    <p>Moom 按现状免费提供，不保证功能正常、服务可用或信息准确。服务可能随时中断，恕不另行通知，尤其是在所依赖的 API 发生变化时。发布者不对使用本服务造成的损失承担责任。</p>
+
+    <h3>合理使用</h3>
+    <p>你可以自由使用 Moom。请勿发送大量自动化请求。Moom 依赖第三方 API，其中一个有每日限额。滥发请求会影响本项目之外的公共服务。</p>
+
+    <h2>知识产权</h2>
+    <p>Moom 的<strong>源代码</strong>按照 <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MIT 许可证</a>开放。</p>
+    <p>
+      <strong>数据</strong>适用各自的条款。时刻表、站点和车辆位置数据来自
+      <strong>EMT de Madrid（Mobility Labs）</strong>和
+      <strong>Consorcio Regional de Transportes de Madrid</strong>，并受各自开放数据门户的条款约束。
+      根据 EMT 的使用条款，本项目明确注明其数据来源为 <strong>EMT Madrid MobilityLabs</strong>。
+      Cercanías 的时刻表、晚点和位置数据来自 <strong>Renfe</strong>，由其在
+      <a href="https://data.renfe.com">data.renfe.com</a> 按照
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a> 许可证发布。
+      Moom 整合这些数据，并移除马德里市内车站名称中的「Madrid-」前缀。
+      <strong>BiciMAD</strong> 的可用车辆和空车位数据来自 <strong>EMT de Madrid</strong> 的 GBFS 数据源，
+      采用知识共享非商业性使用许可证。地图来自 <strong>OpenStreetMap</strong> 和 <strong>CARTO</strong>，
+      步行路线所用道路数据 © OpenStreetMap 贡献者，采用 ODbL 许可证。
+      字体包括 Rasmus Andersson 的 <strong>Inter</strong> 及 <strong>Noto Sans SC</strong>，均采用 SIL Open Font License 1.1。
+    </p>
+    <p>
+      Moom 使用的 CRTM API（<code>crtm.es/widgets/api</code>）为其官网组件提供数据。
+      此 API 公开且无需身份验证，但<strong>没有公开的文档或使用条款</strong>。
+      Moom 通过缓存和按数据实际更新频率设置请求间隔来控制请求量。该接口没有稳定性保证，也没有明确的使用许可。
+    </p>
+    <p>Moom 与 EMT、Metro de Madrid、Renfe 或 CRTM 无隶属关系，也未获得它们的支持或背书。</p>
+
+    <footer>
+      <p>Moom 是 Abril Espinosa 的个人项目。源代码和技术细节见 <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>。</p>
+    </footer>
+  </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
+</body>
+</html>
