@@ -22,7 +22,7 @@ from backend.planificador import (
     raptor,
     servicios_del_dia,
 )
-from backend.planificador_metro import cargar_grafo
+from backend.planificador import cargar_grafo
 
 with open(os.path.join(DIRECTORIO_PRECALCULADO, "metro_ligero_horario.json"), encoding="utf-8") as _a:
     LIGERO = json.load(_a)
@@ -104,3 +104,30 @@ def test_de_alsacia_a_aravaca_acaba_en_metro_ligero(dia):
     assert rutas
     ultimo = [p for p in rutas[-1]["pasos"] if p["tipo"] == "tren"][-1]
     assert patrones[ultimo["patron"]]["linea"] == "METRO-10__ML2___"
+
+
+# Los dos de abajo vienen de los tests del planificador antiguo
+# (test_planificador_metro.py), borrado con él el 2026-12-09: vigilan el grafo
+# de Metro, que el planificador nuevo sigue usando.
+
+
+def test_todas_las_lineas_estan_y_la_3_va_marcada_como_estimada():
+    grafo = cargar_grafo()
+    assert len({s["linea"] for s in grafo["servicios"].values()}) == 13
+    linea_3 = [s for s in grafo["servicios"].values() if s["linea"] == "4__3___"]
+    assert linea_3 and all(s["estimada"] for s in linea_3)
+    assert not any(s["estimada"] for s in grafo["servicios"].values() if s["linea"] != "4__3___")
+
+
+def test_la_7_partida_obliga_a_cambiar_de_tren():
+    """
+    MetroEste es otro tren aunque la línea se llame igual: de Pitis a Hospital
+    del Henares hay que cambiar. Si los dos tramos se fundieran, saldría un
+    viaje directo y más corto de lo real.
+    """
+    patrones = patrones_metro(cargar_grafo(), MEDIANOCHE)
+    red = pasillos(cargar_todas_las_paradas(), leer_ajustes())
+    rutas = raptor(patrones, red, {"est_4_154": MEDIANOCHE + 12 * 3600}, {"est_4_296": 0})
+    trenes = [p for p in rutas[0]["pasos"] if p["tipo"] == "tren"]
+    assert [patrones[p["patron"]]["linea"] for p in trenes] == ["METRO-4__7___"] * 2
+    assert trenes[0]["patron"] != trenes[1]["patron"]
