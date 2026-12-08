@@ -1135,12 +1135,13 @@ function describirDistancia(metros) {
   // Por debajo de un minuto el número sobra y encima suena raro ("0 min").
   const tiempo = minutos < 1 ? t("distancia.alLado") : duracionLegible(minutos);
 
-  const distancia =
-    metros < 1000
-      ? `${Math.round(metros / 10) * 10} m` // redondeado a 10m: es una estimación, no un GPS
-      : `${(metros / 1000).toFixed(1)} km`;
+  return `${distanciaLegible(metros)} · ${tiempo}`;
+}
 
-  return `${distancia} · ${tiempo}`;
+function distanciaLegible(metros) {
+  return metros < 1000
+    ? `${Math.round(metros / 10) * 10} m` // redondeado a 10m: es una estimación, no un GPS
+    : `${(metros / 1000).toFixed(1)} km`;
 }
 
 function crearEtiquetaDistancia(parada) {
@@ -5111,8 +5112,9 @@ function pintarRutaElegida() {
   const transbordos = ruta.transbordos.length;
 
   const total = elemento("div", "ruta-total");
-  total.appendChild(elemento("span", "ruta-minutos", String(minutos(ruta.segundos))));
-  total.appendChild(elemento("span", "ruta-unidad", "min"));
+  total.appendChild(elemento("span", "ruta-minutos"));
+  total.appendChild(elemento("span", "ruta-unidad"));
+  pintarTotalRuta(total, minutos(ruta.segundos));
   total.appendChild(
     elemento(
       "span",
@@ -5474,7 +5476,7 @@ async function pintarPaseo(ruta) {
     elemento(
       "small",
       "",
-      `${Math.round(camino.metros / 10) * 10} m${camino.aproximado ? t("ruta.aproximada") : t("ruta.porLaCalle")}`
+      `${distanciaLegible(camino.metros)}${camino.aproximado ? t("ruta.aproximada") : t("ruta.porLaCalle")}`
     )
   );
   fila.appendChild(texto);
@@ -5482,8 +5484,8 @@ async function pintarPaseo(ruta) {
   resultadoRuta.querySelector(".ruta-pasos")?.prepend(fila);
 
   // El total ya incluye el paseo: es lo que tardas desde donde estás.
-  const total = resultadoRuta.querySelector(".ruta-minutos");
-  if (total) total.textContent = String(minutos(ruta.segundos + segundos));
+  const total = resultadoRuta.querySelector(".ruta-total");
+  if (total) pintarTotalRuta(total, minutos(ruta.segundos + segundos));
   const resumen = resultadoRuta.querySelector(".ruta-resumen");
   if (resumen) resumen.textContent = `${t("ruta.minAndando", { tiempo: duracionLegible(minutos(segundos)) })} · ${resumen.textContent}`;
 
@@ -5495,6 +5497,21 @@ async function pintarPaseo(ruta) {
       lineCap: "round",
     }).addTo(mapa)
   );
+}
+
+// El número grande del total. Desde una hora pasa a «4 h 26 min»: «266 min»
+// obliga a hacer la cuenta, y sale en cuanto el origen está lejos de Metro.
+function pintarTotalRuta(total, minutosTotales) {
+  const grande = total.querySelector(".ruta-minutos");
+  const unidad = total.querySelector(".ruta-unidad");
+  if (minutosTotales < 60) {
+    grande.textContent = String(minutosTotales);
+    unidad.textContent = "min";
+    return;
+  }
+  const resto = minutosTotales % 60;
+  grande.textContent = String(Math.floor(minutosTotales / 60));
+  unidad.textContent = resto === 0 ? "h" : `h ${resto} min`;
 }
 
 function dibujarRutaEnMapa(ruta) {
