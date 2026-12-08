@@ -1,0 +1,11 @@
+# Correcciones a mano de los pasillos entre redes (backend/planificador.py).
+# Los pasillos se generan solos: toda pareja de estaciones de redes distintas
+# (Metro, Metro Ligero, Cercanías) a menos de 300 m en línea recta, con el
+# tiempo andando estimado. Aquí se corrige lo que salga mal:
+#
+#   segundos = número  -> crea el pasillo o cambia su tiempo
+#   segundos = -       -> quita el pasillo (no se comunican de verdad)
+#
+# La pareja vale en los dos sentidos. Explica el porqué, con la fecha, en una
+# línea de comentario justo encima.
+a,b,segundos
