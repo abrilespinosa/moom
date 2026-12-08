@@ -9,3 +9,8 @@
 # La pareja vale en los dos sentidos. Explica el porqué, con la fecha, en una
 # línea de comentario justo encima.
 a,b,segundos
+# Gran Vía (Metro) y Sol (Cercanías): pasillo subterráneo directo, sin salir a
+# la calle (confirmado por Abril, 2026-12-08). Están a 361 m, fuera del radio
+# automático. Tiempo con la fórmula general (240 s + paseo): su longitud real
+# está sin medir y seguramente es algo menos.
+est_4_11,cer_18101,601
