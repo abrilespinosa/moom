@@ -222,7 +222,7 @@ def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
 def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
     """
     Iba pegado encima de la hoja recogida, y al desplegarla quedaba tapado
-    (reportado el 2026-12-08). En la búsqueda va dentro del buscador; en las
+    (reportado el 2026-12-08). En la búsqueda cuelga del buscador; en las
     otras vistas vuelve a flotar sobre el mapa.
     """
     resultado = render("""

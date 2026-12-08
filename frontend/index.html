@@ -110,6 +110,12 @@
           placeholder="Buscar parada o línea..." data-t-placeholder="buscador.placeholder"
           autocomplete="off"
         />
+        <!-- La entrada al planificador (decisión de Abril, 2026-12-08). Va con
+             el buscador, así que en móvil flota con él sobre el mapa. -->
+        <button id="boton-como-llegar" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
+          <span data-t="comoLlegar">Cómo llegar</span>
+        </button>
       </div>
 
       <!-- Los filtros van DEBAJO del buscador: se acota lo que ya hay en
@@ -304,48 +310,6 @@
         </label>
       </div>
       <datalist id="ruta-estaciones"></datalist>
-
-      <div id="ruta-criterio" role="group" aria-label="Qué ruta prefieres" data-t-aria-label="ruta.criterio">
-        <button type="button" data-criterio="rapida" aria-pressed="true" data-t="ruta.rapida">Más rápida</button>
-        <button type="button" data-criterio="menos_transbordos" aria-pressed="false" data-t="ruta.menosTransbordos">Menos transbordos</button>
-      </div>
-
-      <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por
-           debajo del pliegue, que es lo que se ha venido a ver. -->
-      <details id="ruta-ajustes">
-        <summary data-t="ruta.ajustes">Cortes y ajustes</summary>
-
-        <p class="ruta-ajuste-titulo" id="titulo-lineas-cerradas" data-t="ruta.lineasCerradas">Líneas cerradas (pulsa para cerrar)</p>
-        <div id="ruta-lineas" role="group" aria-labelledby="titulo-lineas-cerradas"></div>
-
-        <p class="ruta-ajuste-titulo" data-t="ruta.estacionesTachadas">Estaciones tachadas</p>
-        <div class="ruta-tachar">
-          <input id="ruta-tachar" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación" aria-label="Estación que tachar" data-t-placeholder="ruta.tachar.placeholder" data-t-aria-label="ruta.tachar.aria" />
-          <button id="ruta-boton-tachar" type="button" data-t="ruta.tachar">Tachar</button>
-        </div>
-        <div id="ruta-tachadas"></div>
-        <label class="ruta-casilla">
-          <input type="checkbox" id="ruta-paso" />
-          <span data-t="ruta.pasoSinParar">Los trenes pasan por las tachadas sin parar (si no, la vía queda cortada)</span>
-        </label>
-
-        <label class="ruta-deslizador">
-          <span><span data-t="ruta.transbordoAndando">Transbordo andando</span> <b id="ruta-valor-transbordo">4 min</b></span>
-          <input type="range" id="ruta-transbordo" min="1" max="10" step="0.5" value="4" />
-        </label>
-
-        <label class="ruta-deslizador">
-          <span data-t="ruta.esperaAlSubir">Espera al subir</span>
-          <select id="ruta-espera">
-            <option value="" data-t="ruta.esperaMedia">La media de cada línea</option>
-            <option value="0" data-t="ruta.sinEspera">Sin espera (ya estoy en el andén)</option>
-            <option value="120">2 min</option>
-            <option value="240">4 min</option>
-            <option value="360">6 min</option>
-          </select>
-        </label>
-      </details>
 
       <div id="ruta-resultado" aria-live="polite"></div>
     </div>

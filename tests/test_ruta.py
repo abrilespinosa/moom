@@ -67,6 +67,9 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
     directa = r.json()["rutas"][0]
     tren = directa["pasos"][-1]
     assert tren["linea"]["numero"] == "1" and tren["enVivo"] and not directa["aproximada"]
+    # El recorrido va de la estación de subida a la de bajada, para el mapa.
+    assert tren["recorrido"][0] == tren["desde"]["id"] and tren["recorrido"][-1] == "est_4_263"
+    assert len(tren["recorrido"]) == tren["paradas"] + 1
     assert r.json()["cercanias"] is False  # el horario de mentira está caducado
 
 
@@ -111,3 +114,23 @@ def test_las_rutas_salen_de_la_que_llega_antes_a_la_que_llega_despues(monkeypatc
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_10_23", "fecha": fecha, "segundos": segundos})
     assert [ruta["llegada"] for ruta in r.json()["rutas"]] == [1000, 2000]
+
+
+def test_el_paseo_retrasa_la_salida(sin_red):
+    # Con 10 minutos andando hasta Sol, ningún tren puede salir antes de que
+    # llegues: el de dentro de un minuto ya no te sirve.
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    antes = time.time()
+    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha,
+                                     "segundos": segundos, "andando": 600})
+    tren = next(p for p in r.json()["rutas"][0]["pasos"] if p["tipo"] == "tren")
+    assert tren["salida"] >= antes + 600
+
+
+def test_el_paseo_se_valida(sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha,
+                                     "segundos": segundos, "andando": -1})
+    assert r.status_code == 422

@@ -3,8 +3,8 @@ Metro Ligero en el navegador.
 
 Viaja como fuente "METRO" con "ligero": true (ver redDe() en app.js), así que
 hereda todo lo de Metro. Lo que se prueba aquí es lo que NO debe heredar o
-debe verse distinto: su tesela y su nombre de red, y que no entre en el
-planificador, cuyo grafo es solo de Metro. La estación se crea en el propio
+debe verse distinto: su tesela y su nombre de red. Y que entre en el
+planificador, que desde 2026-12-08 es multimodal. La estación se crea en el propio
 guion para no cambiar los datos de mentira que comparten los demás tests.
 """
 
@@ -13,7 +13,7 @@ import pytest
 pytestmark = pytest.mark.navegador
 
 
-def test_se_ve_como_metro_ligero_y_no_entra_en_el_planificador(render):
+def test_se_ve_como_metro_ligero_y_entra_en_el_planificador(render):
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0);
 
@@ -37,7 +37,7 @@ def test_se_ve_como_metro_ligero_y_no_entra_en_el_planificador(render):
             iconoDelMapa: iconoNormalPara(ligero) === ICONOS.METRO_LIGERO.normal,
             rutaLigero: !!fichaLigero.querySelector(".boton-ruta"),
             rutaMetro: !!fichaMetro.querySelector(".boton-ruta"),
-            enElPlanificador: estacionesDeMetro().some((p) => p.id === ligero.id),
+            enElPlanificador: estacionesPlanificables().some((p) => p.id === ligero.id),
             pasaElFiltroMetro,
         });
     """)
@@ -45,9 +45,9 @@ def test_se_ve_como_metro_ligero_y_no_entra_en_el_planificador(render):
     assert resultado["icono"].endswith("tesela-metro-ligero.svg")
     assert "Metro Ligero" in resultado["etiqueta"]
     assert resultado["iconoDelMapa"]
-    # El planificador: ni botón de ruta ni estación elegible. La de Metro sí,
-    # para que el test no pase por no pintar el botón nunca.
-    assert resultado["rutaMetro"] and not resultado["rutaLigero"]
-    assert not resultado["enElPlanificador"]
+    # Desde el planificador multimodal (2026-12-08) Metro Ligero entra: botón
+    # de ruta y estación elegible, igual que Metro.
+    assert resultado["rutaMetro"] and resultado["rutaLigero"]
+    assert resultado["enElPlanificador"]
     # Decisión de la autora: sin chip propio, sale con el de Metro.
     assert resultado["pasaElFiltroMetro"]

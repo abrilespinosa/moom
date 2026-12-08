@@ -1430,6 +1430,8 @@ def _presentar_paso(paso, patrones):
         # siguiente a la de bajada.
         "hacia": PARADAS_POR_ID[patron["paradas"][-1] if patron["paradas"][0] != patron["paradas"][-1] else patron["paradas"][j]]["nombre"],
         "paradas": j - i,
+        # Ids de las estaciones por las que pasa, para dibujarlo en el mapa.
+        "recorrido": patron["paradas"][i:j + 1],
         "salida": paso["salida"],
         "llegada": paso["llegada"],
         "enVivo": paso["enVivo"],
@@ -1439,7 +1441,7 @@ def _presentar_paso(paso, patrones):
 
 
 @app.get("/ruta")
-def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = False):
+def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = False, andando: int = 0):
     """
     Rutas entre dos estaciones de Metro, Metro Ligero o Cercanías, saliendo
     ahora: la que menos trenes usa y, de las demás, solo las que llegan
@@ -1456,6 +1458,8 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
               PLAZO_EN_VIVO; true, a todos. Decisión de Abril (2026-12-08):
               enseñar antes unas rutas rápidas y correctas, y si la respuesta
               dice "pendientes", pedir la completa y reordenar.
+    andando:  segundos hasta llegar a pie a la estación de origen (0 si ya
+              estás). Las rutas salen de ahí, no de ahora.
 
     Las rutas van de la que llega antes a la que llega después: si una que
     tardó en afinarse resulta mejor, pasa la primera.
@@ -1475,6 +1479,8 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
         raise HTTPException(status_code=422, detail="fecha debe ser AAAA-MM-DD")
     if not 0 <= segundos <= 25 * 3600:
         raise HTTPException(status_code=422, detail="segundos fuera de rango")
+    if not 0 <= andando <= 3 * 3600:
+        raise HTTPException(status_code=422, detail="andando fuera de rango")
 
     ahora = int(time.time())
     # Madrid está a una o dos horas justas de UTC, así que su medianoche cae
@@ -1491,7 +1497,10 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
         horario, cercanias = None, False
     patrones = {**_patrones_fijos(dia, medianoche), **(_patrones_de_cercanias(horario) if cercanias else {})}
 
-    rutas = raptor(patrones, PASILLOS, {origen: ahora}, {destino: 0})
+    # Quien sale de casa llega a la estación de origen pasado el paseo
+    # (andando, que calcula el navegador): un tren que pasa antes no le sirve.
+    salida = ahora + andando
+    rutas = raptor(patrones, PASILLOS, {origen: salida}, {destino: 0})
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
     estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["tipo"] == "frecuencia"})
@@ -1503,7 +1512,7 @@ def ruta(origen: str, destino: str, fecha: str, segundos: int, completa: bool = 
     en_vivo = {e: r for e, r in zip(estaciones_metro, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
-    afinadas = [afinar(r, patrones, ahora, en_vivo, retrasos) for r in rutas]
+    afinadas = [afinar(r, patrones, salida, en_vivo, retrasos) for r in rutas]
     rutas = sorted(frente_de_pareto([r for r in afinadas if r]), key=lambda r: r["llegada"])
 
     return {

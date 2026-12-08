@@ -317,7 +317,36 @@ body {
 /* La fila del buscador. Antes el padding iba en un style= en línea. */
 .fila-buscador {
   position: relative;
+  display: flex;
+  gap: 8px;
   padding: 12px 16px 0;
+}
+
+#input-buscar {
+  flex: 1;
+  min-width: 0;
+}
+
+#boton-como-llegar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento);
+  color: var(--texto-sobre-acento);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#boton-como-llegar:focus-visible {
+  outline: 3px solid var(--texto);
+  outline-offset: 2px;
 }
 
 #input-buscar {
@@ -1640,30 +1669,30 @@ body {
     padding: 0;
   }
 
-  #buscador-flotante #input-buscar {
-    background-color: var(--superficie);
+  #buscador-flotante #input-buscar,
+  #buscador-flotante #boton-como-llegar {
     box-shadow: var(--sombra-flotante);
   }
 
-  /* El botón de ubicación, dentro del buscador a la derecha (colocarBuscador).
-     Sin el material ni la sombra del botón flotante: aquí ya va sobre la
-     superficie del campo. «bottom» lo ignora el navegador porque top y height
-     ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le afecta. */
-  #buscador-flotante #boton-ubicacion {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 44px;
-    height: 100%;
-    background: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
+  #buscador-flotante #input-buscar {
+    background-color: var(--superficie);
   }
 
-  /* Que el texto escrito no se meta debajo del botón. */
-  #buscador-flotante #input-buscar {
-    padding-right: 44px;
+  /* El botón de ubicación cuelga del buscador (colocarBuscador): debajo, a la
+     derecha, frente a los controles de zoom de la izquierda. Antes
+     iba dentro del campo, pero desde el 2026-12-08 a la derecha del campo
+     está «Cómo llegar» y se pisaban. 32px y no 8 por debajo: entre medias va
+     la atribución del mapa, que la licencia obliga a dejar a la vista. Con
+     su material de botón flotante, que
+     aquí va sobre el mapa. «bottom» lo ignora el navegador porque top y
+     height ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le
+     afecta. */
+  #buscador-flotante #boton-ubicacion {
+    position: absolute;
+    top: calc(100% + 32px);
+    right: 0;
+    width: 44px;
+    height: 44px;
   }
 
   /* Los controles de zoom de Leaflet bajan para no quedar debajo del
@@ -1868,17 +1897,6 @@ body {
   #lista-resultados li > :not(.resultado-principal) {
     position: relative;
     z-index: 1;
-  }
-
-  /* Las líneas del planificador: 40px de chip, 44 de zona de pulsación. */
-  .chip-linea.chip-cerrable {
-    position: relative;
-  }
-
-  .chip-linea.chip-cerrable::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
   }
 
   /* 16px es el umbral por debajo del cual Safari en iOS hace zoom
@@ -3146,8 +3164,7 @@ body {
   color: var(--texto-suave);
 }
 
-.ruta-campo input,
-.ruta-tachar input {
+.ruta-campo input {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -3162,8 +3179,7 @@ body {
   color: var(--texto);
 }
 
-.ruta-campo input:focus,
-.ruta-tachar input:focus {
+.ruta-campo input:focus {
   outline: none;
   background: var(--superficie);
   box-shadow: 0 0 0 3px var(--acento-suave), var(--sombra-sutil);
@@ -3182,170 +3198,6 @@ body {
   cursor: pointer;
 }
 
-/* Mismo control segmentado que el filtro de redes del buscador. */
-#ruta-criterio {
-  display: flex;
-  gap: 2px;
-  margin-top: 12px;
-  padding: 3px;
-  background: var(--gris-superficie);
-  border-radius: 14px;
-}
-
-#ruta-criterio button {
-  flex: 1;
-  min-height: 40px;
-  border: 0;
-  border-radius: 11px;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--texto-suave);
-  cursor: pointer;
-}
-
-#ruta-criterio button[aria-pressed="true"] {
-  background: var(--superficie);
-  color: var(--acento-texto);
-  font-weight: 600;
-  box-shadow: var(--sombra-sutil);
-}
-
-#ruta-ajustes {
-  margin-top: 12px;
-  font-size: 14px;
-}
-
-#ruta-ajustes summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  color: var(--acento-texto);
-  cursor: pointer;
-}
-
-.ruta-ajuste-titulo {
-  margin: 12px 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--texto-suave);
-}
-
-#ruta-lineas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Las líneas cerrables son el mismo distintivo, más grande para el dedo. */
-.chip-linea.chip-cerrable {
-  min-width: 40px;
-  height: 40px;
-  font-size: 14px;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* Cerrada: sin relleno y tachada. El color de la línea queda en el borde
-   para poder reconocerla, y la tachadura dice el estado sin depender solo
-   del color. */
-.chip-linea.chip-cerrable.cerrada {
-  background: transparent !important;
-  color: var(--texto-suave) !important;
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  opacity: 0.7;
-}
-
-.ruta-tachar {
-  display: flex;
-  gap: 8px;
-}
-
-.ruta-tachar input {
-  margin-top: 0;
-}
-
-#ruta-boton-tachar {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--radio-pequeno);
-  background: var(--acento-suave);
-  color: var(--acento-texto);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#ruta-tachadas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-#ruta-tachadas:empty {
-  display: none;
-}
-
-.ruta-tachada {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--borde-fuerte);
-  border-radius: 18px;
-  background: var(--superficie);
-  font: inherit;
-  font-size: 13px;
-  color: var(--texto);
-  cursor: pointer;
-}
-
-.ruta-casilla {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--texto);
-}
-
-.ruta-casilla input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  flex-shrink: 0;
-  accent-color: var(--acento-texto);
-}
-
-.ruta-deslizador {
-  display: block;
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--texto);
-}
-
-.ruta-deslizador input[type="range"] {
-  display: block;
-  width: 100%;
-  min-height: 32px;
-  accent-color: var(--acento-texto);
-}
-
-.ruta-deslizador select {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radio-pequeno);
-  background: var(--gris-superficie);
-  font: inherit;
-  font-size: 16px;
-  color: var(--texto);
-}
-
 #ruta-resultado {
   margin-top: 8px;
 }
@@ -3356,212 +3208,210 @@ body {
   color: var(--texto-suave);
 }
 
-.ruta-total {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-top: 8px;
-}
-
-/* El total es el dato: mismo tratamiento que el tiempo de una llegada. */
-.ruta-minutos {
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--texto);
-}
-
-.ruta-unidad {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--texto);
-}
-
-.ruta-resumen {
-  margin-left: 4px;
-  font-size: 13px;
-  color: var(--texto-suave);
-}
-
-.ruta-pasos {
+/* --- LAS RUTAS: tarjetas que se despliegan en su sitio (Abril, 2026-12-08) ---
+   La hora de llegada es el dato, con el tratamiento de una llegada. */
+.ruta-tarjetas {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
-.ruta-paso {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radio-medio);
+.ruta-tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: 18px;
   background: var(--superficie);
-  box-shadow: var(--sombra-sutil);
 }
 
-.ruta-paso .chip-linea {
-  min-width: 32px;
-  height: 32px;
-  font-size: 14px;
+.ruta-tarjeta.abierta {
+  border: 2px solid var(--acento);
 }
 
-.ruta-paso-texto {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  color: var(--texto);
-}
-
-.ruta-paso-texto small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--texto-suave);
-}
-
-.ruta-paso-min {
-  flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--texto);
-  white-space: nowrap;
-}
-
-/* El transbordo no es una ficha: es el paso entre dos, así que va como
-   texto entre ellas, sangrado a la altura del nombre. */
-.ruta-transbordo {
+.ruta-cabecera {
+  width: 100%;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 14px 0 58px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  font: inherit;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta-cabecera-fila {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.ruta-llegada {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ruta-duracion {
   font-size: 13px;
   color: var(--texto-suave);
 }
 
-.ruta-transbordo .ruta-paso-min {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--texto-suave);
+.ruta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
-/* La ruta cuelga de la espina: cada tramo es un trazo de 6px en el color
-   de su línea, con una estación en cada extremo; el transbordo es el nodo
-   en tinta que une dos trazos. */
+.ruta-primer-tren,
+.ruta-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* Hora en vivo. Siempre con la palabra al lado: el color solo no basta. */
+.punto-en-vivo {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--verde);
+}
+
+/* La espina: hora | trazo de la línea | estación. */
 .ruta-pasos {
-  padding-left: 26px;
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--separador);
 }
 
 .ruta-paso {
   position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 26px;
+  padding-bottom: 14px;
 }
 
+.ruta-hora {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* El nodo de cada estación y, debajo, el trazo hasta la siguiente. */
 .ruta-paso::before {
   content: "";
   position: absolute;
-  left: -19px;
+  left: 64px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid var(--color-tramo, var(--texto-suave));
+  background: var(--superficie);
+  z-index: 1;
+}
+
+.ruta-paso::after {
+  content: "";
+  position: absolute;
+  left: 68px;
   top: 14px;
-  bottom: 14px;
+  bottom: -2px;
   width: 6px;
   border-radius: 3px;
-  background: var(--color-tramo, var(--texto-suave));
+  background: var(--color-tramo, transparent);
 }
 
-/* El paseo hasta la estación: primer paso de la espina, en punteado gris
-   como en el mapa, y sin ficha, porque no es un tramo de Metro. */
-.ruta-paso.ruta-andando {
-  background: none;
-  box-shadow: none;
-  padding-top: 6px;
-  padding-bottom: 6px;
-}
-
-.ruta-paso.ruta-andando::before {
-  left: -17px;
+/* Andando: punteado gris, como en el mapa. */
+.ruta-andando::after,
+.ruta-pasillo::after {
+  left: 69px;
   width: 0;
   border-radius: 0;
   background: none;
   border-left: 3px dotted var(--texto-suave);
 }
 
-.ruta-paso.ruta-andando strong {
-  font-weight: 500;
+.ruta-andando::before {
+  border-color: var(--acento);
+  background: var(--acento);
+}
+
+.ruta-fin {
+  padding-bottom: 0;
+}
+
+.ruta-fin::before {
+  border-radius: 4px;
+  border-color: var(--texto);
+  background: var(--texto);
+}
+
+.ruta-fin::after {
+  display: none;
+}
+
+.ruta-paso-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.ruta-paso-texto small {
+  font-size: 13px;
   color: var(--texto-suave);
 }
 
-.ruta-transbordo {
-  position: relative;
+.ruta-linea {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
 }
 
-.ruta-transbordo::before {
-  content: "";
-  position: absolute;
-  left: -24px;
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  margin-top: -8px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  background: var(--superficie);
-  border: 4px solid var(--texto);
+.ruta-sal-a-la-calle {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--acento-suave);
+  color: var(--acento-texto) !important;
+}
+
+/* Cargando las completas: debajo, para no mover las rápidas. */
+.ruta-afinando {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: 18px;
+  font-size: 14px;
+}
+
+.ruta-afinando small {
+  font-size: 12px;
+  color: var(--texto-suave);
 }
 
 .ruta-nota {
   margin: 10px 0 0;
   font-size: 12px;
-  color: var(--texto-suave);
-}
-
-.ruta-nota-aviso {
-  padding: 8px 10px;
-  border-radius: var(--radio-pequeno);
-  background: var(--acento-suave);
-  color: var(--acento-texto);
-}
-
-.ruta-alternativas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ruta-alternativa {
-  width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-pequeno);
-  background: var(--superficie);
-  font: inherit;
-  font-size: 13px;
-  color: var(--texto);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ruta-alternativa[aria-pressed="true"] {
-  border-color: var(--acento);
-  box-shadow: 0 0 0 2px var(--acento-suave);
-}
-
-.ruta-alternativa-lineas {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.ruta-alternativa-diferencia {
-  flex: 1;
   color: var(--texto-suave);
 }
 

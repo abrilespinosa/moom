@@ -18,12 +18,15 @@ llega antes que las que usan menos.**
 | 2 | Pasillos entre redes | Hecho |
 | 3 | El algoritmo (RAPTOR) | Hecho, probado con una red de juguete |
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
-| 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho, sin interfaz |
-| 6 | La interfaz | Diseño elegido (ver decisiones), sin programar |
+| 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
+| 6 | La interfaz | Hecha, en la rama; sin publicar |
 
-Todavía **no hay nada visible** en la aplicación: el planificador de Metro
-que se ve hoy (`/metro/ruta`, `backend/planificador_metro.py`) es el
-antiguo y sigue funcionando igual.
+La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
+misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
+antiguo (`/metro/ruta`, `backend/planificador_metro.py`) sigue ahí pero el
+frontend ya no lo llama. Con él se fueron sus ajustes: cerrar líneas, tachar
+estaciones, «menos transbordos» y el tiempo de transbordo a mano; `/ruta`
+todavía no los sabe hacer.
 
 ---
 
@@ -324,6 +327,44 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 
 ---
 
+## 7b. La interfaz (`frontend/app.js`, sección PLANIFICADOR)
+
+Lo que hace, en el orden en que pasa:
+
+1. Se entra por **«Cómo llegar»** junto al buscador (sale desde tu estación
+   más cercana si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
+   ficha de una estación (Metro, Metro Ligero o Cercanías) o por el **icono de
+   ruta** de un resultado del buscador.
+2. Los campos usan un `<datalist>` con las estaciones de las tres redes. Las
+   que no son de Metro llevan su red detrás («Sol (Cercanías)»): hay nombres
+   repetidos entre redes.
+3. Si el origen se puso solo, primero se calcula **el paseo** hasta la
+   estación por las calles (en el navegador, como antes) y se manda a `/ruta`
+   como `andando`: los trenes salen de cuando llegas, no de ahora.
+4. Llegan las **rápidas** y se pintan como tarjetas: hora de llegada grande,
+   duración desde ahora y número de trenes, las líneas con su color, y de
+   dónde y a qué hora sale el primer tren. La primera va desplegada.
+5. Si la respuesta trae `pendientes`, debajo sale **«Afinando con trenes en
+   vivo…»** y se piden las completas. Al llegar se reordena y la mejor pasa
+   arriba, desplegada, **salvo que hayas desplegado tú otra**: entonces se
+   respeta la tuya.
+6. La ruta desplegada es **la espina**: hora a la izquierda, nodo y trazo del
+   color de la línea, y la estación. Punto verde = en vivo; «≈» =
+   aproximada; «según horario» = Cercanías sin noticias de Renfe. Un cambio
+   de tren en la misma estación dice «cambia de andén»; un pasillo entre
+   redes dice «Sal a la calle» (solo con `porLaCalle: true`), «Por dentro»
+   (`false`) o solo «Andando hasta…» (sin dato).
+7. El mapa dibuja la ruta desplegada: cada tren por sus estaciones
+   (`recorrido`, que `/ruta` devuelve para eso), los pasillos y el paseo en
+   punteado.
+
+Tests: `tests/frontend/test_como_llegar.py` y
+`tests/frontend/test_paseo_a_la_estacion.py`. Las rápidas se miran con un
+`MutationObserver` porque en Chrome headless el tiempo es virtual y las
+completas llegan antes de la siguiente comprobación de `esperarA`.
+
+---
+
 ## 8. Archivos
 
 | Archivo | Qué hay |
@@ -338,6 +379,8 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | `tests/test_raptor.py` | El algoritmo, con la red de juguete |
 | `tests/test_red_planificador.py` | Los adaptadores, con datos reales |
 | `tests/test_ruta.py` | El endpoint, con las APIs sustituidas por datos de mentira |
+| `frontend/app.js` (sección PLANIFICADOR) | La interfaz |
+| `tests/frontend/test_como_llegar.py` | La interfaz en el navegador |
 
 ---
 
@@ -367,3 +410,9 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
   <https://claude.ai/artifact/Ed7LVpXx1bE9rLLU326tic>; Abril eligió el
   2026-12-08 (tabla de decisiones). En el backend, la columna `por` y el
   campo `porLaCalle`.
+- **Parte 6, interfaz**: la vista nueva sobre `/ruta`, con `andando` y
+  `recorrido` añadidos al endpoint. De paso se arreglaron dos cosas de los
+  tests de navegador: el servidor de mentira atendía de uno en uno con una
+  cola de 5 y Chrome perdía `textos.js`/`app.js` en ~1 de cada 5 cargas; y
+  `escribirRuta()` soltaba su cerrojo con `setTimeout(0)`, que a veces llegaba
+  antes que el `hashchange`, y la vista se reabría sola.
