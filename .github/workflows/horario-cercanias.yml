@@ -7,8 +7,8 @@ name: horario-cercanias
 #
 # Se publica en la rama `datos`, que no es main: main está protegida y exige
 # PR, y un horario diario no tiene que pasar por revisión. El backend lo lee
-# de raw.githubusercontent.com (ver renfe_client.py) y vercel.json desactiva
-# los despliegues de esa rama.
+# de raw.githubusercontent.com (ver renfe_client.py) y un vercel.json propio
+# desactiva los despliegues de esa rama (ver el paso «Desactivar Vercel»).
 #
 # OJO: GitHub desactiva las tareas programadas de un repositorio público tras
 # 60 días sin actividad. Si pasa, el backend lo nota (el horario lleva "hasta")
@@ -45,6 +45,15 @@ jobs:
         run: |
           mkdir -p salida/cercanias
           python -m scripts.precalcular_cercanias --horario salida/cercanias/horario.json
+
+      # Vercel lee vercel.json DEL COMMIT que va a desplegar, no del de main.
+      # La rama datos solo llevaba el horario, así que el
+      # `deploymentEnabled.datos: false` de main no se aplicaba: Vercel
+      # intentaba desplegarla cada madrugada, fallaba y dejaba una cruz roja
+      # en el commit (visto el 2026-12-08). Este vercel.json mínimo lo apaga
+      # desde la propia rama.
+      - name: Desactivar Vercel en la rama datos
+        run: echo '{"git":{"deploymentEnabled":false}}' > salida/vercel.json
 
       # Un solo commit, siempre reescrito: el historial de horarios no sirve
       # para nada y así la rama no crece 1,4 MB cada día.
