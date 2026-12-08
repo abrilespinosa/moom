@@ -399,11 +399,17 @@ LLEGADAS_CERCANIAS = {
         _tren_cercanias("puntual", "en_vivo", 1800000600, 1800000600, 0),
         _tren_cercanias("sin_dato", "programado", 1800000900),
         _tren_cercanias("cancelado", "cancelado", 1800000900),
-        # Relativo al reloj real: a menos de una hora sale en minutos. 450 s
-        # y no 420 para que el redondeo hacia abajo dé 7 aunque el test tarde.
-        _tren_cercanias("pronto", "en_vivo", int(time.time()) + 450, int(time.time()) + 450, 0),
     ],
 }
+
+
+# El tren de «7 min» se calcula en CADA petición, relativo al reloj real. Fijo
+# al importar el conftest, en CI el test corría más de un minuto después y
+# salía «6 min». 450 s y no 420 para que el redondeo hacia abajo dé 7.
+def llegadas_cercanias():
+    ahora = int(time.time())
+    pronto = _tren_cercanias("pronto", "en_vivo", ahora + 450, ahora + 450, 0)
+    return {**LLEGADAS_CERCANIAS, "trenes": [*LLEGADAS_CERCANIAS["trenes"], pronto]}
 
 # Tres estaciones a distinta distancia de Sol (el centro del mapa de mentira),
 # desordenadas a propósito: la lista tiene que ordenarlas.
@@ -421,7 +427,7 @@ BICIMAD = {
 
 RESPUESTAS = {
     "/bicimad": BICIMAD,
-    "/cercanias/estacion/cer_18001": LLEGADAS_CERCANIAS,
+    "/cercanias/estacion/cer_18001": llegadas_cercanias,
     "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,
@@ -451,7 +457,11 @@ class _Manejador(http.server.SimpleHTTPRequestHandler):
 
     def _responder_api(self, ruta):
         if ruta in RESPUESTAS:
-            cuerpo = json.dumps(RESPUESTAS[ruta]).encode("utf-8")
+            respuesta = RESPUESTAS[ruta]
+            # Una función cuando el dato depende de la hora a la que se pide.
+            if callable(respuesta):
+                respuesta = respuesta()
+            cuerpo = json.dumps(respuesta).encode("utf-8")
             self.send_response(200)
         else:
             # Igual que el backend real ante algo que no conoce. Importa que
