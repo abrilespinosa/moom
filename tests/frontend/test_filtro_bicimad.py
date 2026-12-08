@@ -40,3 +40,34 @@ def test_con_seis_chips_ninguna_etiqueta_se_corta_en_un_movil(render):
     """, ventana=(500, 800))
 
     assert resultado == []
+
+
+def test_con_el_chip_el_panel_lista_las_estaciones_mas_cercanas(render):
+    """
+    Con el chip puesto el panel salía vacío (reportado el 2026-12-08). Ahora
+    lista las estaciones por cercanía, con bicis y anclajes libres, y al
+    pulsar una la abre en el mapa con su globo.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        document.querySelector('[data-filtro="BICIMAD"]').click();
+        const fichas = () => [...document.querySelectorAll("#lista-resultados li:not(.grupo-resultados)")];
+        await esperarA(() => fichas().length === 3);
+        const leidas = fichas().map((li) => [
+          li.querySelector(".titulo").textContent,
+          li.querySelector(".disponibilidad-bicimad").textContent,
+        ]);
+        fichas()[0].querySelector("button").click();
+        responder({
+          encabezado: document.querySelector("#lista-resultados .grupo-resultados").textContent,
+          leidas,
+          globoAbierto: !!marcadoresBicimad.get("1")._globoAbierto,
+          centro: mapa._centro,
+        });
+    """)
+
+    assert resultado["encabezado"] == "Cerca del centro del mapa"
+    assert [nombre for nombre, _ in resultado["leidas"]] == ["Sol", "Ópera", "Lejos"]
+    assert resultado["leidas"][1][1] == "Fuera de servicio"
+    assert resultado["globoAbierto"] is True
+    assert resultado["centro"] == [40.4168, -3.7036]

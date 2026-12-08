@@ -405,7 +405,22 @@ LLEGADAS_CERCANIAS = {
     ],
 }
 
+# Tres estaciones a distinta distancia de Sol (el centro del mapa de mentira),
+# desordenadas a propósito: la lista tiene que ordenarlas.
+BICIMAD = {
+    "actualizado": 1800000000,
+    "estaciones": [
+        {"id": "3", "nombre": "Lejos", "lat": 40.45, "lon": -3.69,
+         "bicis": 1, "anclajes": 20, "alquila": True, "devuelve": True},
+        {"id": "1", "nombre": "Sol", "lat": 40.4168, "lon": -3.7036,
+         "bicis": 5, "anclajes": 10, "alquila": True, "devuelve": True},
+        {"id": "2", "nombre": "Ópera", "lat": 40.4180, "lon": -3.7100,
+         "bicis": 0, "anclajes": 0, "alquila": False, "devuelve": False},
+    ],
+}
+
 RESPUESTAS = {
+    "/bicimad": BICIMAD,
     "/cercanias/estacion/cer_18001": LLEGADAS_CERCANIAS,
     "/metro/ruta": RUTA_METRO,
     "/paradas": PARADAS,

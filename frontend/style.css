@@ -1935,12 +1935,19 @@ body {
    Va bajo el nombre de la parada, en tono secundario: informa de cuánto
    cuesta llegar sin competir con el nombre, que es lo que se busca al leer
    la lista. */
+.disponibilidad-bicimad,
 .distancia-andando {
   display: block;
   margin-top: 2px;
   font-size: 12px;
   color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
+}
+
+/* Las bicis libres son el dato por el que se abre la lista: en el color del
+   texto y no en el gris de la distancia. */
+.disponibilidad-bicimad {
+  color: var(--texto);
 }
 
 /* El nombre de la parada trunca igual que el de las líneas. La regla que ya
