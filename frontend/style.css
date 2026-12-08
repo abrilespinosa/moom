@@ -1645,6 +1645,27 @@ body {
     box-shadow: var(--sombra-flotante);
   }
 
+  /* El botón de ubicación, dentro del buscador a la derecha (colocarBuscador).
+     Sin el material ni la sombra del botón flotante: aquí ya va sobre la
+     superficie del campo. «bottom» lo ignora el navegador porque top y height
+     ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le afecta. */
+  #buscador-flotante #boton-ubicacion {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 100%;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  /* Que el texto escrito no se meta debajo del botón. */
+  #buscador-flotante #input-buscar {
+    padding-right: 44px;
+  }
+
   /* Los controles de zoom de Leaflet bajan para no quedar debajo del
      buscador. */
   .leaflet-top {
@@ -1935,12 +1956,19 @@ body {
    Va bajo el nombre de la parada, en tono secundario: informa de cuánto
    cuesta llegar sin competir con el nombre, que es lo que se busca al leer
    la lista. */
+.disponibilidad-bicimad,
 .distancia-andando {
   display: block;
   margin-top: 2px;
   font-size: 12px;
   color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
+}
+
+/* Las bicis libres son el dato por el que se abre la lista: en el color del
+   texto y no en el gris de la distancia. */
+.disponibilidad-bicimad {
+  color: var(--texto);
 }
 
 /* El nombre de la parada trunca igual que el de las líneas. La regla que ya
@@ -2016,6 +2044,18 @@ body {
 
 /* Las dos entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
    lateral: la separación la pone el column-gap de arriba. */
+/* En la hoja de móvil el pie quita su relleno: 67px fijos al fondo eran
+   demasiado para una pantalla donde cada fila cuenta. Se queda en los 44px de
+   las entradas, que son la zona pulsable mínima y no bajan de ahí. Va aquí y
+   no en el bloque de la hoja porque este de arriba, al estar después, ganaría.
+   Misma consulta que CONSULTA_HOJA en app.js. */
+@media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
+  #pie-legal {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
 #pie-legal > * {
   position: relative;
   display: inline-block;

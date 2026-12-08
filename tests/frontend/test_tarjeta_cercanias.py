@@ -13,7 +13,7 @@ def test_cada_tren_dice_si_va_tarde_si_no_esta_confirmado_o_si_no_viene(render):
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0);
         seleccionarParada(PARADAS_POR_ID.get("cer_18001"));
-        await esperarA(() => document.querySelectorAll(".tarjeta-cercanias").length === 4);
+        await esperarA(() => document.querySelectorAll(".tarjeta-cercanias").length === 5);
 
         const leer = (sel, el) => el.querySelector(sel)?.textContent.trim() ?? null;
         responder({
@@ -32,7 +32,7 @@ def test_cada_tren_dice_si_va_tarde_si_no_esta_confirmado_o_si_no_viene(render):
         });
     """)
 
-    tarde, puntual, sin_dato, cancelado = resultado["tarjetas"]
+    tarde, puntual, sin_dato, cancelado, pronto = resultado["tarjetas"]
 
     # La tachada lleva delante un texto solo para lectores de pantalla.
     assert tarde["tachada"].endswith("09:00") and tarde["hora"] == "09:05"
@@ -46,6 +46,9 @@ def test_cada_tren_dice_si_va_tarde_si_no_esta_confirmado_o_si_no_viene(render):
 
     assert cancelado["tachada"].endswith("09:15") and cancelado["hora"] is None
     assert cancelado["nota"] == "Cancelado"
+
+    # A menos de una hora, lo que falta y no la hora del reloj.
+    assert pronto["hora"] == "7 min" and pronto["tachada"] is None
 
     # Solo el que trae posición; los demás no se pintan en ningún sitio, y
     # tampoco revientan (un tren sin posición lanzaba y saltaba el aviso).

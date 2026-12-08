@@ -433,11 +433,13 @@ function actualizarVisibilidadParadas() {
 mapa.on("zoomend", actualizarVisibilidadParadas);
 mapa.on("moveend", actualizarVisibilidadParadas);
 
-// --- BICIMAD (capa del mapa) ---
+// --- BICIMAD (capa del mapa y lista del panel) ---
 //
-// Solo una capa: marcadores con un globo que dice cuántas bicis y anclajes
-// libres hay. Sin buscador, favoritos ni ficha propia, a propósito (ver
-// docs/bicimad.md): se añadirán si de verdad se usa.
+// Marcadores con un globo que dice cuántas bicis y anclajes libres hay y,
+// con el chip «BiciMAD», la lista de las estaciones más cercanas en el panel
+// (2026-12-08: con el chip puesto el panel salía vacío y parecía roto). Sin
+// favoritos ni ficha propia, a propósito (ver docs/bicimad.md): se añadirán
+// si de verdad se usa.
 //
 // No hay temporizador. Se pide al mover el mapa, como mucho una vez por
 // minuto y solo con la capa a la vista: quien no hace zoom a un barrio no
@@ -451,6 +453,7 @@ const MS_VALIDEZ_BICIMAD = 60000;
 const marcadoresBicimad = new Map();
 let bicimadPedidoEn = 0;
 let bicimadActualizado = null; // epoch del feed, en segundos
+let bicimadFallo = false; // la última petición falló: la lista lo dice
 
 function bicimadDebeVerse() {
   // Con «Todos» va junto a las paradas; con su chip (decisión de la autora,
@@ -462,14 +465,21 @@ function bicimadDebeVerse() {
   );
 }
 
-async function actualizarBicimad() {
-  if (bicimadDebeVerse() && Date.now() - bicimadPedidoEn > MS_VALIDEZ_BICIMAD) {
+// La lista del panel solo existe con el chip puesto y el buscador delante.
+function listaBicimadVisible() {
+  return filtroActivo === "BICIMAD" && vistaVisibleAhora() === "busqueda";
+}
+
+// Como mucho una vez por minuto. La comparten la capa del mapa y la lista.
+async function pedirBicimad() {
+  if (Date.now() - bicimadPedidoEn > MS_VALIDEZ_BICIMAD) {
     // Se apunta ANTES de la espera: moveend llega a ráfagas y, si no, cada
     // evento del arrastre lanzaría su propia petición.
     bicimadPedidoEn = Date.now();
     try {
       const datos = await pedirJson(`${URL_BACKEND}/bicimad`);
       bicimadActualizado = datos.actualizado;
+      bicimadFallo = false;
       datos.estaciones.forEach((estacion) => {
         let marcador = marcadoresBicimad.get(estacion.id);
         if (!marcador) {
@@ -486,8 +496,18 @@ async function actualizarBicimad() {
       // que falle BiciMAD no los hace viejos. Se conservan los marcadores
       // que hubiera y se reintenta en el siguiente minuto.
       console.warn("BiciMAD no responde:", error);
+      bicimadFallo = true;
     }
+    // También si falló: la lista deja de decir «Cargando».
+    if (listaBicimadVisible()) actualizarResultadosBusqueda();
   }
+}
+
+async function actualizarBicimad() {
+  if (bicimadDebeVerse()) await pedirBicimad();
+
+  // Sin ubicación, la lista ordena por el centro del mapa: al moverlo cambia.
+  if (!ubicacionUsuario && listaBicimadVisible()) actualizarResultadosBusqueda();
 
   // Después de la espera, con el mapa como esté AHORA: si se alejó el zoom
   // mientras llegaba la respuesta, no hay que pintar nada.
@@ -506,21 +526,22 @@ async function actualizarBicimad() {
   });
 }
 
+// Lo que dice una estación, en líneas: lo usan el globo y la lista.
+function disponibilidadBicimad(estacion) {
+  if (!estacion.alquila && !estacion.devuelve) return [t("bicimad.fueraDeServicio")];
+  if (estacion.bicis === null || estacion.anclajes === null) return [t("bicimad.desconocida")];
+  const lineas = [t("bicimad.disponibles", { bicis: estacion.bicis, anclajes: estacion.anclajes })];
+  if (!estacion.alquila) lineas.push(t("bicimad.noAlquila"));
+  if (!estacion.devuelve) lineas.push(t("bicimad.noDevuelve"));
+  return lineas;
+}
+
 function globoBicimad(estacion) {
   const globo = document.createElement("div");
   const linea = (texto) => globo.append(document.createElement("br"), texto);
 
   globo.append(estacion.nombre);
-
-  if (!estacion.alquila && !estacion.devuelve) {
-    linea(t("bicimad.fueraDeServicio"));
-  } else if (estacion.bicis === null || estacion.anclajes === null) {
-    linea(t("bicimad.desconocida"));
-  } else {
-    linea(t("bicimad.disponibles", { bicis: estacion.bicis, anclajes: estacion.anclajes }));
-    if (!estacion.alquila) linea(t("bicimad.noAlquila"));
-    if (!estacion.devuelve) linea(t("bicimad.noDevuelve"));
-  }
+  disponibilidadBicimad(estacion).forEach(linea);
 
   if (bicimadActualizado) {
     const minutos = Math.floor((Date.now() / 1000 - bicimadActualizado) / 60);
@@ -529,6 +550,86 @@ function globoBicimad(estacion) {
   }
 
   return globo;
+}
+
+// Ocho y no las cinco de «Cerca de ti»: aquí no hay favoritos ni recientes
+// detrás, y una estación vacía obliga a mirar la siguiente.
+const MAXIMO_ESTACIONES_BICIMAD = 8;
+
+// Las más cercanas a ti o, sin ubicación, al centro del mapa. Lo escrito en
+// el buscador filtra por nombre.
+function pintarEstacionesBicimad(texto) {
+  const estaciones = [...marcadoresBicimad.values()].map((marcador) => marcador.estacion);
+  if (estaciones.length === 0) {
+    listaResultados.appendChild(encabezadoDeGrupo(t(bicimadFallo ? "bicimad.sinDatos" : "bicimad.cargando")));
+    pedirBicimad();
+    return;
+  }
+
+  const centroMapa = mapa.getCenter();
+  const desde = ubicacionUsuario ?? { lat: centroMapa.lat, lon: centroMapa.lng };
+  const elegidas = estaciones
+    .filter((estacion) => estacion.nombre.toLowerCase().includes(texto))
+    .map((estacion) => ({ estacion, metros: distanciaEnMetros(desde, estacion) }))
+    .sort((a, b) => a.metros - b.metros)
+    .slice(0, MAXIMO_ESTACIONES_BICIMAD)
+    .map((x) => x.estacion);
+
+  if (elegidas.length === 0) {
+    listaResultados.appendChild(encabezadoDeGrupo(t("grupo.sinResultados")));
+    return;
+  }
+
+  listaResultados.appendChild(
+    encabezadoDeGrupo(ubicacionUsuario ? t("grupo.cerca") : t("bicimad.cercaDelMapa"))
+  );
+  elegidas.forEach((estacion) => listaResultados.appendChild(crearResultadoBicimad(estacion)));
+}
+
+function crearResultadoBicimad(estacion) {
+  const item = document.createElement("li");
+  const texto = document.createElement("span");
+  texto.className = "texto";
+
+  const nombre = document.createElement("span");
+  nombre.className = "titulo";
+  nombre.textContent = estacion.nombre;
+  texto.appendChild(nombre);
+
+  const disponibilidad = disponibilidadBicimad(estacion).join(" · ");
+  const linea = document.createElement("span");
+  linea.className = "disponibilidad-bicimad";
+  linea.textContent = disponibilidad;
+  texto.appendChild(linea);
+
+  const distancia = crearEtiquetaDistancia(estacion);
+  if (distancia) texto.appendChild(distancia);
+
+  const partes = [estacion.nombre, disponibilidad];
+  const metros = distanciaAndando(estacion);
+  if (metros !== null) partes.push(t("ficha.distanciaAria", { distancia: describirDistancia(metros) }));
+
+  const boton = crearBotonDeResultado(
+    () => verEstacionBicimad(estacion),
+    t("bicimad.estacionAria", { partes: partes.join(", ") })
+  );
+  const icono = document.createElement("img");
+  icono.className = "resultado-icono";
+  icono.src = "assets/tesela-bicimad.svg";
+  icono.alt = "";
+  boton.append(icono, texto);
+  item.appendChild(boton);
+  return item;
+}
+
+// La lleva al mapa con su globo abierto. En móvil la hoja baja para que se
+// vea el mapa.
+function verEstacionBicimad(estacion) {
+  if (consultaMovil.matches) fijarEstadoHoja("recogida");
+  mapa.setView([estacion.lat, estacion.lon], Math.max(mapa.getZoom(), 17));
+  const marcador = marcadoresBicimad.get(estacion.id);
+  if (!mapa.hasLayer(marcador)) marcador.addTo(mapa);
+  marcador.openPopup();
 }
 
 dibujarParadas();
@@ -1135,12 +1236,13 @@ function describirDistancia(metros) {
   // Por debajo de un minuto el número sobra y encima suena raro ("0 min").
   const tiempo = minutos < 1 ? t("distancia.alLado") : duracionLegible(minutos);
 
-  const distancia =
-    metros < 1000
-      ? `${Math.round(metros / 10) * 10} m` // redondeado a 10m: es una estimación, no un GPS
-      : `${(metros / 1000).toFixed(1)} km`;
+  return `${distanciaLegible(metros)} · ${tiempo}`;
+}
 
-  return `${distancia} · ${tiempo}`;
+function distanciaLegible(metros) {
+  return metros < 1000
+    ? `${Math.round(metros / 10) * 10} m` // redondeado a 10m: es una estimación, no un GPS
+    : `${(metros / 1000).toFixed(1)} km`;
 }
 
 function crearEtiquetaDistancia(parada) {
@@ -1405,6 +1507,13 @@ async function rellenarTiempoFavorito(hueco) {
 function actualizarResultadosBusqueda() {
   const texto = inputBuscar.value.toLowerCase().trim();
   listaResultados.innerHTML = "";
+
+  // Con el chip de BiciMAD ninguna parada ni línea pasa el filtro: lo que se
+  // enseña son estaciones de bicis.
+  if (filtroActivo === "BICIMAD") {
+    pintarEstacionesBicimad(texto);
+    return;
+  }
 
   if (texto === "") {
     // Primero los favoritos, después lo cercano y al final lo reciente.
@@ -3004,7 +3113,18 @@ function horaDeMadrid(segundosEpoch) {
   return FORMATO_HORA_MADRID.format(new Date(segundosEpoch * 1000));
 }
 
-// Un tren, en su tarjeta. Cuatro casos:
+// Lo que falta, como en las otras redes («7 min», «Llegando»), y la hora del
+// reloj solo a partir de los 60 minutos. La hora en Madrid y no la del móvil,
+// por eso no se usa la rama de la hora de formatearEspera().
+function esperaCercanias(segundosEpoch) {
+  const segundos = segundosEpoch - Date.now() / 1000;
+  if (segundos >= 3600) return horaDeMadrid(segundosEpoch);
+  const { valor, unidad } = formatearEspera(segundos);
+  return unidad ? `${valor} ${unidad}` : valor;
+}
+
+// Un tren, en su tarjeta. Lo que no está tachado sale en minutos si falta
+// menos de una hora («7 min»), y si no, como hora. Cuatro casos:
 //   en hora      17:50
 //   con retraso  ~17:42~ 17:47 / Retraso de 5 min      (tachada en rojo)
 //   sin directo  17:50 / Programado · sin confirmar
@@ -3031,11 +3151,11 @@ function crearTarjetaCercanias(tren) {
     hora = tachada;
     nota = `<span class="nota-cercanias nota-roja">${t(tren.estado === "cancelado" ? "cercanias.cancelado" : "cercanias.noPara")}</span>`;
   } else if (conRetraso) {
-    hora = `${tachada} <span class="hora-cercanias">${horaDeMadrid(tren.estimada)}</span>`;
+    hora = `${tachada} <span class="hora-cercanias">${esperaCercanias(tren.estimada)}</span>`;
     nota = `<span class="nota-cercanias nota-roja">${t("cercanias.retraso", { n: tren.retraso })}</span>`;
   } else {
     // En hora, adelantado (raro) o sin directo: una sola hora, la mejor que hay.
-    hora = `<span class="hora-cercanias">${horaDeMadrid(tren.estimada ?? tren.programada)}</span>`;
+    hora = `<span class="hora-cercanias">${esperaCercanias(tren.estimada ?? tren.programada)}</span>`;
     if (tren.estado === "programado") {
       nota = `<span class="nota-cercanias">${t("cercanias.programado")}</span>`;
     }
@@ -3660,6 +3780,18 @@ function colocarBuscador(vista = vistaVisibleAhora()) {
   }
 
   buscadorFlotante.hidden = !(enMovil && vista === "busqueda");
+
+  // En la búsqueda del móvil, el botón de ubicación va DENTRO del buscador:
+  // pegado encima de la hoja recogida, la desplegada lo tapaba (reportado el
+  // 2026-12-08), y el buscador flotante no lo tapa nunca. En las otras vistas
+  // no hay buscador y vuelve a flotar sobre el mapa. getElementById y no la
+  // constante: esto corre al arrancar, antes de que exista.
+  const boton = document.getElementById("boton-ubicacion");
+  if (enMovil && vista === "busqueda") {
+    if (boton.parentElement !== buscadorFlotante) buscadorFlotante.appendChild(boton);
+  } else if (boton.parentElement === buscadorFlotante) {
+    buscadorFlotante.after(boton);
+  }
 }
 
 // Al escribir en el buscador flotante, la hoja sube para enseñar los
@@ -5112,8 +5244,9 @@ function pintarRutaElegida() {
   const transbordos = ruta.transbordos.length;
 
   const total = elemento("div", "ruta-total");
-  total.appendChild(elemento("span", "ruta-minutos", String(minutos(ruta.segundos))));
-  total.appendChild(elemento("span", "ruta-unidad", "min"));
+  total.appendChild(elemento("span", "ruta-minutos"));
+  total.appendChild(elemento("span", "ruta-unidad"));
+  pintarTotalRuta(total, minutos(ruta.segundos));
   total.appendChild(
     elemento(
       "span",
@@ -5475,7 +5608,7 @@ async function pintarPaseo(ruta) {
     elemento(
       "small",
       "",
-      `${Math.round(camino.metros / 10) * 10} m${camino.aproximado ? t("ruta.aproximada") : t("ruta.porLaCalle")}`
+      `${distanciaLegible(camino.metros)}${camino.aproximado ? t("ruta.aproximada") : t("ruta.porLaCalle")}`
     )
   );
   fila.appendChild(texto);
@@ -5483,8 +5616,8 @@ async function pintarPaseo(ruta) {
   resultadoRuta.querySelector(".ruta-pasos")?.prepend(fila);
 
   // El total ya incluye el paseo: es lo que tardas desde donde estás.
-  const total = resultadoRuta.querySelector(".ruta-minutos");
-  if (total) total.textContent = String(minutos(ruta.segundos + segundos));
+  const total = resultadoRuta.querySelector(".ruta-total");
+  if (total) pintarTotalRuta(total, minutos(ruta.segundos + segundos));
   const resumen = resultadoRuta.querySelector(".ruta-resumen");
   if (resumen) resumen.textContent = `${t("ruta.minAndando", { tiempo: duracionLegible(minutos(segundos)) })} · ${resumen.textContent}`;
 
@@ -5496,6 +5629,21 @@ async function pintarPaseo(ruta) {
       lineCap: "round",
     }).addTo(mapa)
   );
+}
+
+// El número grande del total. Desde una hora pasa a «4 h 26 min»: «266 min»
+// obliga a hacer la cuenta, y sale en cuanto el origen está lejos de Metro.
+function pintarTotalRuta(total, minutosTotales) {
+  const grande = total.querySelector(".ruta-minutos");
+  const unidad = total.querySelector(".ruta-unidad");
+  if (minutosTotales < 60) {
+    grande.textContent = String(minutosTotales);
+    unidad.textContent = "min";
+    return;
+  }
+  const resto = minutosTotales % 60;
+  grande.textContent = String(Math.floor(minutosTotales / 60));
+  unidad.textContent = resto === 0 ? "h" : `h ${resto} min`;
 }
 
 function dibujarRutaEnMapa(ruta) {

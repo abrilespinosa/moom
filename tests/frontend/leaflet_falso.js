@@ -42,6 +42,10 @@ window.L = (function () {
         this._globo = contenido;
         return this;
       },
+      openPopup() {
+        this._globoAbierto = true;
+        return this;
+      },
       setLatLng(pos) {
         this._pos = pos;
         return this;
@@ -63,8 +67,13 @@ window.L = (function () {
         // se dibujen: si devolviera el zoom inicial de 14, el mapa estaría
         // vacío y varios tests no tendrían nada que mirar.
         _zoom: 16,
-        setView() {
+        setView(centro) {
+          mapa._centro = centro;
           return mapa;
+        },
+        // La Puerta del Sol: la lista de BiciMAD ordena por aquí sin ubicación.
+        getCenter() {
+          return { lat: 40.4169, lng: -3.7035 };
         },
         getZoom() {
           return mapa._zoom;
