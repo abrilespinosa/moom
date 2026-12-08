@@ -219,6 +219,23 @@ def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
     assert resultado == {"recogida": True, "desplegada": True}
 
 
+def test_en_movil_el_pie_no_pasa_de_la_zona_pulsable(render):
+    """
+    Con relleno arriba y abajo medía 67px fijos al fondo de la hoja
+    (reportado el 2026-12-08). Sin él se queda en los 44px de las entradas
+    más el borde, que no bajan porque son la zona pulsable mínima.
+    """
+    resultado = render("""
+        const pie = document.getElementById("pie-legal");
+        responder({
+          alto: Math.round(pie.getBoundingClientRect().height),
+          entrada: Math.round(document.getElementById("boton-informacion").getBoundingClientRect().height),
+        });
+    """, ventana=MOVIL)
+
+    assert resultado == {"alto": 45, "entrada": 44}
+
+
 def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
     """
     El pie tiene que verse nada más cargar, sin haber tocado la hoja; y al

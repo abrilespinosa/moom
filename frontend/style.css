@@ -2016,6 +2016,18 @@ body {
 
 /* Las dos entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
    lateral: la separación la pone el column-gap de arriba. */
+/* En la hoja de móvil el pie quita su relleno: 67px fijos al fondo eran
+   demasiado para una pantalla donde cada fila cuenta. Se queda en los 44px de
+   las entradas, que son la zona pulsable mínima y no bajan de ahí. Va aquí y
+   no en el bloque de la hoja porque este de arriba, al estar después, ganaría.
+   Misma consulta que CONSULTA_HOJA en app.js. */
+@media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
+  #pie-legal {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+
 #pie-legal > * {
   position: relative;
   display: inline-block;
