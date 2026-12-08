@@ -40,8 +40,12 @@ Todas las horas son segundos desde la medianoche del día de servicio
 
 import bisect
 import csv
+import json
 import math
 import os
+from functools import lru_cache
+
+from backend.gtfs_loader import DIRECTORIO_PRECALCULADO
 
 # Hasta dónde se considera que dos estaciones de redes distintas están "en el
 # mismo sitio". 300 m en línea recta son unos 5 min andando con el rodeo:
@@ -405,6 +409,13 @@ def patrones_metro(grafo, medianoche):
     return patrones
 
 
+@lru_cache(maxsize=1)
+def cargar_horario_ligero():
+    """El de scripts/precalcular_metro_ligero.py. 242 KB, se lee una vez."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "metro_ligero_horario.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
 def servicios_del_dia(horario, fecha):
     """
     Los service_id del Metro Ligero que circulan en `fecha` (date): los de
@@ -453,7 +464,7 @@ def patrones_cercanias(horario):
     paradas es otro patrón, y así ningún tren adelanta a otro dentro de uno.
     """
     patrones = {}
-    for viaje in horario["viajes"].values():
+    for id_, viaje in horario["viajes"].items():
         paradas = tuple(p for p, _ in viaje["p"])
         clave = (viaje["l"], paradas)
         patron = patrones.setdefault(clave, {
@@ -461,10 +472,149 @@ def patrones_cercanias(horario):
             "linea": viaje["l"],
             "paradas": list(paradas),
             "viajes": [],
+            "ids": [],
         })
         patron["viajes"].append([h for _, h in viaje["p"]])
+        patron["ids"].append(id_)
     resultado = {}
     for n, patron in enumerate(patrones.values()):
-        patron["viajes"].sort()
+        # "ids" va emparejado con "viajes": se ordenan juntos.
+        orden = sorted(range(len(patron["viajes"])), key=lambda k: patron["viajes"][k])
+        patron["viajes"] = [patron["viajes"][k] for k in orden]
+        patron["ids"] = [patron["ids"][k] for k in orden]
         resultado[f"{patron['linea']}#{n}"] = patron
+    return resultado
+
+
+# ---------------------------------------------------------------------------
+# Fase 2: afinar con datos en vivo
+#
+# RAPTOR (fase 1) busca con lo guardado. Para las pocas rutas que salen se
+# vuelve a recorrer cada una, paso a paso, con lo que se sabe AHORA:
+#
+# - Metro: a qué hora pasa de verdad el próximo tren de esa línea y sentido
+#   en la estación donde subes (la API del CRTM da de 1 a 4 por sentido; si
+#   el que te sirve no sale, se queda la espera supuesta de la fase 1).
+# - Cercanías: el retraso de cada tren, o si está cancelado.
+#
+# Al rehacer las horas, una ruta puede dejar de compensar (o dejar de ser
+# posible), así que al final se vuelve a filtrar el frente de Pareto.
+# ---------------------------------------------------------------------------
+
+# Un Cercanías programado hasta esto ANTES de que estés listo todavía puede
+# pasar después si va con retraso. Más de 30 min de retraso es raro y ese
+# tren se pierde de vista.
+MAXIMO_RETRASO = 30 * 60
+
+
+def _siguiente_indice(paradas, desde, estacion):
+    """La primera aparición de `estacion` después de la posición `desde`."""
+    return paradas.index(estacion, desde + 1)
+
+
+def _tren_en_vivo(patron, i, listo, en_vivo):
+    """
+    La hora del primer tren en vivo de esta línea y sentido que sale de la
+    parada i a partir de `listo`, o None.
+
+    en_vivo: {estación: [(línea, {estaciones posibles del destino}, hora)]}.
+    El sentido se sabe porque el destino del tren aparece más adelante en el
+    patrón. El destino puede casar con varias estaciones (mismo nombre en
+    Metro y Metro Ligero), por eso es un conjunto.
+    """
+    linea = patron["linea"].removeprefix("METRO-")
+    por_delante = set(patron["paradas"][i + 1:])
+    horas = [
+        hora
+        for codigo, destinos, hora in en_vivo.get(patron["paradas"][i], [])
+        if codigo == linea and destinos & por_delante and hora >= listo
+    ]
+    return min(horas, default=None)
+
+
+def _subida_con_retrasos(patron, i, j, listo, retrasos):
+    """
+    (salida, llegada, en_vivo) del primer tren con horario que te sirve,
+    contando retrasos y cancelaciones; None si no queda ninguno.
+
+    retrasos: {trip_id: segundos, o None si está cancelado}.
+    """
+    ids = patron.get("ids")
+    mejor = None
+    inicio = bisect.bisect_left(patron["viajes"], listo - MAXIMO_RETRASO, key=lambda v: v[i])
+    for k in range(inicio, len(patron["viajes"])):
+        viaje = patron["viajes"][k]
+        if mejor and viaje[i] - MAXIMO_RETRASO > mejor[0]:
+            break  # ni con el máximo retraso adelantaría al que ya tenemos
+        id_ = ids[k] if ids else None
+        conocido = id_ in retrasos
+        retraso = retrasos.get(id_, 0)
+        if conocido and retraso is None:
+            continue  # cancelado
+        salida = viaje[i] + retraso
+        if salida >= listo and (mejor is None or salida < mejor[0]):
+            mejor = (salida, viaje[j] + retraso, conocido)
+    return mejor
+
+
+def afinar(ruta, patrones, salida, en_vivo, retrasos):
+    """
+    La misma ruta (mismas líneas, mismas estaciones) con las horas de ahora.
+    Devuelve None si ya no se puede hacer (el último tren se ha ido).
+
+    Cada paso de tren gana "enVivo" (la hora viene del dato en vivo) y
+    "aproximado" (Metro sin dato en vivo: espera supuesta del intervalo
+    entero). La ruta gana "aproximada" si algún paso lo es.
+    """
+    listo = salida
+    pasos = []
+    for paso in ruta["pasos"]:
+        if paso["tipo"] == "pasillo":
+            # Si se llega en tren, el pasillo ya incluye el cambio de red:
+            # se cuenta desde la llegada, no desde "listo para otro tren".
+            base = pasos[-1]["llegada"] if pasos and pasos[-1]["tipo"] == "tren" else listo
+            listo = base + paso["segundos"]
+            pasos.append(dict(paso, llegada=listo))
+            continue
+
+        patron = patrones[paso["patron"]]
+        i = patron["paradas"].index(paso["desde"])
+        j = _siguiente_indice(patron["paradas"], i, paso["hasta"])
+
+        if patron["tipo"] == "frecuencia":
+            vivo = _tren_en_vivo(patron, i, listo, en_vivo)
+            if vivo is not None:
+                sale, en_vivo_aqui = vivo, True
+            else:
+                subida = _primera_subida(patron, i, listo)
+                if subida is None:
+                    return None
+                sale, en_vivo_aqui = subida[0] + patron["acumulado"][i], False
+            llega = sale + patron["acumulado"][j] - patron["acumulado"][i]
+            aproximado = not en_vivo_aqui
+        else:
+            subida = _subida_con_retrasos(patron, i, j, listo, retrasos)
+            if subida is None:
+                return None
+            sale, llega, en_vivo_aqui = subida
+            aproximado = False
+
+        pasos.append(dict(paso, salida=sale, llegada=llega, enVivo=en_vivo_aqui, aproximado=aproximado))
+        listo = llega + CAMBIO_DE_ANDEN
+
+    llegada = pasos[-1]["llegada"] if pasos else salida
+    return {
+        "llegada": llegada,
+        "trenes": ruta["trenes"],
+        "aproximada": any(p.get("aproximado") for p in pasos),
+        "pasos": pasos,
+    }
+
+
+def frente_de_pareto(rutas):
+    """De menos trenes a más, solo las que llegan antes que todas las anteriores."""
+    resultado = []
+    for ruta in sorted(rutas, key=lambda r: (r["trenes"], r["llegada"])):
+        if not resultado or ruta["llegada"] < resultado[-1]["llegada"]:
+            resultado.append(ruta)
     return resultado

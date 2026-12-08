@@ -18,7 +18,7 @@ llega antes que las que usan menos.**
 | 2 | Pasillos entre redes | Hecho |
 | 3 | El algoritmo (RAPTOR) | Hecho, probado con una red de juguete |
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
-| 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Pendiente |
+| 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho, sin interfaz |
 | 6 | La interfaz | Pendiente |
 
 Todavía **no hay nada visible** en la aplicación: el planificador de Metro
@@ -197,17 +197,58 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
 
 ---
 
-## 5. Las dos fases (la parte 5, pendiente)
+## 5. Las dos fases y el endpoint `/ruta`
 
 1. **Fase 1, buscar.** RAPTOR con los datos guardados: horarios y
    frecuencias. Milisegundos.
-2. **Fase 2, afinar.** Para las rutas elegidas, preguntar al CRTM a qué hora
-   pasa de verdad el próximo tren de Metro **solo en las estaciones donde
-   subes** (2 o 3 consultas en paralelo, no cientos), y sumar los retrasos
-   en vivo de Cercanías (`renfe_client.obtener_actualizaciones()`).
+2. **Fase 2, afinar** (`afinar()` en `planificador.py`). Cada ruta que salió
+   se vuelve a recorrer paso a paso con lo que se sabe ahora:
+   - **Metro**: se pregunta al CRTM qué trenes pasan **solo en las
+     estaciones donde subes** (2 o 3 consultas a la vez, no cientos). Se
+     coge el primero de esa línea y ese sentido. Si no aparece, se queda la
+     espera supuesta y el paso sale como **aproximado**.
+   - **Cercanías**: se suma el retraso en vivo de cada tren, y los
+     cancelados se saltan (`renfe_client.obtener_actualizaciones()`).
+   - Al cambiar las horas, una ruta puede dejar de compensar o dejar de ser
+     posible (se fue el último tren), así que al final se vuelve a filtrar
+     el frente de Pareto.
 
 Por qué no todo en vivo desde el principio: RAPTOR explora cientos de
 estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
+
+### Cómo se sabe el sentido de un tren en vivo
+
+El CRTM da la línea y el destino de cada tren («2 → LAS ROSAS»). El tren
+sirve si su destino aparece **más adelante** en el patrón por el que vas.
+Para casar el destino con una estación nuestra se prueba primero el código
+del andén y luego el nombre. Medido el 2026-12-08 en 8 estaciones: 66 de 75
+trenes casan por el andén, 9 por el nombre y **ninguno se queda sin casar**.
+
+### El plazo de 1,5 s
+
+El CRTM tardó 0,4 s, 0,4 s y **3,5 s** en tres consultas seguidas a Sol.
+Esperar siempre al más lento hacía que cada ruta tardase ~2,2 s. Ahora la
+fase 2 espera **como mucho 1,5 s** (`PLAZO_EN_VIVO` en `main.py`): las
+estaciones que no han contestado se quedan con la espera supuesta. Con eso
+las respuestas tardan **0,5–1,2 s**. Es una propuesta, a confirmar.
+
+### El endpoint
+
+```
+GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
+```
+
+- `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
+  Cualquier otra cosa (una parada de autobús) da 404.
+- `fecha`: el día en Madrid. `segundos`: los que han pasado desde su
+  medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
+  horarias.
+- Si el horario de Cercanías no se puede bajar o está caducado, se
+  planifica sin Cercanías y la respuesta lo dice (`"cercanias": false`).
+- Cada ruta trae `llegada`, `trenes`, `aproximada` y sus `pasos`. Un paso de
+  tren lleva la línea (número y color), «hacia» (lo que pone en el andén),
+  desde, hasta, cuántas paradas, salida, llegada, `enVivo` y `aproximado`.
+  Un pasillo lleva desde, hasta y los segundos.
 
 **Lo que da la API en vivo del CRTM** (medido el 2026-12-08, **festivo**,
 17:51, 6 estaciones, una consulta cada una; repetir en laborable):
@@ -232,6 +273,7 @@ estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
 | 2026-12-08 | Metro por frecuencia con espera completa, llegada «aproximada» | No hay horas de Metro; inventarlas daría precisión falsa |
 | 2026-12-08 | Dos fases: buscar con datos guardados, afinar en vivo | Velocidad + el dato que más se nota (tu primer tren) real |
 | 2026-12-08 | Recoletos ↔ Colón se queda como paseo por la calle | A veces compensa; la interfaz dirá que hay que salir |
+| 2026-12-08 | La fase 2 espera como mucho 1,5 s (propuesta) | El CRTM a veces tarda 3,5 s; mejor una ruta algo menos exacta que una que no llega |
 
 ---
 
@@ -241,7 +283,11 @@ estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
   y en festivo la espera real es mayor.
 - **Metro Ligero**: el desfase de +1 h puede ser +2 h en verano (sin
   comprobar).
-- **Cercanías**: sin retrasos hasta la fase 2.
+- **La fase 2 solo rehace las rutas que encontró la fase 1.** Como la fase 1
+  supone lo peor en Metro, puede que una ruta que con el dato en vivo fuera
+  la mejor no llegue a encontrarse.
+- **Metro Ligero no usa tiempos en vivo**: su horario ya es exacto, y no
+  está comprobado si lo que da la API en vivo es más que ese horario.
 - Dentro de un patrón se supone que **ningún tren adelanta a otro**. Es lo
   normal en una vía.
 - Origen y destino son estaciones; «desde donde estoy» vendrá con la
@@ -255,7 +301,8 @@ estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
 
 | Archivo | Qué hay |
 |---|---|
-| `backend/planificador.py` | Pasillos, RAPTOR y los adaptadores de cada red |
+| `backend/planificador.py` | Pasillos, RAPTOR, los adaptadores de cada red y la fase 2 |
+| `backend/main.py` (sección PLANIFICADOR MULTIMODAL) | El endpoint `/ruta`: pide los datos en vivo y presenta el resultado |
 | `backend/data/precalculado/metro_ligero_horario.json` | Horario de Metro Ligero |
 | `backend/data/precalculado/grafo_metro.json` | Tiempos e intervalos de Metro (del planificador antiguo) |
 | `backend/data/ajustes_metro/pasillos.csv` | Correcciones de pasillos |
@@ -263,6 +310,7 @@ estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
 | `tests/test_pasillos.py` | Pasillos |
 | `tests/test_raptor.py` | El algoritmo, con la red de juguete |
 | `tests/test_red_planificador.py` | Los adaptadores, con datos reales |
+| `tests/test_ruta.py` | El endpoint, con las APIs sustituidas por datos de mentira |
 
 ---
 
@@ -272,9 +320,17 @@ estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
 - **Parte 2** (`a656f71`, `d1f4f38`): pasillos entre redes, y Gran Vía ↔ Sol
   a mano.
 - **Parte 3** (`13163fd`): RAPTOR con la red de juguete.
-- **Parte 4**: los datos reales. Rutas probadas el 2026-12-08 a las 18:35
+- **Parte 4** (`73c440b`): los datos reales. Rutas probadas el 2026-12-08 a las 18:35
   (festivo):
   - Sol → Pinar de Chamartín: «L1 directo, 19:09» o «C3 hasta Chamartín +
     L1, 19:04».
   - Puerta del Sol → Aeropuerto T4: C4b hasta Chamartín + C1, 19:20.
   - Alsacia → Estación de Aravaca: L2 + L6 + C10, 19:37.
+- **Parte 5**: endpoint `/ruta` y fase 2. Probado el 2026-12-08 a las 18:42
+  (festivo):
+  - Puerta del Sol → Pinar de Chamartín: L1 directo, 18:43 → 19:07, **en
+    vivo**.
+  - Alsacia → Estación de Aravaca: L2 en vivo hasta Ópera, R (aproximado)
+    hasta Príncipe Pío, C10 en vivo hasta Aravaca y andando; 19:37.
+  - Puerta del Sol → Aeropuerto T4: C4a en vivo hasta Nuevos Ministerios y
+    L8 (aproximado); 19:38.

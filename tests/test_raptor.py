@@ -17,9 +17,9 @@ Horas en segundos desde medianoche. Se sale de A a las 900.
 from backend.planificador import CAMBIO_DE_ANDEN, raptor
 
 PATRONES = {
-    "L1": {"tipo": "horario", "paradas": ["A", "B", "C"], "viajes": [[1000, 1300, 1600], [2000, 2300, 2600]]},
-    "L2": {"tipo": "horario", "paradas": ["B", "D"], "viajes": [[1500, 1700], [1600, 1800]]},
-    "M": {"tipo": "frecuencia", "paradas": ["A", "D"], "intervalo": 600, "acumulado": [0, 1500]},
+    "L1": {"linea": "L1", "tipo": "horario", "paradas": ["A", "B", "C"], "viajes": [[1000, 1300, 1600], [2000, 2300, 2600]]},
+    "L2": {"linea": "L2", "tipo": "horario", "paradas": ["B", "D"], "viajes": [[1500, 1700], [1600, 1800]]},
+    "M": {"linea": "M", "tipo": "frecuencia", "paradas": ["A", "D"], "intervalo": 600, "acumulado": [0, 1500]},
 }
 PASILLOS = {"C": [("E", 300)], "E": [("C", 300)]}
 
@@ -73,3 +73,51 @@ def test_con_varios_destinos_cuenta_el_paseo_final():
     # compara 1800 con 1900 sin el paseo.
     rutas = raptor(PATRONES, PASILLOS, {"A": 900}, {"D": 500, "E": 0})
     assert [(r["trenes"], r["llegada"]) for r in rutas] == [(1, 1900)]
+
+
+# --- Fase 2: afinar con datos en vivo -------------------------------------
+
+from backend.planificador import afinar, frente_de_pareto  # noqa: E402
+
+# El L2 de la red de juguete, con ids como Cercanías para casar retrasos.
+CON_IDS = dict(PATRONES, L2={**PATRONES["L2"], "ids": ["l2-1500", "l2-1600"]})
+
+
+def _directo_en_m():
+    return raptor(CON_IDS, PASILLOS, {"A": 900}, {"D": 0})[0]
+
+
+def test_un_metro_en_vivo_adelanta_la_espera_supuesta():
+    # Fase 1 supone que M se acaba de ir (sale a las 1500). El CRTM dice que
+    # pasa uno hacia D a las 1000: se coge ese.
+    ruta = afinar(_directo_en_m(), CON_IDS, 900, {"A": [("M", {"D"}, 1000)]}, {})
+    assert ruta["llegada"] == 2500
+    assert ruta["pasos"][0]["enVivo"] and not ruta["aproximada"]
+
+
+def test_un_metro_en_vivo_en_el_otro_sentido_no_vale():
+    # El destino del tren no está por delante en el patrón: va al revés.
+    ruta = afinar(_directo_en_m(), CON_IDS, 900, {"A": [("M", {"A"}, 1000)]}, {})
+    assert ruta["llegada"] == 3000 and ruta["aproximada"]
+
+
+def test_un_cercanias_con_retraso_se_puede_coger():
+    # El L2 de las 1500 se perdía (listo a las 1540). Con 100 s de retraso
+    # sale a las 1600 y se coge: llega a las 1700 + 100.
+    dos_trenes = raptor(CON_IDS, PASILLOS, {"A": 900}, {"D": 0})[1]
+    ruta = afinar(dos_trenes, CON_IDS, 900, {}, {"l2-1500": 100})
+    assert (ruta["pasos"][1]["salida"], ruta["llegada"]) == (1600, 1800)
+    assert ruta["pasos"][1]["enVivo"]
+
+
+def test_si_el_unico_tren_esta_cancelado_la_ruta_desaparece():
+    dos_trenes = raptor(CON_IDS, PASILLOS, {"A": 900}, {"D": 0})[1]
+    assert afinar(dos_trenes, CON_IDS, 900, {}, {"l2-1600": None}) is None
+
+
+def test_tras_afinar_se_vuelve_a_filtrar_el_frente():
+    # Si el Metro en vivo deja el directo a las 1700, la ruta de dos trenes
+    # (1800) ya no compensa.
+    lenta = {"trenes": 2, "llegada": 1800}
+    rapida = {"trenes": 1, "llegada": 1700}
+    assert frente_de_pareto([lenta, rapida]) == [rapida]
