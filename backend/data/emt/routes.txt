@@ -224,12 +224,15 @@ route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_
 603,EMT,M3,Puerta del Sol/sevilla - Puerta Toledo,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=M3,0178BC,FFFFFF
 702,EMT,SE702,Plaza Eliptica - Cementerio Sur,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE702,0178BC,FFFFFF
 704,EMT,SE704,Plaza de Castilla - Cementerio de Fuencarral,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE704,0178BC,FFFFFF
-709,EMT,SE709,Feria de Madrid - Hospital Enfermera Isabel Zendal,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE709,0178BC,FFFFFF
+709,EMT,SE709,Feria de Madrid - Valdebebas,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE709,0178BC,FFFFFF
 718,EMT,SE718,Puerta de Arganda - Cañada Real,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE718,0178BC,FFFFFF
 721,EMT,SE721,Canillejas - Estadio Metropolitano,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE721,0178BC,FFFFFF
+730,EMT,SE730,Plaza Eliptica - Pinar de San Jose,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE730,0178BC,FFFFFF
+766,EMT,SE766,Atocha - Poligono Industrial de Vallecas,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE766,0178BC,FFFFFF
 831,EMT,BR1,Valdebebas - Hospital Ramon y Cajal,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=BR1,0178BC,FFFFFF
 832,EMT,SE832,Principe Pio - Hospital Fundacion San Jose,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE832,0178BC,FFFFFF
 833,EMT,SE833,Plaza Castilla - las Tablas,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE833,0178BC,FFFFFF
+844,EMT,SE6,Laguna - Mendez Alvaro,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE6,0178BC,FFFFFF
 866,EMT,SE3,Batan - Lucero,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SE3,0178BC,FFFFFF
 869,EMT,SC1,Cuatro Caminos - Legazpi,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SC1,0178BC,FFFFFF
 870,EMT,SC2,Cuatro Caminos - Legazpi,,3,https://www.emtmadrid.es/EMTBUS/Mi-linea?linea=SC2,0178BC,FFFFFF

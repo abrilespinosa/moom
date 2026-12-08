@@ -66,5 +66,7 @@ if __name__ == "__main__":
     if sin_recorrido:
         # No es un fallo: son las líneas que no aparecen en trips.txt y se
         # publican igual, con "sentidos" vacío. Se avisa porque un salto
-        # grande respecto a las 21 conocidas delata un volcado incompleto.
-        print(f"Aviso: {sin_recorrido} líneas sin recorrido (conocidas: 21).")
+        # grande respecto a las 16 conocidas delata un volcado incompleto. Eran 21
+        # hasta el volcado de la EMT del 2026-12-05, que trajo los viajes de la E,
+        # la F, la G, la U y la 180.
+        print(f"Aviso: {sin_recorrido} líneas sin recorrido (conocidas: 16).")
