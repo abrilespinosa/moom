@@ -151,6 +151,10 @@ function usarUbicacion(posicion) {
     marcadorUbicacion = L.marker([lat, lon], {
       icon: iconoUbicacion,
       zIndexOffset: 1000, // por encima de las paradas, para que no quede tapado
+      // Por encima, pero sin coger toques: si no, una parada debajo de tu
+      // posición no se podía pulsar (reportado el 2026-12-09), y el punto no
+      // hace nada al tocarlo.
+      interactive: false,
     }).addTo(mapa);
   }
 
@@ -215,7 +219,8 @@ const CONSULTA_HOJA =
 
 const consultaMovil = window.matchMedia(CONSULTA_HOJA);
 const cabeceraPanel = document.getElementById("panel-header");
-const pieLegal = document.getElementById("pie-legal");
+// Los botones del mapa (accesibilidad y ubicación) se mueven juntos.
+const controlesMapa = document.getElementById("controles-mapa");
 
 // "minima" | "recogida" | "desplegada", en este orden de abajo arriba.
 const POSICIONES_HOJA = ["minima", "recogida", "desplegada"];
@@ -267,21 +272,15 @@ function colocarHoja(desplazamiento) {
   // antes de que este código llegue a ejecutarse. A partir de ahí manda el
   // estilo en línea, que es más específico.
   panel.style.transform = `translateY(${desplazamiento}px)`;
-
-  // El pie va sticky al fondo del panel, y con la hoja bajada ese fondo cae
-  // fuera de la pantalla: en el iPhone, Planos y Privacidad solo salían
-  // desplegándola. Se sube lo mismo que baja la hoja, hasta la recogida; en
-  // la mínima se queda ahí, fuera de la vista, en vez de tapar la banda.
-  pieLegal.style.bottom = `${Math.min(desplazamiento, topeRecogido())}px`;
 }
 
 function fijarEstadoHoja(posicion) {
   posicionHoja = posicion;
   panel.classList.toggle("desplegada", posicion === "desplegada");
   colocarHoja(desplazamientoDe(posicion));
-  // El botón de ubicación va pegado encima de la hoja recogida (CSS). En la
-  // mínima se quedaría flotando a media pantalla, así que baja con ella.
-  botonUbicacion.style.bottom =
+  // Los botones del mapa van pegados encima de la hoja recogida (CSS). En la
+  // mínima se quedarían flotando a media pantalla, así que bajan con ella.
+  controlesMapa.style.bottom =
     posicion === "minima" ? `${alturaMinimaEnPixeles() + 16}px` : "";
 }
 
@@ -291,12 +290,19 @@ function posicionVecina(posicion, paso) {
   return POSICIONES_HOJA[Math.min(Math.max(i, 0), POSICIONES_HOJA.length - 1)];
 }
 
-// El selector de idioma vive dentro de la banda, que es el tirador. Sin
+// El botón de ajustes vive dentro de la banda, que es el tirador. Sin
 // excluirlo, tocarlo capturaba el puntero y su click plegaba o desplegaba la
-// hoja mientras el sistema abría el menú: el menú salía anclado donde el
-// control ESTABA, desplazado a un lado y encima de la lista.
-function esDelSelectorDeIdioma(evento) {
-  return evento.target.closest("#selector-idioma") !== null;
+// hoja. (Antes era el selector de idioma, y el menú del sistema salía anclado
+// donde el control ESTABA, desplazado a un lado y encima de la lista.)
+function esDelBotonDeAjustes(evento) {
+  return evento.target.closest("#boton-ajustes") !== null;
+}
+
+// El planificador del móvil va a pantalla completa (ver verRutaEnMapa en
+// a-pie.js): ahí la hoja no se arrastra ni se pliega, porque no hay mapa
+// detrás que enseñar. Se sale eligiendo una ruta o con Volver.
+function hojaAPantallaCompleta() {
+  return document.body.dataset.vista === "rutaMetro" && !document.body.classList.contains("ruta-en-mapa");
 }
 
 // Tras un arrastre el navegador puede mandar también un click a la cabecera,
@@ -360,7 +366,7 @@ cabeceraPanel.addEventListener("pointerdown", (evento) => {
   // En táctil un arrastre a veces NO trae click: sin esto, el aviso se
   // quedaba puesto y se tragaba el siguiente toque.
   ultimoGestoFueArrastre = false;
-  if (!consultaMovil.matches || esDelSelectorDeIdioma(evento)) {
+  if (!consultaMovil.matches || esDelBotonDeAjustes(evento) || hojaAPantallaCompleta()) {
     return; // en escritorio la cabecera no es un tirador
   }
 
@@ -413,7 +419,7 @@ function todoArribaDelTodo(elemento) {
 
 panel.addEventListener("touchstart", (evento) => {
   toqueLista = null;
-  if (!consultaMovil.matches || evento.touches.length !== 1 || cabeceraPanel.contains(evento.target)) {
+  if (!consultaMovil.matches || evento.touches.length !== 1 || cabeceraPanel.contains(evento.target) || hojaAPantallaCompleta()) {
     return; // la banda va por sus eventos de puntero
   }
   const dedo = evento.touches[0];
@@ -482,7 +488,7 @@ cabeceraPanel.addEventListener("click", (evento) => {
     ultimoGestoFueArrastre = false;
     return;
   }
-  if (consultaMovil.matches && !arrastreHoja && !esDelSelectorDeIdioma(evento)) {
+  if (consultaMovil.matches && !arrastreHoja && !esDelBotonDeAjustes(evento) && !hojaAPantallaCompleta()) {
     fijarEstadoHoja(posicionHoja === "recogida" ? "desplegada" : "recogida");
   }
 });
@@ -494,12 +500,11 @@ consultaMovil.addEventListener("change", (evento) => {
   if (evento.matches) {
     fijarEstadoHoja("recogida");
   } else {
-    botonUbicacion.style.bottom = "";
+    controlesMapa.style.bottom = "";
     // En escritorio el panel no se desplaza, así que se quita el transform en
     // línea: si no, al volver a móvil quedaría fijado un desplazamiento
     // medido con la ventana de otro tamaño.
     panel.style.removeProperty("transform");
-    pieLegal.style.removeProperty("bottom");
     panel.classList.remove("desplegada");
   }
 
@@ -536,12 +541,12 @@ function colocarBuscador(vista = vistaVisibleAhora()) {
 
   buscadorFlotante.hidden = !(enMovil && vista === "busqueda");
 
-  // En la búsqueda del móvil, el botón de ubicación va DENTRO del buscador:
-  // pegado encima de la hoja recogida, la desplegada lo tapaba (reportado el
-  // 2026-12-08), y el buscador flotante no lo tapa nunca. En las otras vistas
-  // no hay buscador y vuelve a flotar sobre el mapa. getElementById y no la
-  // constante: esto corre al arrancar, antes de que exista.
-  const boton = document.getElementById("boton-ubicacion");
+  // En la búsqueda del móvil, los botones del mapa van DENTRO del buscador:
+  // pegados encima de la hoja recogida, la desplegada los tapaba (reportado
+  // el 2026-12-08), y el buscador flotante no los tapa nunca. En las otras
+  // vistas no hay buscador y vuelven a flotar sobre el mapa. getElementById y
+  // no la constante: esto corre al arrancar, antes de que exista.
+  const boton = document.getElementById("controles-mapa");
   if (enMovil && vista === "busqueda") {
     if (boton.parentElement !== buscadorFlotante) buscadorFlotante.appendChild(boton);
   } else if (boton.parentElement === buscadorFlotante) {

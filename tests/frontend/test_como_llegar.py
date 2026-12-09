@@ -76,9 +76,12 @@ def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
             enVivo: conTransbordo.querySelectorAll(".ruta-paso .punto-en-vivo").length,
             aproximada: conTransbordo.querySelector(".ruta-llegada").textContent.startsWith("≈"),
             lineasEnMapa: {LINEAS_EN_MAPA},
+            // Los tests corren en modo móvil: elegirla la lleva al mapa.
+            enMapa: document.body.classList.contains("ruta-en-mapa"),
         }};
 
-        // La directa: el pasillo va por dentro.
+        // La directa: el pasillo va por dentro. Antes, de vuelta a la lista.
+        document.getElementById("boton-otras-rutas").click();
         document.querySelectorAll(".ruta-cabecera")[2].click();
         const porDentro = document.querySelector(".ruta-tarjeta.abierta .ruta-pasillo small").textContent;
 
@@ -108,6 +111,7 @@ def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
     assert transbordo["enVivo"] == 1, "solo la L2 va en vivo; la L3 es aproximada"
     assert transbordo["aproximada"]
     assert transbordo["lineasEnMapa"] == 3, "la ruta anterior tiene que borrarse del mapa"
+    assert transbordo["enMapa"], "en el móvil, elegir una ruta es verla sobre el mapa"
 
     assert resultado["porDentro"].startswith("Por dentro hasta Recoletos")
     assert resultado["vistaTrasVolver"] == "vista-busqueda"
@@ -423,3 +427,59 @@ def test_la_tarjeta_cuenta_transbordos_y_no_trenes(render):
         responder([1, 2, 3].map((n) => t("ruta.duracion", { tiempo: "9 min", n })));
     """)
     assert resultado == ["9 min · directo", "9 min · 1 transbordo", "9 min · 2 transbordos"]
+
+
+def test_en_el_movil_las_rutas_van_a_pantalla_completa_y_la_elegida_al_mapa(render):
+    """
+    Decisión de Abril (2026-12-09): comparar rutas pide la pantalla entera, y
+    el mapa sirve para seguir la elegida, no para elegir. A pantalla completa
+    la hoja no se mueve; con la ruta en el mapa vuelve a ser la hoja de
+    siempre y solo enseña el resumen de esa ruta.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        panel.style.transition = "none";
+        location.hash = "#/como-llegar/est_4_323/cer_18001";
+        await esperarA(() => document.querySelectorAll(".ruta-tarjeta").length === 3);
+
+        const tapaLaPantalla = () => {
+          const r = panel.getBoundingClientRect();
+          return r.top <= 0 && r.bottom >= innerHeight - 1;
+        };
+        const visibles = () => [...document.querySelectorAll(".ruta-tarjeta")]
+          .filter((t) => t.getBoundingClientRect().height > 0).length;
+        const acciones = () => document.getElementById("ruta-acciones-mapa").getBoundingClientRect().height > 0;
+
+        const completa = { tapa: tapaLaPantalla(), tarjetas: visibles(), acciones: acciones() };
+        // Arrastrar la banda no hace nada a pantalla completa.
+        const cabecera = document.getElementById("panel-header");
+        cabecera.click();
+        completa.trasToque = tapaLaPantalla();
+
+        document.querySelectorAll(".ruta-cabecera")[1].click();
+        const enMapa = {
+          tapa: tapaLaPantalla(),
+          tarjetas: visibles(),
+          laElegida: document.querySelector(".ruta-tarjeta.abierta") === document.querySelectorAll(".ruta-tarjeta")[1],
+          pasos: document.querySelector(".ruta-tarjeta.abierta .ruta-pasos").getBoundingClientRect().height,
+          campos: document.getElementById("ruta-origen").getBoundingClientRect().height,
+          acciones: acciones(),
+        };
+
+        document.getElementById("boton-ver-pasos").click();
+        const pasos = {
+          tapa: tapaLaPantalla(),
+          tarjetas: visibles(),
+          pasos: document.querySelector(".ruta-tarjeta.abierta .ruta-pasos").getBoundingClientRect().height > 0,
+        };
+
+        document.getElementById("boton-volver-ruta").click();
+        responder({ completa, enMapa, pasos, alSalir: document.body.classList.contains("ruta-en-mapa") });
+    """)
+
+    assert resultado["completa"] == {"tapa": True, "tarjetas": 3, "acciones": False, "trasToque": True}
+    assert resultado["enMapa"] == {
+        "tapa": False, "tarjetas": 1, "laElegida": True, "pasos": 0, "campos": 0, "acciones": True,
+    }
+    assert resultado["pasos"] == {"tapa": True, "tarjetas": 3, "pasos": True}
+    assert resultado["alSalir"] is False

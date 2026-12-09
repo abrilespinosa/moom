@@ -8,6 +8,9 @@
 const RADIO_ESTACIONES_CERCA = 1500;
 const MAXIMO_ESTACIONES_CERCA = 8;
 const PARADAS_BUS_CERCA = 4;
+// El tope que acepta /ruta (_estaciones_con_paseo): un paseo más largo
+// tumba la petición entera.
+const PASEO_MAXIMO = 3 * 3600;
 
 // --- ACCESOS DE METRO ---
 //
@@ -65,7 +68,6 @@ async function estacionesConPaseo(extremo) {
     .map((parada) => [parada, distanciaEnMetros(punto, parada)])
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
-  if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
   // Y las paradas de autobús más cercanas, siempre (decisión de Abril,
   // 2026-12-09, opción B): a un pueblo sin tren no se llegaba andando a su
   // parada. Cuatro bastan: desde cada una RAPTOR alcanza las de alrededor
@@ -76,6 +78,12 @@ async function estacionesConPaseo(extremo) {
     .sort((a, b) => a[1] - b[1])
     .slice(0, PARADAS_BUS_CERCA)
     .filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA);
+  // Sin nada a mano (las afueras), las tres estaciones más próximas, para
+  // que salga algo y se vea cuánto hay que andar. Solo si tampoco hay
+  // autobús: en Majadahonda eran paseos de 3 h que el backend rechaza
+  // (máximo 3 h), y con ellos se perdía la petición entera, autobuses
+  // incluidos (reportado el 2026-12-09).
+  if (elegidas.length === 0 && paradasBus.length === 0) elegidas = cercanas.slice(0, 3);
   elegidas = [...elegidas, ...paradasBus];
   const accesos = await cargarAccesos();
   const ahora = ahoraEnMadrid().segundos;
@@ -92,7 +100,7 @@ async function estacionesConPaseo(extremo) {
       const segundos = Math.ceil((paseo.metros / VELOCIDAD_ANDANDO) * 60) * 60;
       return { parada, segundos, paseo };
     })
-  );
+  ).then((paseos) => paseos.filter(({ segundos }) => segundos <= PASEO_MAXIMO));
 }
 
 function pedirUbicacionParaRuta() {
@@ -236,6 +244,11 @@ async function calcularRutaMetro() {
   // estaciones y segundos.
   const [salidas, llegadas] = await Promise.all([estacionesConPaseo(origen), estacionesConPaseo(destino)]);
   if (numero !== ultimoCalculoRuta) return;
+  if (salidas.length === 0 || llegadas.length === 0) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta(t("ruta.sinCamino"));
+    return;
+  }
 
   const lista = (paseos) => paseos.map(({ parada, segundos }) => `${parada.id}:${segundos}`).join(",");
   const { fecha, segundos } = ahoraEnMadrid();
@@ -416,6 +429,19 @@ function pintarRutas() {
     }
 
     cabecera.addEventListener("click", () => {
+      // En el móvil, elegir una ruta es verla sobre el mapa; y tocar su
+      // resumen desde allí, volver a sus pasos a pantalla completa.
+      if (consultaMovil.matches) {
+        if (rutaEnMapa()) {
+          verPasosDeLaRuta();
+          return;
+        }
+        estadoRuta.abierta = clave;
+        estadoRuta.elegidaPorTi = true;
+        pintarRutas();
+        verRutaEnMapa(true);
+        return;
+      }
       estadoRuta.abierta = abierta ? null : clave;
       estadoRuta.elegidaPorTi = true;
       pintarRutas();
@@ -468,6 +494,7 @@ function espinaDeRuta(ruta) {
 
   ruta.pasos.forEach((paso, i) => {
     const anterior = ruta.pasos[i - 1];
+    const siguiente = ruta.pasos[i + 1];
 
     if (paso.tipo === "tren") {
       // En autobús, el número de la marquesina (decisión de Abril, A2): en
@@ -478,6 +505,12 @@ function espinaDeRuta(ruta) {
       const nombre = enBus ? `${t("ficha.codigo", { codigo: codigoDeParada(subida) })} · ${paso.desde.nombre}` : paso.desde.nombre;
       const titulo = anterior?.tipo === "tren" && !enBus ? `${nombre} · ${t("ruta.cambiaDeAnden")}` : nombre;
       const texto = fila(horaDePaso(paso), "ruta-tren", titulo, paso.linea.color);
+      // El cambio dentro del mismo intercambiador va aquí, no en un nodo
+      // propio: si no, «Intercambiador de Plaza Castilla» salía dos veces
+      // seguidas (reportado el 2026-12-09).
+      if (anterior?.tipo === "pasillo" && enElMismoSitio(anterior)) {
+        texto.appendChild(elemento("small", "", textoDePasillo(anterior, true)));
+      }
 
       const linea = elemento("span", "ruta-linea");
       linea.appendChild(chipDeRuta(paso.linea));
@@ -496,35 +529,14 @@ function espinaDeRuta(ruta) {
       return;
     }
 
-    // Un pasillo entre redes. Solo se afirma lo que dice pasillos.csv: «Sal
-    // a la calle» cuando no hay forma de hacerlo por dentro, «por dentro»
-    // cuando sí, y si no se sabe, solo que se va andando.
-    const tiempo = duracionLegible(minutos(paso.segundos));
-    // Con su red detrás: de Colonia Jardín (Metro) se va a Colonia Jardín
-    // (Metro Ligero), y sin ella el paso decía «andando hasta» donde ya estás.
-    const llegada = PARADAS_POR_ID.get(paso.hasta.id);
-    // A una parada de autobús, con su número: «Cibeles» son nueve postes.
-    // ponytail: «cruza a la de enfrente» (B2) necesita saber qué acera es
-    // cada parada, y el GTFS de la EMT no trae direcciones.
-    const destinoPasillo = !llegada
-      ? paso.hasta.nombre
-      : llevaCodigo(llegada)
-        ? `${t("ficha.codigo", { codigo: codigoDeParada(llegada) })} · ${paso.hasta.nombre}`
-        : nombreEnRuta(llegada);
-    const datos = { tiempo, estacion: destinoPasillo };
+    if (siguiente?.tipo === "tren" && enElMismoSitio(paso)) return;
     const calle = paso.porLaCalle === true;
     const texto = fila(
       horaDeMadrid(paso.llegada - paso.segundos),
       calle ? "ruta-pasillo ruta-calle" : "ruta-pasillo",
       paso.desde.nombre
     );
-    texto.appendChild(
-      elemento(
-        "small",
-        calle ? "ruta-sal-a-la-calle" : "",
-        calle ? t("ruta.salALaCalle", datos) : paso.porLaCalle === false ? t("ruta.porDentro", datos) : t("ruta.andandoA", datos)
-      )
-    );
+    texto.appendChild(elemento("small", calle ? "ruta-sal-a-la-calle" : "", textoDePasillo(paso, false)));
   });
 
   // Hasta un lugar, la última estación es un paso más y el final es el sitio,
@@ -541,6 +553,54 @@ function espinaDeRuta(ruta) {
   }
 
   return pasos;
+}
+
+// Un pasillo entre redes. Solo se afirma lo que dice pasillos.csv: «Sal a la
+// calle» cuando no hay forma de hacerlo por dentro, «por dentro» cuando sí, y
+// si no se sabe, solo que se va andando. `soloRed`: dentro del mismo sitio el
+// nombre ya está en el nodo, así que se dice a qué red se cambia («Por dentro
+// hasta Metro»).
+function textoDePasillo(paso, soloRed) {
+  const tiempo = duracionLegible(minutos(paso.segundos));
+  // Con su red detrás: de Colonia Jardín (Metro) se va a Colonia Jardín
+  // (Metro Ligero), y sin ella el paso decía «andando hasta» donde ya estás.
+  const llegada = PARADAS_POR_ID.get(paso.hasta.id);
+  // A una parada de autobús, con su número: «Cibeles» son nueve postes.
+  // ponytail: «cruza a la de enfrente» (B2) necesita saber qué acera es
+  // cada parada, y el GTFS de la EMT no trae direcciones.
+  const estacion = !llegada
+    ? paso.hasta.nombre
+    : llevaCodigo(llegada)
+      ? `${t("ficha.codigo", { codigo: codigoDeParada(llegada) })} · ${paso.hasta.nombre}`
+      : soloRed
+        ? t(`red.${redDe(llegada)}`)
+        : nombreEnRuta(llegada);
+  const datos = { tiempo, estacion };
+  if (paso.porLaCalle === true) return t("ruta.salALaCalle", datos);
+  return paso.porLaCalle === false ? t("ruta.porDentro", datos) : t("ruta.andandoA", datos);
+}
+
+// Un cambio entre dos sitios que son el mismo: el mismo nombre sin las
+// palabras de relleno («Intercambiador de Plaza Castilla» y «Plaza de
+// Castilla»), sin salir a la calle. «Por dentro» no basta: de Colón se va
+// por dentro a Recoletos, y ese nombre no se puede perder.
+const PALABRAS_DE_RELLENO = new Set(["de", "del", "la", "el", "los", "las", "intercambiador", "estacion"]);
+function nombreComparable(nombre) {
+  return nombre
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((palabra) => palabra && !PALABRAS_DE_RELLENO.has(palabra));
+}
+function enElMismoSitio(paso) {
+  if (paso.porLaCalle === true) return false;
+  const [a, b] = [paso.desde.nombre, paso.hasta.nombre].map(nombreComparable);
+  if (!a.length || !b.length) return false;
+  // Palabra a palabra, una dentro de la otra: «Sol» y «Puerta del Sol» sí,
+  // «Sol» y «Solana» no.
+  const [corto, largo] = a.length <= b.length ? [a, b] : [b, a];
+  return corto.every((palabra) => largo.includes(palabra));
 }
 
 // El tramo de la forma de la línea (/linea/{id}/forma) entre la primera y la
@@ -848,6 +908,8 @@ function limpiarRutaEnMapa() {
 
 // origen y destino son extremos (ver estadoRuta) o null para dejarlo vacío.
 async function abrirRutaMetro({ origen = null, destino = null } = {}) {
+  // Siempre entra a pantalla completa, con los campos a la vista.
+  document.body.classList.remove("ruta-en-mapa");
   const actual = vistaVisibleAhora();
   if (actual !== "rutaMetro") {
     vistaAntesDeRuta = actual;
@@ -967,3 +1029,32 @@ inputTachar.addEventListener("keydown", (evento) => {
   if (evento.key === "Enter") tacharEstacion();
 });
 casillaPaso.addEventListener("change", calcularRutaMetro);
+
+// --- LA RUTA SOBRE EL MAPA (móvil) ---
+//
+// En el móvil el planificador ocupa la pantalla entera: comparar rutas pide
+// sitio y el mapa no ayuda a elegir (decisión de Abril, 2026-12-09). Al tocar
+// una, la hoja baja a la recogida con esa ruta dibujada y solo su resumen;
+// «Ver pasos» y «Otras rutas» vuelven a la pantalla completa. Todo lo que
+// cambia de aspecto lo hace el CSS a partir de la clase del body.
+function rutaEnMapa() {
+  return document.body.classList.contains("ruta-en-mapa");
+}
+
+function verRutaEnMapa(enMapa) {
+  document.body.classList.toggle("ruta-en-mapa", enMapa);
+  panel.scrollTop = 0;
+  vistaRutaMetro.scrollTop = 0;
+  fijarEstadoHoja("recogida");
+  // A pantalla completa el mapa no se ve, pero sigue midiendo lo mismo: no
+  // haría falta. Se llama por si se giró el teléfono mientras tanto.
+  if (enMapa) mapa.invalidateSize();
+}
+
+function verPasosDeLaRuta() {
+  verRutaEnMapa(false);
+  document.querySelector(".ruta-tarjeta.abierta")?.scrollIntoView({ block: "start" });
+}
+
+document.getElementById("boton-ver-pasos").addEventListener("click", verPasosDeLaRuta);
+document.getElementById("boton-otras-rutas").addEventListener("click", () => verRutaEnMapa(false));

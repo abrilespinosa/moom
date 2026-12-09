@@ -22,7 +22,7 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
           filtro: document.querySelector('[data-filtro="EMT"] .filtro-etiqueta').textContent,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
           parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
@@ -33,7 +33,7 @@ def test_en_ingles_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["lang"] == "en"
     assert resultado["placeholder"] == "Search stop or line..."
     assert resultado["filtro"] == "City bus"
-    assert resultado["boton"] == "EN", "la pastilla enseña el idioma ACTUAL"
+    assert resultado["ajustes"] == "Settings", "el engranaje lleva su nombre en el idioma activo"
     assert "Stops" in resultado["grupos"]
     # El nombre de la parada no se traduce: es el que está en la calle.
     assert "Cibeles" in resultado["parada"]
@@ -51,7 +51,7 @@ def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
         responder({
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
           parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
@@ -62,7 +62,7 @@ def test_en_frances_la_interfaz_cambia_y_los_nombres_propios_no(render):
 
     assert resultado["lang"] == "fr"
     assert resultado["placeholder"] == "Arrêt ou ligne..."
-    assert resultado["boton"] == "FR"
+    assert resultado["ajustes"] == "Réglages"
     assert "Arrêts" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
     assert resultado["dias"] == "Ven, Sam"
@@ -82,7 +82,7 @@ def test_en_italiano_la_interfaz_cambia_y_los_nombres_propios_no(render):
         responder({
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
@@ -95,7 +95,7 @@ def test_en_italiano_la_interfaz_cambia_y_los_nombres_propios_no(render):
 
     assert resultado["lang"] == "it"
     assert resultado["placeholder"] == "Cerca fermata o linea..."
-    assert resultado["boton"] == "IT"
+    assert resultado["ajustes"] == "Impostazioni"
     assert resultado["opcion"] == "it"
     assert "Fermate" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -125,7 +125,7 @@ def test_en_portugues_la_interfaz_cambia_y_los_nombres_propios_no(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
@@ -139,7 +139,7 @@ def test_en_portugues_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["detectados"] == ["pt", "pt"]
     assert resultado["lang"] == "pt"
     assert resultado["placeholder"] == "Pesquisar paragem ou linha..."
-    assert resultado["boton"] == "PT"
+    assert resultado["ajustes"] == "Definições"
     assert resultado["opcion"] == "pt"
     assert "Paragens" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -169,7 +169,7 @@ def test_en_aleman_la_interfaz_cambia_y_los_nombres_propios_no(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((g) => g.textContent),
@@ -183,7 +183,7 @@ def test_en_aleman_la_interfaz_cambia_y_los_nombres_propios_no(render):
     assert resultado["detectados"] == ["de", "de"]
     assert resultado["lang"] == "de"
     assert resultado["placeholder"] == "Haltestelle oder Linie suchen..."
-    assert resultado["boton"] == "DE"
+    assert resultado["ajustes"] == "Einstellungen"
     assert resultado["opcion"] == "de"
     assert "Haltestellen" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -214,7 +214,7 @@ def test_en_chino_simplificado_la_interfaz_usa_noto_y_conserva_los_nombres(rende
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -230,7 +230,7 @@ def test_en_chino_simplificado_la_interfaz_usa_noto_y_conserva_los_nombres(rende
 
     assert resultado["detectados"] == ["zh-Hans", "zh-Hans", "zh-Hans", "zh-Hans", "en", "en"]
     assert resultado["lang"] == resultado["opcion"] == "zh-Hans"
-    assert resultado["boton"] == "中文"
+    assert resultado["ajustes"] == "设置"
     assert resultado["placeholder"] == "搜索站点或线路…"
     assert "站点" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -262,7 +262,7 @@ def test_en_polaco_se_traducen_la_interfaz_y_los_plurales(render):
           detectado,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -277,7 +277,7 @@ def test_en_polaco_se_traducen_la_interfaz_y_los_plurales(render):
 
     assert resultado["detectado"] == "pl"
     assert resultado["lang"] == resultado["opcion"] == "pl"
-    assert resultado["boton"] == "PL"
+    assert resultado["ajustes"] == "Ustawienia"
     assert resultado["placeholder"] == "Szukaj przystanku lub linii…"
     assert "Przystanki" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -313,7 +313,7 @@ def test_en_japones_la_interfaz_usa_noto_y_conserva_los_nombres(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -329,7 +329,7 @@ def test_en_japones_la_interfaz_usa_noto_y_conserva_los_nombres(render):
 
     assert resultado["detectados"] == ["ja", "ja", "ja"]
     assert resultado["lang"] == resultado["opcion"] == "ja"
-    assert resultado["boton"] == "JA"
+    assert resultado["ajustes"] == "設定"
     assert resultado["placeholder"] == "停留所や路線を検索…"
     assert "停留所" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -363,7 +363,7 @@ def test_en_neerlandes_se_traducen_la_interfaz_y_los_formatos(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -378,7 +378,7 @@ def test_en_neerlandes_se_traducen_la_interfaz_y_los_formatos(render):
 
     assert resultado["detectados"] == ["nl", "nl"]
     assert resultado["lang"] == resultado["opcion"] == "nl"
-    assert resultado["boton"] == "NL"
+    assert resultado["ajustes"] == "Instellingen"
     assert resultado["placeholder"] == "Zoek halte of lijn…"
     assert "Haltes" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -411,7 +411,7 @@ def test_en_coreano_la_interfaz_usa_noto_y_conserva_los_nombres(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -427,7 +427,7 @@ def test_en_coreano_la_interfaz_usa_noto_y_conserva_los_nombres(render):
 
     assert resultado["detectados"] == ["ko", "ko"]
     assert resultado["lang"] == resultado["opcion"] == "ko"
-    assert resultado["boton"] == "KO"
+    assert resultado["ajustes"] == "설정"
     assert resultado["placeholder"] == "정류장 또는 노선 검색…"
     assert "정류장" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -459,7 +459,7 @@ def test_en_rumano_se_traducen_la_interfaz_y_los_plurales(render):
           detectado,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -474,7 +474,7 @@ def test_en_rumano_se_traducen_la_interfaz_y_los_plurales(render):
 
     assert resultado["detectado"] == "ro"
     assert resultado["lang"] == resultado["opcion"] == "ro"
-    assert resultado["boton"] == "RO"
+    assert resultado["ajustes"] == "Setări"
     assert resultado["placeholder"] == "Caută o stație sau o linie…"
     assert "Stații" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]
@@ -566,7 +566,7 @@ def test_en_catalan_se_traducen_la_interfaz_y_los_formatos(render):
           detectados,
           lang: document.documentElement.lang,
           placeholder: document.getElementById("input-buscar").placeholder,
-          boton: document.getElementById("idioma-actual").textContent,
+          ajustes: document.getElementById("boton-ajustes").getAttribute("aria-label"),
           opcion: document.getElementById("boton-idioma").value,
           grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
                     .map((grupo) => grupo.textContent),
@@ -581,7 +581,7 @@ def test_en_catalan_se_traducen_la_interfaz_y_los_formatos(render):
 
     assert resultado["detectados"] == ["ca", "ca"]
     assert resultado["lang"] == resultado["opcion"] == "ca"
-    assert resultado["boton"] == "CA"
+    assert resultado["ajustes"] == "Configuració"
     assert resultado["placeholder"] == "Cerca una parada o una línia…"
     assert "Parades" in resultado["grupos"]
     assert "Cibeles" in resultado["parada"]

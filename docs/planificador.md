@@ -540,6 +540,17 @@ Lo que hace, en el orden en que pasa:
    camino, el mensaje lo atribuye a los cortes. Los cortes viven en
    `estadoRuta` y no van en la dirección: duran mientras la página esté
    abierta.
+9. **En el móvil, a pantalla completa** (decisión de Abril, 2026-12-09, rama
+   `feat/full-screen-planner-and-settings`): comparar rutas pide la pantalla
+   entera y el mapa no ayuda a elegir. Con la vista abierta la hoja ocupa todo
+   y no se arrastra (`hojaAPantallaCompleta()` en `panel.js`). **Tocar una
+   ruta la lleva al mapa**: la clase `ruta-en-mapa` del body baja la hoja a
+   la recogida y el CSS deja solo el resumen de esa ruta con **«Ver pasos»**
+   (vuelve a pantalla completa con la espina a la vista) y **«Otras rutas»**
+   (vuelve a la lista). Tocar el resumen hace lo mismo que «Ver pasos». En
+   escritorio no cambia nada: el panel lateral ya tiene sitio y tocar una
+   tarjeta la despliega como siempre. La clase se quita al salir de la vista
+   (`mostrarVista`) y al volver a entrar (`abrirRutaMetro`).
 
 Tests: `tests/frontend/test_como_llegar.py` y
 `tests/frontend/test_paseo_a_la_estacion.py`. Las rápidas se miran con un

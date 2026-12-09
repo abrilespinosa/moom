@@ -21,27 +21,35 @@ HOSTS_OFICIALES = (
 def test_el_boton_esta_siempre_y_abre_la_vista(render):
     """
     Al revés que el de avisos, que solo aparece cuando pasa algo: este es
-    consulta, y hace falta justo cuando no te sabes la red.
+    consulta, y hace falta justo cuando no te sabes la red. Desde el
+    2026-12-09 vive en Ajustes, y el engranaje se ve nada más abrir.
     """
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0);
-        const b = document.getElementById("boton-informacion");
-        const visibleAntes = b.getBoundingClientRect().height > 0;
+        const engranaje = document.getElementById("boton-ajustes");
+        const visibleAntes = engranaje.getBoundingClientRect().height > 0;
 
-        b.click();
+        engranaje.click();
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        document.getElementById("boton-informacion").click();
         await esperarA(() => vistaVisible() === "vista-informacion");
+        const titulos = [...document.querySelectorAll(".informacion-titulo")]
+                          .map((h) => h.textContent.trim());
 
-        responder({
-          visibleAntes,
-          vista: vistaVisible(),
-          titulos: [...document.querySelectorAll(".informacion-titulo")]
-                     .map((h) => h.textContent.trim()),
-        });
+        // Volver desde planos devuelve a Ajustes, que es de donde se vino.
+        document.getElementById("boton-volver-informacion").click();
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        const trasVolver = vistaVisible();
+        document.getElementById("boton-volver-ajustes").click();
+        await esperarA(() => vistaVisible() === "vista-busqueda");
+
+        responder({ visibleAntes, titulos, trasVolver, alFinal: vistaVisible() });
     """)
 
     assert resultado["visibleAntes"] is True
-    assert resultado["vista"] == "vista-informacion"
     assert resultado["titulos"] == ["Planos", "Billetes y tarifas", "Accesibilidad"]
+    assert resultado["trasVolver"] == "vista-ajustes"
+    assert resultado["alFinal"] == "vista-busqueda"
 
 
 def test_cada_plano_dice_lo_que_pesa_antes_de_abrirlo(render):

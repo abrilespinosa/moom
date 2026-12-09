@@ -105,8 +105,9 @@ def test_el_buscador_va_antes_que_los_filtros_y_que_los_avisos(render):
 
     Ahora manda el buscador. Los filtros van detrás porque acotan lo que ya
     hay en pantalla, no lo que todavía no se ha buscado, y los avisos detrás
-    de ellos. "Planos y tarifas" se fue al pie: es lo único que se consulta
-    antes de salir de casa, y se lo estaba cobrando a cada apertura.
+    de ellos. "Planos y tarifas" se fue al pie y, desde el 2026-12-09, a
+    Ajustes: es lo único que se consulta antes de salir de casa, y se lo estaba
+    cobrando a cada apertura.
     """
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0);
@@ -119,13 +120,13 @@ def test_el_buscador_va_antes_que_los_filtros_y_que_los_avisos(render):
           buscador: arriba("#input-buscar"),
           filtros: arriba("#filtros-fuente"),
           avisos: arriba("#boton-incidencias"),
-          planosEnElPie: !!document.querySelector("#pie-legal #boton-informacion"),
+          planosEnAjustes: !!document.querySelector("#vista-ajustes #boton-informacion"),
         });
     """)
 
     assert resultado["buscador"] < resultado["filtros"]
     assert resultado["filtros"] < resultado["avisos"]
-    assert resultado["planosEnElPie"] is True
+    assert resultado["planosEnAjustes"] is True
 
 
 def test_los_avisos_no_se_meten_entre_la_parada_y_su_tiempo(render):

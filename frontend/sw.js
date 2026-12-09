@@ -46,7 +46,7 @@
 // v18: la versión en árabe añade privacy-ar.html.
 // v19: app.js se parte en archivos por tema dentro de js/.
 // v20: se añade privacy-ca.html.
-const VERSION = "moom-v20";
+const VERSION = "moom-v21";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.

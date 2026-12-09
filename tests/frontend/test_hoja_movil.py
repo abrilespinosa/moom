@@ -50,9 +50,9 @@ def test_arrastrar_despliega_y_el_click_de_despues_no_lo_deshace(render):
     }
 
 
-def test_tocar_el_idioma_no_mueve_la_hoja(render):
+def test_tocar_el_engranaje_no_mueve_la_hoja(render):
     resultado = render(GESTO + """
-        const selector = document.getElementById("boton-idioma");
+        const selector = document.getElementById("boton-ajustes");
         puntero("pointerdown", 0, selector);
         puntero("pointerup", 0, selector);
         selector.click();
@@ -195,44 +195,47 @@ def test_con_la_lista_bajada_deslizar_abajo_es_scroll_y_no_hoja(render):
     assert resultado == {"scrollHabia": True, "cogido": False, "posicion": "desplegada"}
 
 
-def test_el_pie_se_ve_con_la_hoja_recogida_y_desplegada(render):
+def test_el_engranaje_se_ve_con_la_hoja_recogida_y_minima(render):
     """
-    El pie (Planos y tarifas, Privacidad) va pegado al fondo del panel. En la
-    hoja recogida ese fondo cae fuera de la pantalla, así que en el iPhone el
-    pie no salía nunca sin desplegar la hoja (reportado el 2026-12-07).
+    Ajustes (idioma, planos, privacidad) se abre desde la banda. Con la hoja
+    recogida o en la mínima la banda está entera a la vista, y el engranaje
+    con ella; desplegada se reduce a la raya y se oculta, como antes el idioma.
     """
     resultado = render("""
         panel.style.transition = "none";
-        const pie = document.getElementById("pie-legal");
-        const visible = () => {
-          const r = pie.getBoundingClientRect();
-          return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1;
+        const boton = document.getElementById("boton-ajustes");
+        const pulsable = () => {
+          const b = boton.getBoundingClientRect();
+          const enMedio = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return b.height >= 44 && boton.contains(enMedio);
         };
         const medidas = {};
-        for (const posicion of ["recogida", "desplegada"]) {
+        for (const posicion of ["minima", "recogida", "desplegada"]) {
           fijarEstadoHoja(posicion);
-          medidas[posicion] = visible();
+          medidas[posicion] = pulsable();
         }
         responder(medidas);
     """, ventana=MOVIL)
 
-    assert resultado == {"recogida": True, "desplegada": True}
+    assert resultado == {"minima": True, "recogida": True, "desplegada": False}
 
 
 def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
     """
     Iba pegado encima de la hoja recogida, y al desplegarla quedaba tapado
     (reportado el 2026-12-08). En la búsqueda cuelga del buscador; en las
-    otras vistas vuelve a flotar sobre el mapa.
+    otras vistas vuelve a flotar sobre el mapa. Desde el 2026-12-09 el de
+    accesibilidad va con él.
     """
     resultado = render("""
         panel.style.transition = "none";
-        const boton = document.getElementById("boton-ubicacion");
-        const aLaVista = () => {
+        // Los dos botones del mapa van juntos: ubicación y accesibilidad.
+        const botones = ["boton-ubicacion", "filtro-accesibles"].map((id) => document.getElementById(id));
+        const aLaVista = () => botones.every((boton) => {
           const b = boton.getBoundingClientRect();
           const enMedio = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           return b.height > 0 && boton.contains(enMedio);
-        };
+        });
         const medidas = {};
         for (const posicion of ["minima", "recogida", "desplegada"]) {
           fijarEstadoHoja(posicion);
@@ -240,7 +243,7 @@ def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
         }
         mostrarVista("informacion");
         fijarEstadoHoja("recogida");
-        medidas.fueraDeLaBusqueda = aLaVista() && boton.parentElement === document.body;
+        medidas.fueraDeLaBusqueda = aLaVista() && document.getElementById("controles-mapa").parentElement === document.body;
         responder(medidas);
     """, ventana=MOVIL)
 
@@ -249,41 +252,36 @@ def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
     }
 
 
-def test_en_movil_el_pie_no_pasa_de_la_zona_pulsable(render):
+def test_en_movil_las_entradas_de_ajustes_se_pulsan_bien(render):
     """
-    Con relleno arriba y abajo medía 67px fijos al fondo de la hoja
-    (reportado el 2026-12-08). Sin él se queda en los 44px de las entradas
-    más el borde, que no bajan porque son la zona pulsable mínima.
+    Sustituyen al pie, que medía 44px de alto por entrada: no pueden bajar de
+    ahí, que es la zona pulsable mínima.
     """
     resultado = render("""
-        const pie = document.getElementById("pie-legal");
-        responder({
-          alto: Math.round(pie.getBoundingClientRect().height),
-          entrada: Math.round(document.getElementById("boton-informacion").getBoundingClientRect().height),
-        });
+        document.getElementById("boton-ajustes").click();
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        responder([...document.querySelectorAll("#vista-ajustes .ajuste")]
+                    .map((e) => e.getBoundingClientRect().height >= 44));
     """, ventana=MOVIL)
 
-    assert resultado == {"alto": 45, "entrada": 44}
+    assert resultado == [True, True, True]
 
 
 def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
     """
-    El pie tiene que verse nada más cargar, sin haber tocado la hoja; y al
-    volver de unas llegadas (recogida más alta) a otra vista, la hoja tiene
-    que bajar a su altura y dejar ver el botón de ubicación.
+    Al volver de unas llegadas (recogida más alta) a otra vista, la hoja
+    tiene que bajar a su altura y dejar ver el botón de ubicación.
     """
     resultado = render("""
         panel.style.transition = "none";
-        const pie = document.getElementById("pie-legal").getBoundingClientRect();
-        const pieAlArrancar = pie.bottom <= innerHeight + 1 && pie.top >= 0;
         mostrarVista("llegadas");
         fijarEstadoHoja("recogida");  // lo que hace seleccionarParada
         mostrarVista("informacion");
         const ubicacion = document.getElementById("boton-ubicacion").getBoundingClientRect();
-        responder({ pieAlArrancar, ubicacionFuera: ubicacion.bottom <= panel.getBoundingClientRect().top });
+        responder({ ubicacionFuera: ubicacion.bottom <= panel.getBoundingClientRect().top });
     """, ventana=MOVIL)
 
-    assert resultado == {"pieAlArrancar": True, "ubicacionFuera": True}
+    assert resultado == {"ubicacionFuera": True}
 
 
 def test_en_movil_las_fichas_se_pulsan_enteras(render):
