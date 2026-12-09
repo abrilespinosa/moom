@@ -348,16 +348,32 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 
 Lo que hace, en el orden en que pasa:
 
-1. Se entra por **«Cómo llegar»** junto al buscador (sale desde tu estación
-   más cercana si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
+1. Se entra por **«Cómo llegar»** junto al buscador (sale desde «Tu
+   ubicación» si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
    ficha de una estación (Metro, Metro Ligero o Cercanías) o por el **icono de
    ruta** de un resultado del buscador.
-2. Los campos usan un `<datalist>` con las estaciones de las tres redes. Las
-   que no son de Metro llevan su red detrás («Sol (Cercanías)»): hay nombres
-   repetidos entre redes.
-3. Si el origen se puso solo, primero se calcula **el paseo** hasta la
-   estación por las calles (en el navegador, como antes) y se manda a `/ruta`
-   como `andando`: los trenes salen de cuando llegas, no de ahora.
+2. Origen y destino son **extremos**: una estación, «Tu ubicación» o un
+   lugar o calle de `frontend/datos/lugares.json` (`estadoRuta.origen` y
+   `.destino`). Al escribir sale una lista propia (no `<datalist>`, que no
+   agrupa ni enseña el barrio) con «Tu ubicación» (solo en el origen) y los
+   grupos **Estaciones, Lugares y Calles**, cada uno con su red o su barrio.
+   `lugares.json` se pide la primera vez que se escribe, no al cargar. Se
+   busca en el navegador: todas las palabras tienen que estar, y gana lo que
+   empieza igual, luego lo que tiene una palabra que empieza igual; a
+   igualdad, el tipo (`ORDEN_DE_LUGARES`: transporte y museos antes que
+   hoteles) y el nombre más corto. Escribir el nombre exacto de una estación
+   vale sin pulsarla.
+3. Para un lugar o tu ubicación, `estacionesConPaseo()` coge las estaciones
+   a menos de 1,5 km en línea recta (como mucho 8; si no hay ninguna, las 3
+   más próximas) y calcula **el paseo** a cada una por las calles, en el
+   navegador. Se mandan a `/ruta` como `id:segundos` y RAPTOR escoge. Los
+   segundos se **redondean al minuto hacia arriba**: varios paseos exactos
+   juntos dirían dónde estás con unos metros de error (está dicho en las
+   páginas de privacidad). La espina empieza con «Andando hasta…» desde el
+   sitio y, hacia un lugar, acaba con el último paso andando punteado y la
+   hora de llegada **al sitio** (decisión de Abril: «Paso en la espina»).
+   La dirección guarda `aqui` para tu ubicación (nunca coordenadas) y
+   `l:<lat>,<lon>` para un lugar, que se reconoce al recargar.
 4. Llegan las **rápidas** y se pintan como tarjetas: hora de llegada grande,
    duración desde ahora y número de trenes, las líneas con su color, y de
    dónde y a qué hora sale el primer tren. La primera va desplegada.
@@ -444,7 +460,7 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   desplegable «Cortes y ajustes» recuperado del planificador antiguo, ahora
   con Metro Ligero y Cercanías. Comprobado en real: con la 10 cerrada,
   Alsacia → Aravaca pasa a ir por la 2, la R y la C7.
-- **Salir de donde estás, llegar a un sitio** (2026-12-09, en curso, rama
+- **Salir de donde estás, llegar a un sitio** (2026-12-09, rama
   `feat/route-from-anywhere`): `/ruta` acepta varias estaciones con su
   paseo, y `frontend/datos/lugares.json` (de
   `scripts/precalcular_lugares.py`, sobre el extracto de Geofabrik) trae
@@ -452,4 +468,11 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   comprimidos. Decisiones de Abril: lista propia buscada en el navegador
   (lo escrito no sale del móvil) y CartoCiudad solo para números de portal.
   Huecos de OpenStreetMap vistos: el edificio principal de La Paz no
-  aparece (solo su capilla). Falta la interfaz.
+  aparece (solo su capilla). Interfaz hecha el mismo día (ver 7b): dos
+  campos con lista agrupada y el paseo final como paso de la espina.
+  Comprobado en real: Alsacia → Museo del Prado sale por la 2 hasta Banco de
+  España y 13 min andando. Los subconjuntos de Noto chino y japonés se
+  regeneraron (faltaban 容推输 y 初力単周域辺) y el service worker pasó a
+  `moom-v14`. Pendiente: números de portal (CartoCiudad) y el orden de
+  resultados cuando hay muchos parecidos (Plaza Mayor: 53, casi todo
+  hostales).

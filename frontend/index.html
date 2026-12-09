@@ -300,18 +300,25 @@
 
       <div class="ruta-extremos">
         <label class="ruta-campo">
-          <span><span data-t="ruta.origen">Origen</span> <em id="ruta-origen-auto" hidden data-t="ruta.origenAuto">· la más cercana a ti</em></span>
-          <input id="ruta-origen" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación de salida" data-t-placeholder="ruta.origen.placeholder" />
+          <span data-t="ruta.origen">Origen</span>
+          <input id="ruta-origen" autocomplete="off" role="combobox" aria-autocomplete="list"
+                 aria-expanded="false" aria-controls="ruta-sugerencias"
+                 placeholder="Estación, lugar o calle" data-t-placeholder="ruta.origen.placeholder" />
         </label>
         <button id="ruta-intercambiar" type="button"
                 aria-label="Intercambiar origen y destino" title="Intercambiar" data-t-aria-label="ruta.intercambiar" data-t-title="ruta.intercambiar.titulo">⇅</button>
         <label class="ruta-campo">
           <span data-t="ruta.destino">Destino</span>
-          <input id="ruta-destino" list="ruta-estaciones" autocomplete="off"
-                 placeholder="Estación de llegada" data-t-placeholder="ruta.destino.placeholder" />
+          <input id="ruta-destino" autocomplete="off" role="combobox" aria-autocomplete="list"
+                 aria-expanded="false" aria-controls="ruta-sugerencias"
+                 placeholder="Estación, lugar o calle" data-t-placeholder="ruta.destino.placeholder" />
         </label>
       </div>
+      <!-- Lo que se puede elegir mientras se escribe: estaciones, lugares y
+           calles (frontend/datos/lugares.json). Lista propia y no <datalist>:
+           el del navegador no agrupa ni enseña el barrio, y sin barrio hay
+           76 «Calle Mayor» iguales. El <datalist> se queda para tachar. -->
+      <ul id="ruta-sugerencias" class="ruta-sugerencias" hidden></ul>
       <datalist id="ruta-estaciones"></datalist>
 
       <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por

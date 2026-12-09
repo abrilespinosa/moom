@@ -130,7 +130,7 @@ def test_elegir_una_ruta_aguanta_la_llegada_de_las_completas(render):
                 document.querySelectorAll(".ruta-cabecera")[1].click();
             }
         }).observe(resultadoRuta, { childList: true, subtree: true });
-        abrirRutaMetro({ origen: PARADAS_POR_ID.get("est_4_323"), destino: PARADAS_POR_ID.get("cer_18001") });
+        abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") }, destino: { tipo: "estacion", parada: PARADAS_POR_ID.get("cer_18001") } });
         await esperarA(() => elegida && estadoRuta.rutas.length === 3);
         responder({
             sigue: estadoRuta.abierta === elegida,
@@ -190,7 +190,7 @@ def test_cerrar_una_linea_y_tachar_una_estacion(render):
     """
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
-        abrirRutaMetro({ origen: PARADAS_POR_ID.get("est_4_323"), destino: PARADAS_POR_ID.get("cer_18001") });
+        abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") }, destino: { tipo: "estacion", parada: PARADAS_POR_ID.get("cer_18001") } });
         await esperarA(() => document.querySelector(".ruta-tarjeta"));
         const pedidas = () => performance.getEntriesByType("resource").map((e) => new URL(e.name))
             .filter((u) => u.pathname.endsWith("/ruta"));
@@ -227,3 +227,49 @@ def test_cerrar_una_linea_y_tachar_una_estacion(render):
     assert "2" in resultado["resumen"], "plegado, el resumen tiene que decir que hay cortes"
     assert resultado["etiquetaTachada"].startswith("Tirso de Molina")
     assert resultado["mensaje"].startswith("Con estos cortes")
+
+
+def test_llegar_a_un_lugar_buscado_en_la_lista(render):
+    """
+    Llegar a un sitio, no a una estación (Abril, 2026-12-09): se escribe en
+    el destino, se elige el lugar de la lista (frontend/datos/lugares.json, el
+    de verdad) y a /ruta van las estaciones de alrededor con su paseo. La
+    espina acaba en el lugar, con un último paso andando.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        await abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") } });
+        const destino = document.getElementById("ruta-destino");
+        destino.value = "museo prado";
+        destino.dispatchEvent(new Event("input"));
+        await esperarA(() => [...document.querySelectorAll("#ruta-sugerencias button")]
+            .some((b) => b.textContent.startsWith("Museo del Prado")), 10000);
+        const sugerencias = [...document.querySelectorAll("#ruta-sugerencias li")].map((li) => li.textContent);
+        [...document.querySelectorAll("#ruta-sugerencias button")]
+            .find((b) => b.textContent.startsWith("Museo del Prado")).click();
+
+        await esperarA(() => document.querySelector(".ruta-fin"));
+        const pedida = performance.getEntriesByType("resource").map((e) => new URL(e.name))
+            .find((u) => u.pathname.endsWith("/ruta") && u.searchParams.get("destino").includes(":"));
+        const filas = [...document.querySelectorAll(".ruta-pasos > li")].map((li) => li.textContent);
+        responder({
+            sugerencias,
+            listaCerrada: document.getElementById("ruta-sugerencias").hidden,
+            campo: destino.value,
+            llegadas: pedida.searchParams.get("destino"),
+            penultima: filas[filas.length - 2],
+            ultima: filas[filas.length - 1],
+            direccion: decodeURIComponent(location.hash),
+        });
+    """)
+
+    assert "Lugares" in resultado["sugerencias"]
+    assert any(s.startswith("Museo del Prado") and "Jerónimos" in s for s in resultado["sugerencias"])
+    assert resultado["listaCerrada"] and resultado["campo"] == "Museo del Prado"
+    llegadas = dict(s.split(":") for s in resultado["llegadas"].split(","))
+    assert len(llegadas) > 1 and all(int(s) > 0 for s in llegadas.values())
+    # La ruta de mentira acaba en Recoletos, a ~1 km del Prado.
+    assert "cer_18001" in llegadas
+    assert "Recoletos" in resultado["penultima"] and "Andando hasta Museo del Prado" in resultado["penultima"]
+    assert "Museo del Prado" in resultado["ultima"]
+    assert resultado["direccion"].startswith("#/como-llegar/est_4_323/l:40.41")

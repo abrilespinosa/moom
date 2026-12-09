@@ -5046,6 +5046,7 @@ const inputTachar = document.getElementById("ruta-tachar");
 const botonTachar = document.getElementById("ruta-boton-tachar");
 const listaTachadas = document.getElementById("ruta-tachadas");
 const casillaPaso = document.getElementById("ruta-paso");
+const listaSugerencias = document.getElementById("ruta-sugerencias");
 
 const estadoRuta = {
   // Los cortes (obras, huelgas): ids de línea y de estación. Se mandan a
@@ -5057,8 +5058,15 @@ const estadoRuta = {
   ahora: 0,
   pendientes: false,
   cercanias: true,
-  // El paseo hasta la estación de origen, o null si no sabemos dónde estás.
-  paseo: null,
+  // De dónde y adónde: un «extremo» es { tipo: "estacion", parada },
+  // { tipo: "aqui" } (tu ubicación) o { tipo: "lugar", nombre, lat, lon,
+  // zona } (de frontend/datos/lugares.json). null mientras no se elige.
+  origen: null,
+  destino: null,
+  // Estación -> { parada, segundos, paseo } de las que se mandaron a /ruta:
+  // de ahí salen el primer y el último paso de la espina y su punteado.
+  paseosOrigen: new Map(),
+  paseosDestino: new Map(),
   // Clave de la tarjeta desplegada, y si la eligió la persona: entonces se
   // respeta aunque lleguen las completas y cambie el orden.
   abierta: null,
@@ -5095,6 +5103,214 @@ function estacionPorNombre(texto) {
     return null;
   }
   return estacionesPlanificables().find((parada) => nombreEnRuta(parada).toLowerCase() === buscado) ?? null;
+}
+
+// --- LUGARES Y CALLES (llegar a un sitio, no a una parada) ---
+//
+// frontend/datos/lugares.json, de scripts/precalcular_lugares.py: 14.000
+// lugares y 46.000 tramos de calle de OpenStreetMap con su barrio o pueblo.
+// Se busca AQUÍ, en el navegador (decisión de Abril, 2026-12-09): lo que se
+// escribe no sale del móvil. Son 0,87 MB comprimidos y se piden la primera vez
+// que se escribe en origen o destino, no al cargar la página.
+let lugaresCargados = null;
+
+function cargarLugares() {
+  lugaresCargados ??= fetch("datos/lugares.json")
+    .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
+    .then(({ zonas, lugares }) =>
+      lugares.map(([nombre, lat, lon, clase, zona]) => ({
+        nombre, lat, lon, clase,
+        zona: zona === null ? null : zonas[zona],
+        clave: normalizarDestino(nombre),
+      }))
+    )
+    .catch((error) => {
+      // Sin lugares el planificador sigue con estaciones; y se reintenta la
+      // próxima vez en vez de quedarse sin ellos hasta recargar.
+      console.error("No se pudo cargar la lista de lugares:", error);
+      lugaresCargados = null;
+      return [];
+    });
+  return lugaresCargados;
+}
+
+// Ante un empate, lo que más se busca para ir en transporte primero: un
+// museo antes que un hotel con el mismo nombre.
+const ORDEN_DE_LUGARES = [
+  "transporte", "museo", "monumento", "parque", "hospital", "deporte", "cultura",
+  "educacion", "compras", "gobierno", "hotel", "culto", "calle",
+];
+
+// Qué tal casa un nombre ya normalizado con lo escrito: 0 si empieza igual,
+// 1 si alguna palabra empieza igual, 2 si solo lo contiene; null si no casa.
+// Todas las palabras escritas tienen que estar: «prado museo» encuentra el
+// Museo del Prado.
+function encaje(clave, consulta, palabras) {
+  if (!palabras.every((palabra) => clave.includes(palabra))) return null;
+  if (clave.startsWith(consulta)) return 0;
+  return clave.split(/[\s-]+/).some((palabra) => palabra.startsWith(palabras[0])) ? 1 : 2;
+}
+
+function mejoresLugares(lugares, consulta, cuantos) {
+  const palabras = consulta.split(/\s+/).filter(Boolean);
+  const encontrados = [];
+  for (const lugar of lugares) {
+    const nivel = encaje(lugar.clave, consulta, palabras);
+    if (nivel !== null) encontrados.push([nivel, ORDEN_DE_LUGARES.indexOf(lugar.clase), lugar.nombre.length, lugar]);
+  }
+  encontrados.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return encontrados.slice(0, cuantos).map((fila) => fila[3]);
+}
+
+function etiquetaDeExtremo(extremo) {
+  if (!extremo) return "";
+  if (extremo.tipo === "estacion") return nombreEnRuta(extremo.parada);
+  if (extremo.tipo === "aqui") return t("ruta.tuUbicacion");
+  return extremo.nombre;
+}
+
+// Para la dirección de la página: la estación por su id, tu ubicación como
+// «aqui» (sin coordenadas: la posición no se escribe en ningún sitio) y un
+// lugar por las suyas, que son públicas.
+function claveDeExtremo(extremo) {
+  if (!extremo) return null;
+  if (extremo.tipo === "estacion") return extremo.parada.id;
+  if (extremo.tipo === "aqui") return "aqui";
+  return `l:${extremo.lat.toFixed(5)},${extremo.lon.toFixed(5)}`;
+}
+
+async function extremoDeClave(clave) {
+  if (!clave) return null;
+  if (clave === "aqui") return { tipo: "aqui" };
+  const coordenadas = clave.match(/^l:(-?\d+\.\d+),(-?\d+\.\d+)$/);
+  if (coordenadas) {
+    const [lat, lon] = [Number(coordenadas[1]), Number(coordenadas[2])];
+    const lugar = (await cargarLugares()).find(
+      (l) => Math.abs(l.lat - lat) < 1e-5 && Math.abs(l.lon - lon) < 1e-5
+    );
+    return { tipo: "lugar", nombre: lugar?.nombre ?? `${lat}, ${lon}`, lat, lon, zona: lugar?.zona ?? null };
+  }
+  const parada = PARADAS_POR_ID.get(clave);
+  return parada && esPlanificable(parada) ? { tipo: "estacion", parada } : null;
+}
+
+// La lista bajo los campos: «Tu ubicación» (solo en el origen), y las
+// estaciones, lugares y calles que casan, en grupos.
+let campoDeSugerencias = null;
+
+async function pintarSugerencias(campo) {
+  campoDeSugerencias = campo;
+  const consulta = normalizarDestino(campo.value.trim());
+  const esOrigen = campo === inputRutaOrigen;
+  const lugares = consulta.length >= 2 ? await cargarLugares() : [];
+  // Mientras llegaba el archivo se pudo seguir escribiendo o salir del campo.
+  if (campoDeSugerencias !== campo || normalizarDestino(campo.value.trim()) !== consulta) return;
+
+  const grupos = [];
+  if (esOrigen && (!consulta || normalizarDestino(t("ruta.tuUbicacion")).includes(consulta))) {
+    grupos.push([null, [{ tipo: "aqui" }]]);
+  }
+  if (consulta.length >= 2) {
+    const palabras = consulta.split(/\s+/).filter(Boolean);
+    const estaciones = estacionesPlanificables()
+      .map((parada) => [encaje(normalizarDestino(nombreEnRuta(parada)), consulta, palabras), parada])
+      .filter(([nivel]) => nivel !== null)
+      .sort((a, b) => a[0] - b[0] || a[1].nombre.length - b[1].nombre.length)
+      .slice(0, 4)
+      .map(([, parada]) => ({ tipo: "estacion", parada }));
+    const sitios = mejoresLugares(lugares.filter((l) => l.clase !== "calle"), consulta, 5);
+    const calles = mejoresLugares(lugares.filter((l) => l.clase === "calle"), consulta, 4);
+    grupos.push(
+      [t("ruta.grupo.estaciones"), estaciones],
+      [t("ruta.grupo.lugares"), sitios.map((l) => ({ tipo: "lugar", ...l }))],
+      [t("ruta.grupo.calles"), calles.map((l) => ({ tipo: "lugar", ...l }))]
+    );
+  }
+
+  listaSugerencias.innerHTML = "";
+  grupos.forEach(([titulo, extremos]) => {
+    if (extremos.length === 0) return;
+    if (titulo) listaSugerencias.appendChild(elemento("li", "grupo-sugerencias", titulo));
+    extremos.forEach((extremo) => {
+      const item = elemento("li");
+      const boton = elemento("button");
+      boton.type = "button";
+      boton.appendChild(elemento("span", "", extremo.tipo === "estacion" ? extremo.parada.nombre : etiquetaDeExtremo(extremo)));
+      const detalle = extremo.tipo === "estacion" ? t(`red.${redDe(extremo.parada)}`) : extremo.zona;
+      if (detalle) boton.appendChild(elemento("small", "", detalle));
+      boton.addEventListener("click", () => elegirExtremo(campo, extremo));
+      item.appendChild(boton);
+      listaSugerencias.appendChild(item);
+    });
+  });
+  const hay = listaSugerencias.children.length > 0;
+  listaSugerencias.hidden = !hay;
+  campo.setAttribute("aria-expanded", String(hay));
+}
+
+function cerrarSugerencias() {
+  campoDeSugerencias = null;
+  listaSugerencias.hidden = true;
+  [inputRutaOrigen, inputRutaDestino].forEach((campo) => campo.setAttribute("aria-expanded", "false"));
+}
+
+function elegirExtremo(campo, extremo) {
+  estadoRuta[campo === inputRutaOrigen ? "origen" : "destino"] = extremo;
+  campo.value = etiquetaDeExtremo(extremo);
+  cerrarSugerencias();
+  calcularRutaMetro();
+}
+
+// --- A PIE HASTA LAS ESTACIONES DE ALREDEDOR ---
+//
+// Desde tu ubicación o hasta un lugar no hay una estación obvia: se mandan a
+// /ruta las de alrededor, cada una con su paseo por las calles, y RAPTOR
+// escoge. 1,5 km en línea recta son ~25 minutos andando con el rodeo; más
+// lejos ya no se va a pie. Si no hay ninguna tan cerca (las afueras), las
+// tres más próximas, para que salga algo y se vea cuánto hay que andar.
+const RADIO_ESTACIONES_CERCA = 1500;
+const MAXIMO_ESTACIONES_CERCA = 8;
+
+// ponytail: un caminoAndando por estación rehace el grafo de las celdas cada
+// vez (8 veces las mismas); si se nota, un Dijkstra desde el punto a todas.
+async function estacionesConPaseo(extremo) {
+  if (extremo.tipo === "estacion") {
+    return [{ parada: extremo.parada, segundos: 0, paseo: null }];
+  }
+  const punto = extremo.tipo === "aqui" ? ubicacionUsuario : extremo;
+  const cercanas = estacionesPlanificables()
+    .map((parada) => [parada, distanciaEnMetros(punto, parada)])
+    .sort((a, b) => a[1] - b[1]);
+  let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
+  if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
+  return Promise.all(
+    elegidas.map(async ([parada]) => {
+      const paseo = await caminoAndando(punto, parada);
+      // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
+      // estás con unos metros de error, y la posición no sale del móvil
+      // (privacidad.html). Hacia arriba porque es mejor llegar con margen.
+      const segundos = Math.ceil((paseo.metros / VELOCIDAD_ANDANDO) * 60) * 60;
+      return { parada, segundos, paseo };
+    })
+  );
+}
+
+function pedirUbicacionParaRuta() {
+  if (!navigator.geolocation) {
+    pintarMensajeRuta(t("ruta.sinUbicacion"));
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (posicion) => {
+      usarUbicacion(posicion);
+      calcularRutaMetro();
+    },
+    (error) => {
+      // Sin alert: el mensaje va donde iba a ir la ruta.
+      console.error("Sin ubicación para la ruta:", error);
+      pintarMensajeRuta(t("ruta.sinUbicacion"));
+    }
+  );
 }
 
 // Las líneas de las tres redes que se pueden cerrar: Metro (con Metro
@@ -5176,45 +5392,41 @@ function rellenarEstacionesRuta() {
 
 async function calcularRutaMetro() {
   pintarTachadas();
-  const origen = estacionPorNombre(inputRutaOrigen.value);
-
-  // «· la más cercana a ti» solo mientras el origen siga siendo el que se
-  // puso solo: si la persona lo cambia, ya no lo es.
-  if (origen?.id !== origenAutomatico) {
-    origenAutomatico = null;
-  }
-  document.getElementById("ruta-origen-auto").hidden = !origenAutomatico;
-  const destino = estacionPorNombre(inputRutaDestino.value);
+  const { origen, destino } = estadoRuta;
 
   if (!origen || !destino) {
     limpiarRutaEnMapa();
     pintarMensajeRuta(t("ruta.eligeEstaciones"));
     return;
   }
-  if (origen.id === destino.id) {
+  if (origen.tipo === "estacion" && destino.tipo === "estacion" && origen.parada.id === destino.parada.id) {
     limpiarRutaEnMapa();
     pintarMensajeRuta(t("ruta.mismaEstacion"));
     return;
   }
 
-  escribirRuta(RUTAS.rutaMetro(origen.id, destino.id));
+  escribirRuta(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)));
   const numero = ++ultimoCalculoRuta;
 
-  // El paseo va ANTES de pedir la ruta: un tren que sale antes de que
-  // llegues a la estación no te sirve. Solo cuando el origen se puso solo
-  // (tu estación más cercana); si lo elegiste tú, no sabemos desde dónde
-  // sales. Las celdas de calles se piden del propio sitio: es rápido.
-  const paseo = origenAutomatico && ubicacionUsuario ? await caminoAndando(ubicacionUsuario, origen) : null;
-  if (numero !== ultimoCalculoRuta) return;
-  const segundosAndando = paseo ? Math.round((paseo.metros / VELOCIDAD_ANDANDO) * 3600) : 0;
+  if (origen.tipo === "aqui" && !ubicacionUsuario) {
+    pedirUbicacionParaRuta();
+    return;
+  }
 
+  // Los paseos van ANTES de pedir la ruta: un tren que sale antes de que
+  // llegues a la estación no te sirve. Las celdas de calles se piden del
+  // propio sitio y la posición no sale del dispositivo: a /ruta solo van
+  // estaciones y segundos.
+  const [salidas, llegadas] = await Promise.all([estacionesConPaseo(origen), estacionesConPaseo(destino)]);
+  if (numero !== ultimoCalculoRuta) return;
+
+  const lista = (paseos) => paseos.map(({ parada, segundos }) => `${parada.id}:${segundos}`).join(",");
   const { fecha, segundos } = ahoraEnMadrid();
   const parametros = new URLSearchParams({
-    origen: origen.id,
-    destino: destino.id,
+    origen: lista(salidas),
+    destino: lista(llegadas),
     fecha,
     segundos: String(segundos),
-    andando: String(segundosAndando),
     modo_tachadas: casillaPaso.checked ? "paso" : "corte",
   });
   if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
@@ -5232,7 +5444,8 @@ async function calcularRutaMetro() {
   }
   if (numero !== ultimoCalculoRuta) return;
 
-  estadoRuta.paseo = paseo && { ...paseo, segundos: segundosAndando, origen };
+  estadoRuta.paseosOrigen = new Map(salidas.map((s) => [s.parada.id, s]));
+  estadoRuta.paseosDestino = new Map(llegadas.map((s) => [s.parada.id, s]));
   estadoRuta.elegidaPorTi = false;
   recibirRutas(datos);
 
@@ -5416,16 +5629,15 @@ function espinaDeRuta(ruta) {
     return texto;
   };
 
-  const { paseo } = estadoRuta;
-  if (paseo) {
-    const texto = fila(horaDeMadrid(estadoRuta.ahora), "ruta-andando", t("ruta.tuUbicacion"));
-    texto.appendChild(
-      elemento(
-        "small",
-        "",
-        `${t("ruta.andandoHasta", { estacion: paseo.origen.nombre })} · ${duracionLegible(minutos(paseo.segundos))}${paseo.aproximado ? t("ruta.aproximada") : ""}`
-      )
-    );
+  // «Andando hasta …» con su tiempo, y si el camino no salió de las calles,
+  // que la distancia es aproximada.
+  const andando = (destino, { segundos, paseo }) =>
+    `${t("ruta.andandoHasta", { estacion: destino })} · ${duracionLegible(minutos(segundos))}${paseo.aproximado ? t("ruta.aproximada") : ""}`;
+
+  const salida = estadoRuta.paseosOrigen.get(ruta.pasos[0].desde.id);
+  if (salida?.paseo) {
+    const texto = fila(horaDeMadrid(estadoRuta.ahora), "ruta-andando", etiquetaDeExtremo(estadoRuta.origen));
+    texto.appendChild(elemento("small", "", andando(ruta.pasos[0].desde.nombre, salida)));
   }
 
   ruta.pasos.forEach((paso, i) => {
@@ -5473,8 +5685,18 @@ function espinaDeRuta(ruta) {
     );
   });
 
+  // Hasta un lugar, la última estación es un paso más y el final es el sitio,
+  // con la hora de llegada a él (decisión de Abril, 2026-12-09).
   const ultimo = ruta.pasos[ruta.pasos.length - 1];
-  fila(`${ruta.aproximada ? "≈ " : ""}${horaDeMadrid(ruta.llegada)}`, "ruta-fin", ultimo.hasta.nombre);
+  const aprox = ruta.aproximada ? "≈ " : "";
+  const llegada = estadoRuta.paseosDestino.get(ultimo.hasta.id);
+  if (llegada?.paseo) {
+    const texto = fila(`${aprox}${horaDeMadrid(ruta.llegada - ruta.paseoFinal)}`, "ruta-andando", ultimo.hasta.nombre);
+    texto.appendChild(elemento("small", "", andando(etiquetaDeExtremo(estadoRuta.destino), llegada)));
+    fila(`${aprox}${horaDeMadrid(ruta.llegada)}`, "ruta-fin", etiquetaDeExtremo(estadoRuta.destino));
+  } else {
+    fila(`${aprox}${horaDeMadrid(ruta.llegada)}`, "ruta-fin", ultimo.hasta.nombre);
+  }
 
   return pasos;
 }
@@ -5492,9 +5714,19 @@ function dibujarRutaEnMapa(ruta) {
       L.polyline(camino, { color: "#69707e", weight: 4, dashArray: "1 8", lineCap: "round" }).addTo(mapa)
     );
 
-  if (estadoRuta.paseo) {
-    punteado(estadoRuta.paseo.puntos);
-    puntos.push(...estadoRuta.paseo.puntos);
+  const salida = estadoRuta.paseosOrigen.get(ruta.pasos[0].desde.id);
+  const llegada = estadoRuta.paseosDestino.get(ruta.pasos[ruta.pasos.length - 1].hasta.id);
+  [salida, llegada].forEach((extremo) => {
+    if (!extremo?.paseo) return;
+    punteado(extremo.paseo.puntos);
+    puntos.push(...extremo.paseo.puntos);
+  });
+  // El sitio al que vas, en tinta: tu ubicación ya tiene su marcador.
+  if (estadoRuta.destino?.tipo === "lugar") {
+    const { lat, lon } = estadoRuta.destino;
+    capasRutaMetro.push(
+      L.circleMarker([lat, lon], { radius: 8, color: "#1f2937", weight: 4, fillColor: "#ffffff", fillOpacity: 1 }).addTo(mapa)
+    );
   }
 
   ruta.pasos.forEach((paso) => {
@@ -5553,31 +5785,13 @@ const SVG_RUTA = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="t
   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
   stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><path d="M6 7v4a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4"/><circle cx="18" cy="19" r="2"/></svg>`;
 
-// Id de la estación que se puso sola como origen, o null.
-let origenAutomatico = null;
-
-function estacionMasCercana() {
-  if (!ubicacionUsuario) {
-    return null;
-  }
-  let mejor = null;
-  let menor = Infinity;
-  estacionesPlanificables().forEach((estacion) => {
-    const metros = distanciaEnMetros(ubicacionUsuario, estacion);
-    if (metros < menor) {
-      menor = metros;
-      mejor = estacion;
-    }
-  });
-  return mejor;
-}
-
+// Sale desde donde estás si lo sabemos; si no, el origen queda por elegir
+// (y «Tu ubicación» es lo primero que se ofrece al escribir en él).
 function irEnMetroA(destino) {
-  const origen = estacionMasCercana();
-  origenAutomatico = origen && origen.id !== destino?.id ? origen.id : null;
-  inputRutaOrigen.value = "";
-  if (!destino) inputRutaDestino.value = "";
-  abrirRutaMetro({ origen: origenAutomatico ? origen : null, destino });
+  abrirRutaMetro({
+    origen: ubicacionUsuario ? { tipo: "aqui" } : null,
+    destino: destino ? { tipo: "estacion", parada: destino } : null,
+  });
 }
 
 // --- A PIE, POR LAS CALLES ---
@@ -5777,6 +5991,7 @@ function limpiarRutaEnMapa() {
   capasRutaMetro = [];
 }
 
+// origen y destino son extremos (ver estadoRuta) o null para dejarlo vacío.
 async function abrirRutaMetro({ origen = null, destino = null } = {}) {
   const actual = vistaVisibleAhora();
   if (actual !== "rutaMetro") {
@@ -5798,14 +6013,17 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
   // La dirección se escribe ya, aunque falte el destino. Si no, se quedaba
   // la de la estación de la que se venía, y recargar (o el gesto de atrás)
   // devolvía a esa estación en vez de al planificador.
-  escribirRuta(RUTAS.rutaMetro(origen?.id, destino?.id));
+  escribirRuta(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)));
 
   await esperarAQueCarguenLasParadas();
   rellenarEstacionesRuta();
   pintarLineasCerrables();
 
-  if (origen) inputRutaOrigen.value = nombreEnRuta(origen);
-  if (destino) inputRutaDestino.value = nombreEnRuta(destino);
+  estadoRuta.origen = origen;
+  estadoRuta.destino = destino;
+  inputRutaOrigen.value = etiquetaDeExtremo(origen);
+  inputRutaDestino.value = etiquetaDeExtremo(destino);
+  cerrarSugerencias();
 
   // El foco va al campo que falta por rellenar: es lo siguiente que se va a
   // hacer, y con teclado o lector de pantalla no hay que ir a buscarlo.
@@ -5823,8 +6041,7 @@ async function abrirRutaMetro({ origen = null, destino = null } = {}) {
 
 botonIrDesde.addEventListener("click", () => {
   const estacion = PARADAS_POR_ID.get(STOP_ID_METRO ?? STOP_ID_CERCANIAS);
-  inputRutaDestino.value = "";
-  abrirRutaMetro({ origen: estacion });
+  abrirRutaMetro({ origen: estacion ? { tipo: "estacion", parada: estacion } : null });
 });
 
 botonVolverRuta.addEventListener("click", () => {
@@ -5842,17 +6059,40 @@ botonVolverRuta.addEventListener("click", () => {
     vistaAntesDeRuta === "linea" ? t("subtitulo.linea") : t("subtitulo.buscar");
 });
 
-// "input" y no "change": "change" no salta en Chrome al elegir una opción del
-// datalist hasta que el campo pierde el foco, y la ruta tardaba en salir.
-// Mientras se escribe a medias no casa con ninguna estación y no se calcula.
-[inputRutaOrigen, inputRutaDestino].forEach((campo) =>
+// Al escribir, lo elegido antes deja de valer y sale la lista. Si lo escrito
+// es justo el nombre de una estación, vale sin tener que pulsarla.
+[inputRutaOrigen, inputRutaDestino].forEach((campo) => {
+  const cual = campo === inputRutaOrigen ? "origen" : "destino";
   campo.addEventListener("input", () => {
-    if (estacionPorNombre(campo.value)) calcularRutaMetro();
-  })
-);
+    const estacion = estacionPorNombre(campo.value);
+    if (estacion) {
+      elegirExtremo(campo, { tipo: "estacion", parada: estacion });
+      return;
+    }
+    estadoRuta[cual] = null;
+    pintarSugerencias(campo);
+  });
+  campo.addEventListener("focus", () => pintarSugerencias(campo));
+  campo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") cerrarSugerencias();
+    // Flecha abajo baja a la lista, como en cualquier autocompletado.
+    if (evento.key === "ArrowDown" && !listaSugerencias.hidden) {
+      evento.preventDefault();
+      listaSugerencias.querySelector("button")?.focus();
+    }
+  });
+});
+
+// Se cierra al salir de los campos y de la lista, no al pasar de uno a otra.
+document.getElementById("vista-ruta-metro").addEventListener("focusout", (evento) => {
+  const dentro = (nodo) => nodo && (listaSugerencias.contains(nodo) || nodo === inputRutaOrigen || nodo === inputRutaDestino);
+  if (!dentro(evento.relatedTarget)) cerrarSugerencias();
+});
 
 botonIntercambiar.addEventListener("click", () => {
-  [inputRutaOrigen.value, inputRutaDestino.value] = [inputRutaDestino.value, inputRutaOrigen.value];
+  [estadoRuta.origen, estadoRuta.destino] = [estadoRuta.destino, estadoRuta.origen];
+  inputRutaOrigen.value = etiquetaDeExtremo(estadoRuta.origen);
+  inputRutaDestino.value = etiquetaDeExtremo(estadoRuta.destino);
   calcularRutaMetro();
 });
 
@@ -5964,7 +6204,8 @@ async function irADondeDigaLaRuta() {
 
   if (tipo === "como-llegar") {
     await esperarAQueCarguenLasParadas();
-    abrirRutaMetro({ origen: PARADAS_POR_ID.get(id), destino: PARADAS_POR_ID.get(otroId) });
+    const [origen, destino] = await Promise.all([extremoDeClave(id), extremoDeClave(otroId)]);
+    abrirRutaMetro({ origen, destino });
     return;
   }
 
