@@ -21,7 +21,7 @@ llega antes que las que usan menos.**
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
 | 7 | Autobuses de la EMT | Fases 1 y 2 hechas en el backend (rama `feat/bus-route-planner`); falta la interfaz |
-| 8 | Interurbanos | Sin empezar (esperando un volcado sano del CRTM) |
+| 8 | Interurbanos | Fase 1 hecha, con horario real (volcado del 29-07-2026); falta el en vivo |
 | 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
@@ -687,3 +687,28 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
     forma. Si ningún sentido pasa a menos de 100 m de las dos paradas, se
     queda de parada a parada. Test con una circular; comprobado rompiendo
     el orden y el número de parada.
+- **Interurbanos** (2026-12-09). Con su **horario real**, como Metro Ligero y
+  Cercanías, no por frecuencia (decisión de Abril): muchos pasan cada 30 o
+  60 min, y suponer que se acaba de ir inventaba esperas de una hora.
+  - `python -m scripts.precalcular_bus_crtm` lee `backend/data/crtm/` y
+    escribe `precalculado/planificador_crtm.json`: 1.629 patrones de 340
+    líneas, 49.398 viajes, 2,5 MB (520 KB comprimido). Cada viaje es
+    `[salida, perfil, servicio]`; 4.326 perfiles de tiempos compartidos.
+  - Volcado del **29-07-2026** (vigente hasta agosto de 2027): el del 17-11
+    trae 11 líneas sin viajes. Los horarios pueden haber cambiado desde
+    julio; sin comprobar cuántos.
+  - `patrones_crtm()` monta los de ayer y hoy: 57.778 viajes en 0,07 s, una
+    vez al día (`_patrones_fijos`). Pasillos entre paradas interurbanas
+    también (42.672 en total). Moncloa → Majadahonda: 0,13 s.
+  - Los pasos salen «según horario». **Falta la fase 2**: afinar con los
+    tiempos en vivo del CRTM (`codIssue` trae la hora programada, así que se
+    puede casar cada llegada con su viaje).
+  - **Faltan las dársenas interurbanas** de los intercambiadores en
+    `pasillos.csv`: hoy esos pasillos dicen solo «andando», sin «por dentro»
+    ni «sal a la calle». Los libros del CRTM las traen.
+  - El paseo desde «aquí» o desde un lugar sigue yendo a estaciones de tren
+    (C1); a un pueblo sin tren cercano no se llega andando a su parada.
+  - D1 también para ellos: `formas.json` trae 331 líneas interurbanas.
+  - Tests: Moncloa → Majadahonda sale en interurbano a una hora exacta del
+    horario (con el reloj fijado a un jueves; comprobado sumando 10 min a los
+    viajes), y todas sus paradas y líneas existen en `/paradas` y `/lineas`.

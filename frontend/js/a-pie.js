@@ -581,7 +581,7 @@ function dibujarRutaEnMapa(ruta) {
       puntos.push(...camino);
       // El autobús, por sus calles (decisión de Abril, D1). Primero de parada
       // a parada, y se cambia cuando llega la forma, si sigue siendo esta ruta.
-      if (paso.linea.id.startsWith("EMT-") && camino.length > 1) {
+      if (/^(EMT|CRTM)-/.test(paso.linea.id) && camino.length > 1) {
         const capas = capasRutaMetro;
         tramoPorLasCalles(paso.linea.id, camino)
           .then((tramo) => tramo && capas === capasRutaMetro && trazo.setLatLngs(tramo))

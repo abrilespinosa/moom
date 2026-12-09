@@ -42,7 +42,7 @@ def test_en_tren_nunca_une_dos_estaciones_de_la_misma_red(red):
     """En autobús sí: cambiar de línea es cruzar a la parada de enfrente."""
     for a, otros in red.items():
         for b, _ in otros:
-            assert RED[a] != RED[b] or RED[a] == "emt", (a, b)
+            assert RED[a] != RED[b] or RED[a] in ("emt", "crtm"), (a, b)
 
 
 def test_une_las_dos_aceras_de_un_autobus(red):
