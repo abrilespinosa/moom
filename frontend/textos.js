@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS, NEERLANDÉS, COREANO Y RUMANO ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS, NEERLANDÉS, COREANO, RUMANO Y ÁRABE ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -3085,6 +3085,253 @@ const TEXTOS = {
     "ubicacion": "Locația mea",
     "comoLlegar": "Traseu",
   },
+
+  ar: {
+    "pagina.titulo": "Moom — النقل العام في مدريد لحظة بلحظة",
+    "idioma.elegir": "اللغة",
+    "subtitulo.buscar": "ابحث عن محطة أو خط",
+    "subtitulo.llegadas": "مواعيد الوصول القادمة",
+    "subtitulo.linea": "مسار الخط",
+    "subtitulo.avisos": "تنبيهات الخدمة",
+    "subtitulo.planos": "الخرائط والأسعار",
+    "subtitulo.ruta": "تخطيط الرحلة",
+    "buscador.etiqueta": "البحث عن محطة أو خط",
+    "buscador.placeholder": "ابحث عن محطة أو خط…",
+    "filtros.grupo": "التصفية حسب الشبكة",
+    "filtros.todos": "الكل",
+    "filtros.todos.titulo": "جميع وسائل النقل",
+    "filtros.urbano": "داخلية",
+    "filtros.urbano.titulo": "حافلات المدينة (EMT)",
+    "filtros.interurbano": "ضواحي",
+    "filtros.interurbano.titulo": "حافلات الضواحي (CRTM)",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Metro وMetro Ligero",
+    "filtros.cercanias": "Cercanías",
+    "filtros.cercanias.titulo": "Cercanías من Renfe",
+    "filtros.bicimad": "BiciMAD",
+    "filtros.bicimad.titulo": "محطات BiciMAD",
+    "accesibles.etiqueta": "إتاحة الوصول",
+    "accesibles.aria": "عرض محطات Metro وCercanías المهيأة فقط",
+    "accesibles.titulo": "محطات Metro وCercanías المهيأة فقط",
+    "accesibles.nota": "تنشر شبكتا Metro وCercanías فقط معلومات الإتاحة لكل محطة. <strong>جميع حافلات EMT وحافلات الضواحي مهيأة</strong>، لكن لا تتوفر بيانات عن الأرصفة وحوافها عند كل موقف.",
+    "grupo.favoritos": "المفضلة",
+    "grupo.cerca": "بالقرب منك",
+    "grupo.recientes": "شوهدت مؤخرًا",
+    "grupo.sinResultados": "لا نتائج",
+    "grupo.lineas": "الخطوط",
+    "grupo.paradas": "المحطات",
+    "favoritos.pista": "تظهر هنا محطاتك وخطوطك المفضلة. أضفها بالضغط على النجمة.",
+    "favoritos.quitar": "إزالة من المفضلة",
+    "favoritos.guardar": "إضافة إلى المفضلة",
+    "favoritos.sinLlegadas": "لا مواعيد وصول",
+    "red.EMT": "حافلات المدينة",
+    "red.CRTM": "حافلات الضواحي",
+    "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
+    "red.CERCANIAS": "Cercanías",
+    "ficha.linea": ({ numero, nombre, red }) => `الخط ${numero}، ${nombre}، ${red}. عرض المسار.`,
+    "ficha.parada": ({ partes }) => `${partes}. عرض مواعيد الوصول القادمة.`,
+    "ficha.codigo": ({ codigo }) => `المحطة ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `المحطة ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `الخطوط ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `على بُعد ${distancia}`,
+    "ficha.comoLlegar": ({ nombre }) => `كيفية الوصول إلى ${nombre}`,
+    "distancia.alLado": "بالقرب جدًا",
+    "distancia.titulo": "وقت المشي تقديري، بحسب المسافة المباشرة مع هامش للالتفاف",
+    "error.sinServidor": "تعذّر الاتصال بالخادم، لذلك لا تظهر المحطات على الخريطة. تحقق من اتصالك وأعد تحميل الصفحة.",
+    "error.llegadas": "تعذّر تحديث مواعيد الوصول. قد تكون الأوقات المعروضة قديمة.",
+    "error.tiemposMetro": "تعذّر تحديث الأوقات. قد تكون البيانات المعروضة قديمة.",
+    "error.trenes": "تعذّر تحديث مواقع القطارات.",
+    "error.cercanias": "تعذّر تحديث بيانات قطارات Cercanías.",
+    "cercanias.horaPrevista": "وقت الوصول المتوقع",
+    "cercanias.retraso": ({ n }) => `تأخير ${cantidadEnArabe(n, "دقيقة", "دقيقتان", "دقائق")}`,
+    "cercanias.programado": "حسب الجدول · غير مؤكد",
+    "cercanias.cancelado": "ملغى",
+    "cercanias.noPara": "لا يتوقف هنا",
+    "cercanias.sinHorario": "جدول Cercanías غير محدّث حاليًا. حاول مرة أخرى لاحقًا.",
+    "error.recorrido": "تعذّر تحميل مسار هذا الخط.",
+    "error.sinGeolocalizacion": "متصفحك لا يدعم تحديد الموقع.",
+    "error.ubicacion": "تعذّر تحديد موقعك. تحقق من أذونات الموقع في المتصفح.",
+    "llegadas.buscandoTrenes": "جارٍ البحث عن القطارات القادمة…",
+    "llegadas.buscandoBuses": "جارٍ البحث عن مواعيد الوصول…",
+    "llegadas.sinBuses": "لا توجد حافلات في طريقها إلى هذه المحطة حاليًا.",
+    "llegadas.sinTrenes": "لا توجد قطارات في طريقها إلى هذه المحطة حاليًا.",
+    "llegadas.errorParada": "تعذّر الحصول على مواعيد الوصول لهذه المحطة.",
+    "llegadas.errorEstacion": "تعذّر الحصول على الأوقات لهذه المحطة.",
+    "llegadas.llegando": "يصل قريبًا",
+    "llegadas.estaLlegando": "على وشك الوصول",
+    "llegadas.min": "د",
+    "llegadas.luego": "ثم",
+    "llegadas.perderAutobus": "قد تفوتك هذه الحافلة",
+    "llegadas.perderTren": "قد يفوتك هذا القطار",
+    "llegadas.ahoraMismo": "الآن",
+    "llegadas.haceSegundos": ({ n }) => `قبل ${cantidadEnArabe(n, "ثانية", "ثانيتين", "ثوانٍ")}`,
+    "llegadas.haceMinutos": ({ n }) => `قبل ${cantidadEnArabe(n, "دقيقة", "دقيقتين", "دقائق")}`,
+    "llegadas.actualizado": ({ hace }) => `حُدّث ${hace}`,
+    "llegadas.tuTardas": ({ tiempo }) => `${tiempo} سيرًا`,
+    "llegadas.verRuta": "عرض مسار هذه الحافلة على الخريطة",
+    "llegadas.quitarRuta": "إخفاء المسار من الخريطة",
+    "llegadas.verRecorridoLinea": ({ numero }) => `عرض مسار الخط ${numero}`,
+    "llegadas.linea": ({ numero }) => `الخط ${numero}`,
+    "globo.llegaEn": ({ tiempo }) => `يصل بعد ${tiempo}`,
+    "globo.llegaA": ({ hora }) => `يصل عند ${hora}`,
+    "globo.linea": ({ linea, destino }) => `الخط ${linea} نحو ${destino}`,
+    "bicimad.disponibles": ({ bicis, anclajes }) => `${cantidadEnArabe(bicis, "دراجة", "دراجتان", "دراجات")} · ${cantidadEnArabe(anclajes, "مكان شاغر", "مكانان شاغران", "أماكن شاغرة")}`,
+    "bicimad.fueraDeServicio": "خارج الخدمة",
+    "bicimad.desconocida": "التوفر غير معروف",
+    "bicimad.noAlquila": "لا يمكن استئجار دراجات",
+    "bicimad.noDevuelve": "لا يمكن إعادة الدراجات",
+    "bicimad.virtual": "محطة افتراضية بلا حوامل",
+    "bicimad.llena": "المحطة ممتلئة، يمكنك ترك الدراجة بجوارها",
+    "bicimad.sinDatoPropio": ({ n }) => `لم تُحدّث بيانات المحطة منذ ${cantidadEnArabe(n, "ساعة", "ساعتين", "ساعات")}`,
+    "bicimad.cargando": "جارٍ تحميل المحطات…",
+    "bicimad.sinDatos": "خدمة BiciMAD لا تستجيب حاليًا",
+    "bicimad.cercaDelMapa": "بالقرب من مركز الخريطة",
+    "bicimad.estacionAria": ({ partes }) => `${partes}. عرض على الخريطة.`,
+    "tren.sentido": ({ destino }) => `باتجاه ${destino}`,
+    "volver": "رجوع",
+    "volver.corto": "رجوع",
+    "volver.aBuscar": "العودة إلى البحث",
+    "comoLlegarDesdeAqui": "الانطلاق من هنا",
+    "acc.universal": "إتاحة كاملة",
+    "acc.universal.detalle": "مصعد أو منحدر مع تجهيزات إضافية",
+    "acc.ascensor": "مصعد أو منحدر",
+    "acc.ascensor.detalle": "لا توجد تجهيزات إضافية للإتاحة",
+    "acc.medidas": "لا يوجد مصعد أو منحدر",
+    "acc.medidas.detalle": "توجد تجهيزات إضافية، لكن لا يوجد مصعد أو منحدر",
+    "acc.cercaniasTrenes": "المحطة والقطارات مهيأة",
+    "acc.cercaniasTrenes.detalle": "بحسب خريطة Renfe",
+    "acc.cercaniasEstacion": "المحطة مهيأة",
+    "acc.cercaniasEstacion.detalle": "ليست كل القطارات مهيأة. تحقق لدى Renfe",
+    "linea.paradas": ({ n }) => `${cantidadEnArabe(n, "محطة", "محطتان", "محطات")}`,
+    "linea.hacia": ({ destino }) => `نحو ${destino}`,
+    "linea.sentido": ({ n }) => `الاتجاه ${n}`,
+    "linea.sinRecorrido": "المسار غير متاح",
+    "linea.sinRecorrido.texto": "لا تتضمن البيانات المفتوحة قائمة محطات هذا الخط. تظهر المحطات على الخريطة وتظل مواعيد الوصول متاحة.",
+    "linea.paradaAria": ({ n, nombre }) => `المحطة ${n}، ${nombre}. عرض مواعيد الوصول القادمة.`,
+    "linea.paradaFueraDelMapa": "هذه المحطة غير ظاهرة على الخريطة",
+    "horarios.titulo": "جداول المواعيد",
+    "horarios.sinDatos": "لا تحتوي البيانات المفتوحة على جدول لهذا الخط.",
+    "horarios.sinTiposDeDia": "لا تميّز البيانات المفتوحة بين أيام العمل والسبت والأحد، لذا تُعرض كل أوقات المغادرة معًا.",
+    "horarios.hacia": ({ destino }) => `نحو ${destino}`,
+    "horarios.otroExtremo": "المحطة النهائية الأخرى",
+    "horarios.cada": ({ n }) => `كل ${cantidadEnArabe(n, "دقيقة", "دقيقتين", "دقائق")}`,
+    "horarios.abrirHoja": "فتح الجدول بحجمه الكامل ↗",
+    "horarios.hojaAlt": ({ sentido }) => `الجدول الرسمي من Consorcio للاتجاه ${sentido} لهذا الخط.`,
+    "horarios.hojaError": "تعذّر تحميل جدول هذا الاتجاه. جرّب فتحه في علامة تبويب جديدة.",
+    "horarios.buscando": "جارٍ البحث عن الجداول…",
+    "horarios.error": "تعذّر تحميل الجداول.",
+    "afluencia.titulo": "الازدحام · تجريبي",
+    "afluencia.verEnParada": ({ linea }) => `ازدحام الخط ${linea} (تجريبي)`,
+    "afluencia.titular": ({ hora, nivel }) => `عند ${hora}:00 يكون الازدحام عادةً ${nivel}`,
+    "afluencia.sinServicio": ({ hora }) => `لا توجد خدمة عادةً عند ${hora}:00`,
+    "afluencia.nivel.tranquila": "خفيفًا",
+    "afluencia.nivel.normal": "متوسطًا",
+    "afluencia.nivel.concurrida": "شديدًا",
+    "afluencia.dia": "اليوم",
+    "afluencia.barrasEtiqueta": "الازدحام حسب الساعة. اختر ساعة",
+    "afluencia.barra": ({ hora, nivel }) => `${hora}:00، ${nivel}`,
+    "afluencia.sugerencia": ({ hora }) => `الازدحام أخف عادةً عند ${hora}:00.`,
+    "afluencia.hayAvisos": "نشرت EMT تنبيهات لهذا الخط اليوم. قد تسلك الحافلات مسارًا بديلًا.",
+    "afluencia.verAviso": "عرض التنبيه",
+    "afluencia.cortes": ({ evento }) => `${evento}: تُغلق عادةً بعض الشوارع في وسط المدينة. قد تتغير وجهة الحافلات أو تتجاوز محطتك، وقد لا يعكس التقدير أدناه ازدحام ذلك اليوم.`,
+    "afluencia.evento.nochebuena": "ليلة عيد الميلاد",
+    "afluencia.evento.nochevieja": "ليلة رأس السنة",
+    "afluencia.evento.vispera-reyes": "5 يناير، موكب الملوك الثلاثة",
+    "afluencia.evento.semana-santa": "الأسبوع المقدس",
+    "afluencia.evento.lunes-de-pascua": "إثنين عيد الفصح",
+    "afluencia.evento.puente": "عطلة ممتدة",
+    "afluencia.evento.orgullo": "يوم مسيرة الفخر",
+    "afluencia.evento.maraton": "ماراثون مدريد",
+    "afluencia.perfil.evento": ({ evento }) => `اليوم نفسه في أعوام أخرى (${evento})`,
+    "afluencia.perfil.LA": "أيام العمل من الأسابيع نفسها",
+    "afluencia.perfil.SA": "أيام السبت من الأسابيع نفسها",
+    "afluencia.perfil.FE": "أيام الأحد والعطلات من الأسابيع نفسها",
+    "afluencia.nota": ({ perfil, desde, hasta }) => `تقدير يستند إلى بيانات EMT المفتوحة من ${desde} إلى ${hasta}، بالاعتماد على ${perfil}. يقارن التقدير عدد الركاب الصاعدين بعدد الحافلات العاملة على الخط كله، ولا يبيّن إشغال حافلة بعينها.`,
+    "afluencia.sinDatos": "لا تنشر EMT أعداد الركاب لهذا الخط.",
+    "afluencia.buscando": "جارٍ الحساب…",
+    "afluencia.error": "تعذّر تحميل بيانات الازدحام.",
+    "avisos.enCurso": "سارٍ",
+    "avisos.programada": "مجدول",
+    "avisos.terminada": "منتهٍ",
+    "avisos.sinFechas": "بلا تواريخ",
+    "avisos.nEnCurso": ({ n }) => `تنبيهات سارية: ${n}`,
+    "avisos.nProgramados": ({ n }) => `مجدولة: ${n}`,
+    "avisos.nAvisosProgramados": ({ n }) => `تنبيهات مجدولة: ${n}`,
+    "avisos.ninguno": "لا توجد تنبيهات سارية حاليًا",
+    "avisos.verPdf": "عرض التنبيه الرسمي (PDF، بالإسبانية) ↗",
+    "avisos.enTusLineas": ({ n }) => `تنبيهات لخطوطك: ${n}`,
+    "avisos.deServicio": ({ n }) => `${cantidadEnArabe(n, "تنبيه", "تنبيهان", "تنبيهات")}`,
+    "avisos.enEspanol": "تنشر EMT وRenfe التنبيهات بالإسبانية فقط.",
+    "info.planos": "الخرائط",
+    "info.tarifas": "التذاكر والأسعار",
+    "info.accesibilidad": "إتاحة الوصول",
+    "info.pestanaNueva": " (يفتح في علامة تبويب جديدة)",
+    "info.vigencia": "الأسعار سارية اعتبارًا من 1 يناير 2026",
+    "info.web": "الموقع",
+    "info.accesibilidad.html": `
+      <p>في <strong>Metro</strong> يمكنك معرفة ما إذا كانت المحطة مجهزة بمصعد أو منحدر واستخدام ذلك للتصفية. ينطبق هذا على 166 محطة من أصل 242؛ والبقية غير مدرجة في القائمة الرسمية.</p>
+      <p>في <strong>Cercanías</strong>، توجد 41 محطة مهيأة من أصل 95 بحسب خريطة Renfe الرسمية وبياناتها المفتوحة. بعض المحطات مهيأة دون أن تكون كل قطاراتها كذلك، ويظهر هذا في تفاصيل المحطة.</p>
+      <p><strong>لا تتوفر بيانات إتاحة خاصة بكل موقف حافلات</strong>. لا تنشر EMT هذه البيانات، ويضع CRTM قيمة افتراضية لمعظم المواقف. لذلك لا نقدّم معلومات عن الأرصفة وحوافها.</p>
+      <p>ينطبق الآتي على <strong>جميع</strong> مواقف EMT:</p>
+      <ul>
+        <li>جميع الحافلات ذات <strong>أرضية منخفضة ومنحدر</strong>.</li>
+        <li>منذ مايو 2023، تحمل جميع المواقف <strong>رمز NaviLens</strong>، موزعًا على 4,499 مظلة و1,041 عمودًا. تحققت منه ONCE وCERMI. تقرؤه كاميرا الهاتف من مسافة تصل إلى 15 مترًا وأثناء الحركة، ويعلن الخطوط وأوقات الانتظار صوتيًا.</li>
+      </ul>
+      <p>بحسب حكومة إقليم مدريد، فإن <strong>جميع حافلات الضواحي</strong> مهيأة أيضًا. يخص ذلك المركبات؛ فلا تتوفر بيانات عن الأرصفة وحوافها عند كل موقف.</p>`,
+    "ruta.origen": "الانطلاق",
+    "ruta.destino": "الوجهة",
+    "ruta.origen.placeholder": "محطة أو مكان أو شارع",
+    "ruta.destino.placeholder": "محطة أو مكان أو شارع",
+    "ruta.intercambiar": "تبديل الانطلاق والوجهة",
+    "ruta.intercambiar.titulo": "تبديل",
+    "ruta.eligeEstaciones": "اختر مكان الانطلاق والوجهة: محطة أو مكان أو شارع.",
+    "ruta.mismaEstacion": "الانطلاق والوجهة في المحطة نفسها.",
+    "ruta.error": "تعذّر حساب المسار. تحقق من اتصالك ثم حاول مرة أخرى.",
+    "ruta.sinCamino": "لا يوجد مسار بالقطار بين هاتين المحطتين حاليًا.",
+    "ruta.nParadas": ({ n }) => `${cantidadEnArabe(n, "محطة", "محطتان", "محطات")}`,
+    "ruta.estimado": "الوقت المقدّر",
+    "ruta.andandoHasta": ({ estacion }) => `سيرًا إلى ${estacion}`,
+    "ruta.aproximada": " · المسافة التقريبية",
+    "ruta.ajustes": "الإغلاقات والإعدادات",
+    "ruta.ajustesActivos": ({ n }) => `الإغلاقات والإعدادات (${n} نشطة)`,
+    "ruta.lineasCerradas": "الخطوط المغلقة (اضغط للإغلاق)",
+    "ruta.estacionesTachadas": "المحطات المستثناة",
+    "ruta.tachar": "استثناء",
+    "ruta.tachar.placeholder": "المحطة",
+    "ruta.tachar.aria": "المحطة المراد استثناؤها",
+    "ruta.pasoSinParar": "تمر القطارات بالمحطات المستثناة دون توقف. عطّل هذا الخيار لإغلاق المقطع.",
+    "ruta.reabrirLinea": ({ numero }) => `إعادة فتح الخط ${numero}`,
+    "ruta.cerrarLinea": ({ numero }) => `إغلاق الخط ${numero}`,
+    "ruta.reabrirEstacion": "إعادة فتح هذه المحطة",
+    "ruta.sinCaminoConCortes": "لا يوجد مسار بالقطار مع هذه الإغلاقات. أعد فتح خط أو محطة.",
+    "ruta.duracion": ({ tiempo, n }) => `${tiempo} · ${cantidadEnArabe(n, "قطار", "قطاران", "قطارات")}`,
+    "ruta.saleDe": ({ estacion, hora }) => `يغادر من ${estacion} عند ${hora}`,
+    "ruta.hacia": ({ destino }) => `نحو ${destino}`,
+    "ruta.enVivo": "مباشر",
+    "ruta.horaAproximada": "وقت تقريبي",
+    "ruta.segunHorario": "حسب الجدول",
+    "ruta.cambiaDeAnden": "غيّر الرصيف",
+    "ruta.salALaCalle": ({ tiempo, estacion }) => `اخرج إلى الشارع · ${tiempo} إلى ${estacion}`,
+    "ruta.porDentro": ({ tiempo, estacion }) => `عبر الممر الداخلي إلى ${estacion} · ${tiempo}`,
+    "ruta.andandoA": ({ tiempo, estacion }) => `سيرًا إلى ${estacion} · ${tiempo}`,
+    "ruta.tuUbicacion": "موقعك",
+    "ruta.grupo.estaciones": "المحطات",
+    "ruta.grupo.lugares": "الأماكن",
+    "ruta.grupo.calles": "الشوارع",
+    "ruta.grupo.direcciones": "العناوين",
+    "ruta.sinUbicacion": "تعذّر تحديد موقعك. فعّل تحديد الموقع أو اختر محطة.",
+    "ruta.afinando": "جارٍ تحسين المسار ببيانات القطارات المباشرة…",
+    "ruta.afinandoDetalle": "يظهر المسار في الأعلى إذا كان يوصلك في وقت أبكر.",
+    "ruta.sinCercanias": "بدون Cercanías: جدولها غير متاح حاليًا.",
+    "pie.planos": "الخرائط والأسعار",
+    "pie.privacidad": "الخصوصية",
+    "pie.privacidad.titulo": "الخصوصية وشروط الاستخدام",
+    "divisor": "تغيير عرض اللوحة",
+    "divisor.titulo": "اسحب لتغيير العرض (انقر مرتين لإعادته)",
+    "ubicacion": "موقعي",
+    "comoLlegar": "المسار",
+  },
 };
 
 // El polaco distingue «2 przystanki» de «5 przystanków» y «12 przystanków».
@@ -3104,7 +3351,18 @@ function cantidadEnRumano(cantidad, singular, plural) {
   return `${cantidad}${llevaDe ? " de " : " "}${nombre}`;
 }
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl", "ko", "ro"];
+const PLURALES_ARABES = new Intl.PluralRules("ar");
+
+function cantidadEnArabe(cantidad, singular, dual, plural) {
+  switch (PLURALES_ARABES.select(cantidad)) {
+    case "one": return singular;
+    case "two": return dual;
+    case "few": return `${cantidad} ${plural}`;
+    default: return `${cantidad} ${singular}`;
+  }
+}
+
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl", "ko", "ro", "ar"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // Español para quien tenga el navegador en español o en otra lengua de
@@ -3130,6 +3388,7 @@ function idiomaInicial() {
   if (/^nl\b/.test(preferido)) return "nl";
   if (/^ko\b/.test(preferido)) return "ko";
   if (/^ro\b/.test(preferido)) return "ro";
+  if (/^ar\b/.test(preferido)) return "ar";
   return "en";
 }
 
@@ -3144,7 +3403,16 @@ function t(clave, datos = {}) {
     console.warn("Texto sin traducir:", clave);
     return clave;
   }
-  return typeof valor === "function" ? valor(datos) : valor;
+  if (typeof valor !== "function") return valor;
+  if (IDIOMA !== "ar") return valor(datos);
+  // Aísla nombres, horas e identificadores dentro de frases en árabe. Los
+  // números siguen siendo números para las reglas de plural y los contadores.
+  const datosAislados = Object.fromEntries(
+    Object.entries(datos).map(([nombre, dato]) => [
+      nombre, typeof dato === "string" && dato ? `\u2068${dato}\u2069` : dato,
+    ])
+  );
+  return valor(datosAislados);
 }
 
 // Las etiquetas de días de los horarios vienen ya escritas en español del
@@ -3293,6 +3561,19 @@ const DIAS_EN_RUMANO = {
 };
 const INICIALES_EN_RUMANO = { L: "Lu", M: "Ma", X: "Mi", J: "Jo", V: "Vi", S: "Sâ", D: "Du" };
 
+const DIAS_EN_ARABE = {
+  "Laborables": "أيام العمل",
+  "Lunes a jueves": "من الاثنين إلى الخميس",
+  "Viernes": "الجمعة",
+  "Lunes a sábado": "من الاثنين إلى السبت",
+  "Sábados": "السبت",
+  "Fines de semana": "عطلة نهاية الأسبوع",
+  "Domingos y festivos": "الأحد والعطلات",
+  "Todos los días": "كل يوم",
+  "Sin servicio": "لا توجد خدمة",
+};
+const INICIALES_EN_ARABE = { L: "اثن", M: "ثلا", X: "أرب", J: "خمي", V: "جمع", S: "سبت", D: "أحد" };
+
 const DIAS_POR_IDIOMA = {
   en: [DIAS_EN_INGLES, INICIALES_EN_INGLES],
   fr: [DIAS_EN_FRANCES, INICIALES_EN_FRANCES],
@@ -3304,6 +3585,7 @@ const DIAS_POR_IDIOMA = {
   nl: [DIAS_EN_NEERLANDES, INICIALES_EN_NEERLANDES],
   ko: [DIAS_EN_COREANO, INICIALES_EN_COREANO],
   ro: [DIAS_EN_RUMANO, INICIALES_EN_RUMANO],
+  ar: [DIAS_EN_ARABE, INICIALES_EN_ARABE],
   "zh-Hans": [DIAS_EN_CHINO, INICIALES_EN_CHINO],
 };
 
@@ -3315,7 +3597,7 @@ function diasEnIdioma(dias) {
   return dias
     .split(", ")
     .map((inicial) => iniciales[inicial] ?? inicial)
-    .join(IDIOMA === "zh-Hans" || IDIOMA === "ja" ? "、" : ", ");
+    .join(IDIOMA === "ar" ? "، " : IDIOMA === "zh-Hans" || IDIOMA === "ja" ? "、" : ", ");
 }
 
 // «452 min» no se lee de un vistazo: pasada la hora va en horas y minutos.
@@ -3332,6 +3614,14 @@ function duracionLegible(minutos) {
     const resto = minutos % 60;
     if (horas === 0) return `${resto}분`;
     return resto === 0 ? `${horas}시간` : `${horas}시간 ${resto}분`;
+  }
+  if (IDIOMA === "ar") {
+    const horas = Math.floor(minutos / 60);
+    const resto = minutos % 60;
+    const textoMinutos = cantidadEnArabe(resto, "دقيقة", "دقيقتان", "دقائق");
+    if (horas === 0) return textoMinutos;
+    const textoHoras = cantidadEnArabe(horas, "ساعة", "ساعتان", "ساعات");
+    return resto === 0 ? textoHoras : `${textoHoras} و${textoMinutos}`;
   }
   const chino = IDIOMA === "zh-Hans";
   const unidadMinutos = chino ? "分钟" : "min";
@@ -3355,6 +3645,7 @@ function enIdioma(texto) {
 //   data-t-placeholder, data-t-title, data-t-aria-label -> ese atributo
 function aplicarTextosFijos() {
   document.documentElement.lang = IDIOMA;
+  document.documentElement.dir = IDIOMA === "ar" ? "rtl" : "ltr";
   document.title = t("pagina.titulo");
   // El selector de la cabecera: la pastilla enseña el idioma activo.
   document.getElementById("idioma-actual").textContent = IDIOMA === "zh-Hans" ? "中文" : IDIOMA.toUpperCase();

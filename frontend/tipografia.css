@@ -100,3 +100,19 @@ html:lang(ko) body,
 html:lang(ko) .leaflet-container {
   font-family: "Inter", "Noto Sans KR", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
+
+/* Inter conserva el alfabeto latino; la variante UI de Noto aporta
+   las formas contextuales árabes con métricas para controles compactos. */
+@font-face {
+  font-family: "Noto Sans Arabic UI";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("assets/fuentes/noto-sans-arabic-ui.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+html:lang(ar) body,
+html:lang(ar) .leaflet-container {
+  font-family: "Inter", "Noto Sans Arabic UI", -apple-system, "Segoe UI", Arial, sans-serif;
+}
