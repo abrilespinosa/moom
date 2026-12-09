@@ -19,7 +19,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.endpoints import bicimad, bus, cercanias, metro, paradas, ruta
+from backend.endpoints import bicimad, bus, cercanias, direcciones, metro, paradas, ruta
 
 # Esta variable "app" es el corazón de FastAPI: representa nuestro servidor.
 # Uvicorn (el programa que lo ejecuta) busca específicamente una variable
@@ -50,6 +50,7 @@ app.include_router(metro.router)
 app.include_router(ruta.router)
 app.include_router(cercanias.router)
 app.include_router(bicimad.router)
+app.include_router(direcciones.router)
 
 
 @app.exception_handler(requests.RequestException)

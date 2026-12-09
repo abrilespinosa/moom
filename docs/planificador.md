@@ -358,11 +358,27 @@ Lo que hace, en el orden en que pasa:
    agrupa ni enseña el barrio) con «Tu ubicación» (solo en el origen) y los
    grupos **Estaciones, Lugares y Calles**, cada uno con su red o su barrio.
    `lugares.json` se pide la primera vez que se escribe, no al cargar. Se
-   busca en el navegador: todas las palabras tienen que estar, y gana lo que
-   empieza igual, luego lo que tiene una palabra que empieza igual; a
-   igualdad, el tipo (`ORDEN_DE_LUGARES`: transporte y museos antes que
-   hoteles) y el nombre más corto. Escribir el nombre exacto de una estación
-   vale sin pulsarla.
+   busca en el navegador: todas las palabras tienen que estar, y el orden
+   (`mejoresLugares()`) es un coste que suma la distancia en escala
+   logarítmica (a tu ubicación o, sin ella, a Sol), lo bien que casa (exacto
+   0, empieza igual 3, solo contiene 8; el tipo de vía no cuenta, así que
+   «alcala» empieza igual que «Calle de Alcalá») y el tipo
+   (`AJUSTE_POR_TIPO`: transporte −4, hotel +3), y resta 3 si el sitio tiene
+   Wikipedia o Wikidata en OpenStreetMap (la sexta columna de
+   `lugares.json`). Los repetidos con el mismo nombre y barrio salen una vez.
+   Probado con «plaza mayor», «prado», «barajas», «bernabeu», «alcala» y
+   «la paz»: el sitio que se busca sale primero. Escribir el nombre exacto de
+   una estación vale sin pulsarla.
+   **Con un número** («alcalá 120») sale primero el grupo **Direcciones**:
+   tras 400 ms sin teclear, el texto va a `GET /direcciones`, que pregunta a
+   CartoCiudad (IGN) tres variantes a la vez (tal cual, con «, madrid» y con
+   «calle … , madrid», porque «gran via 28, madrid» no da portales y «calle
+   gran via 28, madrid» sí) y se queda con los portales de la provincia de
+   Madrid con ese número, el exacto antes que «28 B». CartoCiudad escribe sin
+   tildes; `nombreDePortal()` usa el nombre de OpenStreetMap de la misma
+   calle a menos de 2 km («Paseo Prado 8» → «Paseo del Prado 8»). Es lo
+   único que escribes que sale del navegador, y las páginas de privacidad lo
+   dicen. Límites de uso de CartoCiudad: sin comprobar.
 3. Para un lugar o tu ubicación, `estacionesConPaseo()` coge las estaciones
    a menos de 1,5 km en línea recta (como mucho 8; si no hay ninguna, las 3
    más próximas) y calcula **el paseo** a cada una por las calles, en el
@@ -419,6 +435,9 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
 | `tests/test_raptor.py` | El algoritmo, con la red de juguete |
 | `tests/test_red_planificador.py` | Los adaptadores, con datos reales |
 | `tests/test_ruta.py` | El endpoint, con las APIs sustituidas por datos de mentira |
+| `scripts/precalcular_lugares.py` | Genera `frontend/datos/lugares.json` (lugares y calles de OpenStreetMap) desde el extracto de Geofabrik |
+| `backend/cartociudad_client.py`, `backend/endpoints/direcciones.py` | `/direcciones`: números de portal de CartoCiudad |
+| `tests/test_lugares.py`, `tests/test_direcciones.py` | La lista de lugares y `/direcciones` (sin red) |
 | `frontend/app.js` (sección PLANIFICADOR) | La interfaz |
 | `tests/frontend/test_como_llegar.py` | La interfaz en el navegador |
 
@@ -473,6 +492,6 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   Comprobado en real: Alsacia → Museo del Prado sale por la 2 hasta Banco de
   España y 13 min andando. Los subconjuntos de Noto chino y japonés se
   regeneraron (faltaban 容推输 y 初力単周域辺) y el service worker pasó a
-  `moom-v14`. Pendiente: números de portal (CartoCiudad) y el orden de
-  resultados cuando hay muchos parecidos (Plaza Mayor: 53, casi todo
-  hostales).
+  `moom-v14`. El mismo día, a petición de Abril: números de portal con
+  CartoCiudad (`/direcciones`), el orden de resultados por cercanía,
+  encaje, tipo y Wikidata, y el nodo final de la espina redondo.

@@ -451,6 +451,11 @@ BICIMAD = {
 
 RESPUESTAS = {
     "/bicimad": BICIMAD,
+    # Como sale de CartoCiudad: sin tildes y con el tipo de vía pelado. El
+    # navegador le pone el nombre de OpenStreetMap («Calle de Alcalá 120»).
+    "/direcciones": {"direcciones": [
+        {"nombre": "Calle Alcala 120", "zona": "Madrid", "lat": 40.42624, "lon": -3.67217},
+    ]},
     "/cercanias/estacion/cer_18001": llegadas_cercanias,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,

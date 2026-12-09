@@ -18,7 +18,10 @@ están: para eso se preguntará a CartoCiudad.
 Salida, frontend/datos/lugares.json:
 
     {"zonas": ["Sol", "Alcalá de Henares", ...],
-     "lugares": [[nombre, lat, lon, tipo, índice de zona], ...]}
+     "lugares": [[nombre, lat, lon, tipo, índice de zona(, 1)], ...]}
+
+El 1 final solo va en los sitios con Wikipedia o Wikidata (ver conocido()).
+El buscador los sube.
 
 `tipo` es una de las claves de TIPOS (o "calle"). La zona es el barrio o el
 pueblo más cercano: sin ella, las 46.000 calles tendrían cientos de «Calle
@@ -77,6 +80,13 @@ def tipo_de(tags):
     return None
 
 
+def conocido(tags):
+    """Si tiene artículo en Wikipedia o ficha en Wikidata: la mejor señal que
+    trae OpenStreetMap de que es un sitio que la gente busca. Con «prado»
+    sube el museo por encima de una placa; con «atocha», la estación."""
+    return bool(tags.get("wikidata") or tags.get("wikipedia"))
+
+
 def _centro(puntos):
     return sum(p[0] for p in puntos) / len(puntos), sum(p[1] for p in puntos) / len(puntos)
 
@@ -84,7 +94,7 @@ def _centro(puntos):
 class Lector(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
-        self.lugares = []  # (nombre, lat, lon, tipo)
+        self.lugares = []  # (nombre, lat, lon, tipo, conocido)
         self.tramos = {}  # nombre de calle -> [(lat, lon)]
         self.zonas = []  # (nombre, lat, lon)
 
@@ -96,7 +106,7 @@ class Lector(osmium.SimpleHandler):
             self.zonas.append((nombre, n.location.lat, n.location.lon))
         tipo = tipo_de(n.tags)
         if tipo:
-            self.lugares.append((nombre, n.location.lat, n.location.lon, tipo))
+            self.lugares.append((nombre, n.location.lat, n.location.lon, tipo, conocido(n.tags)))
 
     def way(self, w):
         nombre = w.tags.get("name")
@@ -108,7 +118,7 @@ class Lector(osmium.SimpleHandler):
         lat, lon = _centro(puntos)
         tipo = tipo_de(w.tags)
         if tipo:
-            self.lugares.append((nombre, lat, lon, tipo))
+            self.lugares.append((nombre, lat, lon, tipo, conocido(w.tags)))
         elif w.tags.get("highway") in VIAS:
             self.tramos.setdefault(nombre, []).append((lat, lon))
 
@@ -123,7 +133,7 @@ class Lector(osmium.SimpleHandler):
             return
         puntos = [(n.lat, n.lon) for anillo in a.outer_rings() for n in anillo if n.location.valid()]
         if puntos:
-            self.lugares.append((nombre, *_centro(puntos), tipo))
+            self.lugares.append((nombre, *_centro(puntos), tipo, conocido(a.tags)))
 
 
 def _juntar(puntos, umbral_lat, umbral_lon):
@@ -173,14 +183,18 @@ def main():
 
     filas = []
     vistos = {}
-    for nombre, lat, lon, tipo in lector.lugares:
+    # Los conocidos primero: si un sitio está dos veces y solo una lleva
+    # Wikidata (el nodo sí, el polígono no), se queda esa.
+    for nombre, lat, lon, tipo, es_conocido in sorted(lector.lugares, key=lambda l: not l[4]):
         # El mismo sitio dibujado dos veces (nodo y polígono, o dos edificios
         # de un hospital con el mismo nombre): a menos de ~200 m, uno.
         clave = normalizar(nombre)
         if any(abs(a - lat) < 0.002 and abs(o - lon) < 0.0026 for a, o in vistos.get(clave, [])):
             continue
         vistos.setdefault(clave, []).append((lat, lon))
-        filas.append([nombre, round(lat, 5), round(lon, 5), tipo, zonas.de(lat, lon)])
+        fila = [nombre, round(lat, 5), round(lon, 5), tipo, zonas.de(lat, lon)]
+        # Sexta columna solo si es conocido: así no pesa en los demás.
+        filas.append(fila + [1] if es_conocido else fila)
 
     for nombre, tramos in lector.tramos.items():
         for lat, lon in _juntar(tramos, 0.01, 0.013):

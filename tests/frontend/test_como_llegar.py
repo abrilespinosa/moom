@@ -273,3 +273,34 @@ def test_llegar_a_un_lugar_buscado_en_la_lista(render):
     assert "Recoletos" in resultado["penultima"] and "Andando hasta Museo del Prado" in resultado["penultima"]
     assert "Museo del Prado" in resultado["ultima"]
     assert resultado["direccion"].startswith("#/como-llegar/est_4_323/l:40.41")
+
+
+def test_con_numero_de_portal_sale_la_direccion_con_su_nombre_bien_escrito(render):
+    """
+    Con un número, el texto va a /direcciones (CartoCiudad) y los portales
+    salen primero, con el nombre de la calle de OpenStreetMap: con tildes y
+    con su «de». Al recargar, la dirección se reconoce por su nombre, que no
+    está en lugares.json.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        await abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") } });
+        const destino = document.getElementById("ruta-destino");
+        destino.value = "alcala 120";
+        destino.dispatchEvent(new Event("input"));
+        await esperarA(() => document.querySelector("#ruta-sugerencias button"), 10000);
+        const pedidas = performance.getEntriesByType("resource").map((e) => new URL(e.name))
+            .filter((u) => u.pathname.endsWith("/direcciones")).map((u) => u.searchParams.get("q"));
+        const primeras = [...document.querySelectorAll("#ruta-sugerencias li")].slice(0, 2).map((li) => li.textContent);
+        document.querySelector("#ruta-sugerencias button").click();
+        await esperarA(() => document.querySelector(".ruta-fin"));
+        const direccion = decodeURIComponent(location.hash);
+        const recargado = await extremoDeClave(direccion.split("/").pop());
+        responder({ pedidas, primeras, campo: destino.value, direccion, recargado });
+    """)
+
+    assert resultado["pedidas"] == ["alcala 120"], "una sola petición, tras la pausa"
+    assert resultado["primeras"] == ["Direcciones", "Calle de Alcalá 120Madrid"]
+    assert resultado["campo"] == "Calle de Alcalá 120"
+    assert resultado["direccion"].endswith("/l:40.42624,-3.67217,Calle de Alcalá 120")
+    assert resultado["recargado"]["nombre"] == "Calle de Alcalá 120"

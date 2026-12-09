@@ -3533,8 +3533,9 @@ body {
   padding-bottom: 0;
 }
 
+/* Círculo relleno de tinta, como el resto de nodos de la espina (Abril,
+   2026-12-09: antes era un cuadrado). */
 .ruta-fin::before {
-  border-radius: 4px;
   border-color: var(--texto);
   background: var(--texto);
 }

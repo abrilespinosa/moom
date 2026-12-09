@@ -5118,8 +5118,8 @@ function cargarLugares() {
   lugaresCargados ??= fetch("datos/lugares.json")
     .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
     .then(({ zonas, lugares }) =>
-      lugares.map(([nombre, lat, lon, clase, zona]) => ({
-        nombre, lat, lon, clase,
+      lugares.map(([nombre, lat, lon, clase, zona, conocido]) => ({
+        nombre, lat, lon, clase, conocido: conocido === 1,
         zona: zona === null ? null : zonas[zona],
         clave: normalizarDestino(nombre),
       }))
@@ -5134,32 +5134,70 @@ function cargarLugares() {
   return lugaresCargados;
 }
 
-// Ante un empate, lo que más se busca para ir en transporte primero: un
-// museo antes que un hotel con el mismo nombre.
-const ORDEN_DE_LUGARES = [
-  "transporte", "museo", "monumento", "parque", "hospital", "deporte", "cultura",
-  "educacion", "compras", "gobierno", "hotel", "culto", "calle",
-];
+// Lo que más se busca para ir en transporte resta, y lo que casi nunca se
+// busca así suma: con «Atocha», el monumento antes que el hotel de al lado.
+// Se suma al coste de mejoresLugares(); el aeropuerto, a 13 km de Sol, tiene
+// que ganar a los parques «de Barajas» que hay más cerca.
+const AJUSTE_POR_TIPO = {
+  transporte: -4, museo: -1, monumento: -1, parque: -1, hospital: -1,
+  hotel: 3, culto: 2, compras: 1,
+};
 
-// Qué tal casa un nombre ya normalizado con lo escrito: 0 si empieza igual,
-// 1 si alguna palabra empieza igual, 2 si solo lo contiene; null si no casa.
-// Todas las palabras escritas tienen que estar: «prado museo» encuentra el
-// Museo del Prado.
+// Sin saber dónde estás, se ordena por cercanía a la Puerta del Sol: quien
+// busca «Plaza Mayor» quiere la de Madrid y no la de Perales de Tajuña, que
+// casa igual de bien.
+const SOL = { lat: 40.4168, lon: -3.7038 };
+
+// El tipo de vía no cuenta al comparar: «alcala» empieza igual que «Calle de
+// Alcalá», y «calle mayor» sigue encontrando «Calle Mayor».
+const TIPO_DE_VIA =
+  /^(calle|avenida|plaza|paseo|glorieta|ronda|camino|carretera|travesia|costanilla|cuesta|plazuela|pasaje|callejon) (de |del |de la |de los |de las )?/;
+
+// Qué tal casa un nombre ya normalizado con lo escrito: 0 si es justo eso,
+// 1 si empieza igual o alguna palabra empieza igual, 2 si solo lo contiene;
+// null si no casa. Todas las palabras escritas tienen que estar: «prado
+// museo» encuentra el Museo del Prado.
 function encaje(clave, consulta, palabras) {
   if (!palabras.every((palabra) => clave.includes(palabra))) return null;
-  if (clave.startsWith(consulta)) return 0;
+  const sinVia = clave.replace(TIPO_DE_VIA, "");
+  if (clave === consulta || sinVia === consulta) return 0;
+  if (sinVia.startsWith(consulta) || clave.startsWith(consulta)) return 1;
   return clave.split(/[\s-]+/).some((palabra) => palabra.startsWith(palabras[0])) ? 1 : 2;
 }
 
+// Coste: la distancia en escala logarítmica (de 1 a 2 km pesa lo mismo que de
+// 10 a 20) más lo que penalizan el encaje y el tipo. En línea recta, a
+// partir de pocos kilómetros ya todo «está lejos» y lo que decide es lo bien
+// que casa: lo exacto gana a lo parecido, y lo que solo contiene lo escrito
+// («Montemayor» con «mayor») casi nunca sube.
+// Los repetidos con el mismo nombre y barrio (los tramos de un parque, de
+// una calle) salen una sola vez.
 function mejoresLugares(lugares, consulta, cuantos) {
   const palabras = consulta.split(/\s+/).filter(Boolean);
+  const referencia = ubicacionUsuario ?? SOL;
   const encontrados = [];
   for (const lugar of lugares) {
     const nivel = encaje(lugar.clave, consulta, palabras);
-    if (nivel !== null) encontrados.push([nivel, ORDEN_DE_LUGARES.indexOf(lugar.clase), lugar.nombre.length, lugar]);
+    if (nivel === null) continue;
+    const kilometros = distanciaEnMetros(referencia, lugar) / 1000;
+    // Conocido = con Wikipedia o Wikidata en OpenStreetMap: el Museo del
+    // Prado antes que una placa de la misma calle.
+    const coste =
+      2 * Math.log2(1 + kilometros) + [0, 3, 8][nivel] + (AJUSTE_POR_TIPO[lugar.clase] ?? 0) - (lugar.conocido ? 3 : 0);
+    encontrados.push([coste, lugar]);
   }
-  encontrados.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
-  return encontrados.slice(0, cuantos).map((fila) => fila[3]);
+  encontrados.sort((a, b) => a[0] - b[0]);
+
+  const vistos = new Set();
+  const elegidos = [];
+  for (const [, lugar] of encontrados) {
+    const repetido = `${lugar.clave}|${lugar.zona}`;
+    if (vistos.has(repetido)) continue;
+    vistos.add(repetido);
+    elegidos.push(lugar);
+    if (elegidos.length === cuantos) break;
+  }
+  return elegidos;
 }
 
 function etiquetaDeExtremo(extremo) {
@@ -5176,15 +5214,19 @@ function claveDeExtremo(extremo) {
   if (!extremo) return null;
   if (extremo.tipo === "estacion") return extremo.parada.id;
   if (extremo.tipo === "aqui") return "aqui";
-  return `l:${extremo.lat.toFixed(5)},${extremo.lon.toFixed(5)}`;
+  const coordenadas = `l:${extremo.lat.toFixed(5)},${extremo.lon.toFixed(5)}`;
+  // Un portal no está en lugares.json: su nombre va en la dirección para
+  // poder recargar. Solo en la almohadilla, que no sale del navegador.
+  return extremo.portal ? `${coordenadas},${extremo.nombre}` : coordenadas;
 }
 
 async function extremoDeClave(clave) {
   if (!clave) return null;
   if (clave === "aqui") return { tipo: "aqui" };
-  const coordenadas = clave.match(/^l:(-?\d+\.\d+),(-?\d+\.\d+)$/);
+  const coordenadas = clave.match(/^l:(-?\d+\.\d+),(-?\d+\.\d+)(?:,(.+))?$/);
   if (coordenadas) {
     const [lat, lon] = [Number(coordenadas[1]), Number(coordenadas[2])];
+    if (coordenadas[3]) return { tipo: "lugar", portal: true, nombre: coordenadas[3], lat, lon, zona: null };
     const lugar = (await cargarLugares()).find(
       (l) => Math.abs(l.lat - lat) < 1e-5 && Math.abs(l.lon - lon) < 1e-5
     );
@@ -5192,6 +5234,57 @@ async function extremoDeClave(clave) {
   }
   const parada = PARADAS_POR_ID.get(clave);
   return parada && esPlanificable(parada) ? { tipo: "estacion", parada } : null;
+}
+
+// --- NÚMEROS DE PORTAL (CartoCiudad, por el backend) ---
+//
+// Lo único que no está en lugares.json. Solo cuando lo escrito lleva un
+// número: entonces, y solo entonces, el texto sale del navegador hacia
+// /direcciones, que pregunta a CartoCiudad (privacidad.html lo dice). Tu
+// posición no se manda. Se espera a que dejes de teclear un momento.
+const PAUSA_DIRECCIONES_MS = 400;
+const direccionesPorConsulta = new Map(); // texto -> [{nombre, zona, lat, lon}]
+let temporizadorDirecciones = null;
+
+const llevaNumero = (texto) => /\d/.test(texto);
+
+function pedirDirecciones(campo, texto) {
+  clearTimeout(temporizadorDirecciones);
+  temporizadorDirecciones = setTimeout(async () => {
+    try {
+      const { direcciones } = await pedirJson(`${URL_BACKEND}/direcciones?${new URLSearchParams({ q: texto })}`);
+      direccionesPorConsulta.set(texto, direcciones);
+    } catch (error) {
+      // Sin direcciones siguen los demás grupos; la próxima tecla reintenta.
+      console.error("No se pudieron buscar direcciones:", error);
+      return;
+    }
+    if (campoDeSugerencias === campo && campo.value.trim() === texto) pintarSugerencias(campo);
+  }, PAUSA_DIRECCIONES_MS);
+}
+
+// CartoCiudad escribe sin tildes y con el tipo de vía pelado («CALLE ALCALA
+// 120», «PASEO PRADO 8»). Si la calle está en lugares.json, se usa su nombre
+// de OpenStreetMap: «Calle de Alcalá 120», «Paseo del Prado 8».
+function nombreDePortal(direccion, calles) {
+  const [, calle, numero] = direccion.nombre.match(/^(.*?) (\d+.*)$/) ?? [];
+  if (!calle) return direccion.nombre;
+  // Mismo tipo de vía y mismo nombre, y el tramo más cercano al portal: hay
+  // una «Avenida de Alcalá» en otro pueblo, y Calles Mayores en decenas.
+  const normalizada = normalizarDestino(calle);
+  const [tipo] = normalizada.split(" ");
+  const buscada = normalizada.replace(TIPO_DE_VIA, "");
+  let mejor = null;
+  let menor = 2000;
+  for (const l of calles) {
+    // Sin tipo en OpenStreetMap también vale: allí es «Gran Vía» a secas, y
+    // CartoCiudad la llama «Calle Gran Via».
+    const sinVia = l.clave.replace(TIPO_DE_VIA, "");
+    if (sinVia !== buscada || (sinVia !== l.clave && !l.clave.startsWith(`${tipo} `))) continue;
+    const metros = distanciaEnMetros(direccion, l);
+    if (metros < menor) [mejor, menor] = [l, metros];
+  }
+  return mejor ? `${mejor.nombre} ${numero}` : direccion.nombre;
 }
 
 // La lista bajo los campos: «Tu ubicación» (solo en el origen), y las
@@ -5219,7 +5312,18 @@ async function pintarSugerencias(campo) {
       .slice(0, 4)
       .map(([, parada]) => ({ tipo: "estacion", parada }));
     const sitios = mejoresLugares(lugares.filter((l) => l.clase !== "calle"), consulta, 5);
-    const calles = mejoresLugares(lugares.filter((l) => l.clase === "calle"), consulta, 4);
+    const todasLasCalles = lugares.filter((l) => l.clase === "calle");
+    const calles = mejoresLugares(todasLasCalles, consulta, 4);
+    // Con número se busca un portal: van primero, que es lo que se pide.
+    const texto = campo.value.trim();
+    if (llevaNumero(texto)) {
+      const portales = direccionesPorConsulta.get(texto);
+      if (portales === undefined) pedirDirecciones(campo, texto);
+      grupos.push([
+        t("ruta.grupo.direcciones"),
+        (portales ?? []).map((d) => ({ tipo: "lugar", portal: true, ...d, nombre: nombreDePortal(d, todasLasCalles) })),
+      ]);
+    }
     grupos.push(
       [t("ruta.grupo.estaciones"), estaciones],
       [t("ruta.grupo.lugares"), sitios.map((l) => ({ tipo: "lugar", ...l }))],
