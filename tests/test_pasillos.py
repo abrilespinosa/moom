@@ -133,3 +133,11 @@ def test_lo_que_dice_por_donde_se_va_es_un_pasillo_de_verdad(red):
     for pareja in leer_por_la_calle():
         a, b = tuple(pareja)
         assert _une(red, a, b), (a, b)
+
+
+def test_las_darsenas_cierran_de_madrugada():
+    from backend.endpoints.ruta import HORARIO_PASILLOS
+
+    assert HORARIO_PASILLOS[frozenset(("est_90_14", "5597"))] == (6 * 3600, 24 * 3600)  # Moncloa, dársena 32
+    assert frozenset(("est_90_14", "2419")) not in HORARIO_PASILLOS  # la calle no cierra
+    assert frozenset(("est_4_11", "cer_18101")) not in HORARIO_PASILLOS  # Gran Vía ↔ Sol: con Metro

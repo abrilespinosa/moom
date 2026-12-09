@@ -11,9 +11,12 @@
 #   por = calle        -> hay que salir a la calle (la interfaz lo avisa)
 #   por vacío          -> no se sabe; la interfaz no dice ni una cosa ni otra
 #
+#   horario = H:MM-H:MM -> el pasillo solo se puede usar a esas horas (el
+#                          intercambiador cierra); vacío, siempre
+#
 # La pareja vale en los dos sentidos. Explica el porqué, con la fecha, en una
 # línea de comentario justo encima.
-a,b,segundos,por
+a,b,segundos,por,horario
 # Gran Vía (Metro) y Sol (Cercanías): pasillo subterráneo directo, sin salir a
 # la calle (confirmado por Abril, 2026-12-08). Están a 361 m, fuera del radio
 # automático. Tiempo con la fórmula general (240 s + paseo): su longitud real
@@ -37,29 +40,31 @@ est_4_58,cer_18001,,calle
 # Contrastado con los libros de intercambiadores del CRTM (Plaza de Castilla,
 # Avenida de América, Moncloa, Plaza Elíptica). En Moncloa el libro es de 2020
 # y pone otras líneas en las dársenas 30 y 32: manda la EMT, que es la actual.
-# Los intercambiadores abren de 6:00 a 24:00: de madrugada no se comprueba.
+# Los intercambiadores abren de 6:00 a 24:00 (los cinco libros lo dicen): las
+# dársenas «por dentro» llevan ese horario, y de 0:00 a 6:00 no se puede
+# llegar a ellas. Los búhos y los primeros autobuses salen de la calle.
 # Plaza de Castilla: las dársenas 41-53 están en superficie, en la Isla 4,
 # con el acceso 1 de Metro dentro de la isla.
-est_90_21,5602,,dentro
+est_90_21,5602,,dentro,6:00-24:00
 est_90_21,3568,,calle
-est_90_21,5603,,dentro
-est_90_21,5604,,dentro
+est_90_21,5603,,dentro,6:00-24:00
+est_90_21,5604,,dentro,6:00-24:00
 est_90_21,1486,,calle
-est_90_21,5605,,dentro
+est_90_21,5605,,dentro,6:00-24:00
 est_90_21,5014,,calle
-est_90_21,5611,,dentro
+est_90_21,5611,,dentro,6:00-24:00
 est_90_21,31,,calle
-est_90_21,5606,,dentro
+est_90_21,5606,,dentro,6:00-24:00
 est_90_21,30,,calle
-est_90_21,5612,,dentro
+est_90_21,5612,,dentro,6:00-24:00
 est_90_21,5015,,calle
-est_90_21,5607,,dentro
-est_90_21,5608,,dentro
+est_90_21,5607,,dentro,6:00-24:00
+est_90_21,5608,,dentro,6:00-24:00
 est_90_21,5459,,calle
-est_90_21,5722,,dentro
-est_90_21,5609,,dentro
+est_90_21,5722,,dentro,6:00-24:00
+est_90_21,5609,,dentro,6:00-24:00
 est_90_21,4855,,calle
-est_90_21,5610,,dentro
+est_90_21,5610,,dentro,6:00-24:00
 est_90_21,1530,,calle
 est_90_21,1531,,calle
 est_90_21,5798,,calle
@@ -70,11 +75,11 @@ est_90_21,4194,,calle
 est_90_21,1914,,calle
 # Avenida de América: dársenas 11-14 en la Isla 2, nivel -2.
 est_90_4,1280,,calle
-est_90_4,4244,,dentro
-est_90_4,4245,,dentro
+est_90_4,4244,,dentro,6:00-24:00
+est_90_4,4245,,dentro,6:00-24:00
 est_90_4,5788,,calle
-est_90_4,4246,,dentro
-est_90_4,4247,,dentro
+est_90_4,4246,,dentro,6:00-24:00
+est_90_4,4247,,dentro,6:00-24:00
 est_90_4,5857,,calle
 est_90_4,789,,calle
 est_90_4,788,,calle
@@ -88,11 +93,11 @@ est_90_4,791,,calle
 est_90_4,2238,,calle
 est_90_4,1281,,calle
 # Moncloa: dársenas 30 y 32 en la Isla 3, nivel -1.
-est_90_14,5597,,dentro
+est_90_14,5597,,dentro,6:00-24:00
 est_90_14,740,,calle
 est_90_14,4022,,calle
 est_90_14,5147,,calle
-est_90_14,5575,,dentro
+est_90_14,5575,,dentro,6:00-24:00
 est_90_14,11980,,calle
 est_90_14,4021,,calle
 est_90_14,3688,,calle
@@ -107,7 +112,7 @@ est_90_14,543,,calle
 est_90_14,51033,,calle
 est_90_14,1329,,calle
 # Plaza Elíptica: dársena 3, planta -1.
-est_90_36,3906,,dentro
+est_90_36,3906,,dentro,6:00-24:00
 est_90_36,3903,,calle
 est_90_36,3929,,calle
 est_90_36,5051,,calle
@@ -125,7 +130,7 @@ est_90_36,3986,,calle
 est_90_36,2431,,calle
 # Príncipe Pío: dársenas 8-9.
 est_90_18,857,,calle
-est_90_18,3907,,dentro
+est_90_18,3907,,dentro,6:00-24:00
 est_90_18,603,,calle
 est_90_18,8372,,calle
 est_90_18,4070,,calle

@@ -655,3 +655,11 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   día con el CSV, Princesa pares a las 21:40, y en el navegador la boca que
   se elige a las 21:00 y a las 22:00 y un cierre pasada la medianoche; cada
   uno comprobado rompiendo lo que vigila.
+- **Intercambiadores cerrados de madrugada** (2026-12-09): columna `horario`
+  en `pasillos.csv` (`6:00-24:00` en las 20 dársenas «por dentro») y
+  parámetro `cerrado` en `raptor()`, que mira la hora a la que se EMPIEZA a
+  andar el pasillo. De 0:00 a 6:00 no se llega a una dársena; los búhos salen
+  de la calle y esos pasillos no cierran. Las bocas de Metro con horario
+  especial no cierran la estación: el paseo va a otra boca. Tests: un
+  pasillo cerrado en la red de juguete, el horario pasada la medianoche y
+  las dársenas de Moncloa; comprobados rompiendo lo que vigilan.

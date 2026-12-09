@@ -129,6 +129,35 @@ def leer_por_la_calle(ruta=ARCHIVO_AJUSTES):
     }
 
 
+def leer_horarios(ruta=ARCHIVO_AJUSTES):
+    """
+    {(a, b): (abre, cierra)} en segundos desde la medianoche, de la columna
+    horario. Solo los pasillos que cierran (el intercambiador de autobuses
+    cierra de 0:00 a 6:00); los demás, siempre abiertos.
+    """
+    def segundos(hora):
+        h, m = hora.split(":")
+        return int(h) * 3600 + int(m) * 60
+
+    horarios = {}
+    for pareja, fila in _filas_de_ajustes(ruta):
+        horario = (fila.get("horario") or "").strip()
+        if horario:
+            abre, cierra = horario.split("-")
+            horarios[pareja] = (segundos(abre), segundos(cierra))
+    return horarios
+
+
+def pasillo_abierto(horario, segundos_del_dia):
+    """
+    (abre, cierra) en segundos desde la medianoche; un cierre pasada la
+    medianoche se escribe como más de 24 h, así que la 0:10 se mira también
+    como 24:10.
+    """
+    abre, cierra = horario
+    return any(abre <= s < cierra for s in (segundos_del_dia, segundos_del_dia + 24 * 3600))
+
+
 def _filas_de_ajustes(ruta):
     with open(ruta, encoding="utf-8") as archivo:
         filas = (linea for linea in archivo if linea.strip() and not linea.startswith("#"))
@@ -237,7 +266,7 @@ def _primera_subida(patron, i, listo):
     return (None, viajes[j]) if j < len(viajes) else None
 
 
-def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
+def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, cerrado=None):
     """
     Las mejores rutas entre origen y destino, una por número de trenes,
     solo si cada una llega antes que todas las que usan menos.
@@ -246,6 +275,9 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
       por parada], ...] ordenados} o {..., "tipo": "frecuencia",
       "intervalo": s, "acumulado": [segundos desde la cabecera por parada]}}
     pasillos: {estación: [(otra, segundos), ...]}
+    cerrado: (a, b, hora) -> True si el pasillo de a a b no se puede usar
+      empezando a esa hora (un intercambiador cerrado de madrugada). None:
+      todos abiertos siempre.
     origenes: {estación: hora a la que se está listo allí}. Varias a la vez
       sirve para "desde donde estoy", con el paseo hasta cada una ya sumado.
     destinos: {estación: segundos que faltan desde allí hasta el final}.
@@ -270,6 +302,8 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
     marcadas = set(origenes)
     for parada in list(origenes):
         for otra, segundos in pasillos.get(parada, []):
+            if cerrado and cerrado(parada, otra, origenes[parada]):
+                continue
             hora = origenes[parada] + segundos
             if hora < mejor.get(otra, INFINITO):
                 mejor[otra] = llegada[0][otra] = listo[0][otra] = hora
@@ -326,6 +360,8 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
         # el cambio de red, así que se está listo nada más llegar.
         for parada in list(marcadas):
             for otra, segundos in pasillos.get(parada, []):
+                if cerrado and cerrado(parada, otra, llegada[k][parada]):
+                    continue
                 hora = llegada[k][parada] + segundos
                 if hora < min(mejor.get(otra, INFINITO), mejor_al_destino):
                     mejor[otra] = llegada[k][otra] = listo[k][otra] = hora

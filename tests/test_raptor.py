@@ -162,3 +162,28 @@ def test_tachada_en_frecuencia_conserva_el_tiempo_de_viaje():
 def test_una_estacion_tachada_cierra_sus_pasillos():
     assert pasillos_sin(PASILLOS, ["E"]) == {"C": []}
     assert raptor(PATRONES, pasillos_sin(PASILLOS, ["E"]), {"A": 900}, {"E": 0}) == []
+
+
+def test_un_pasillo_cerrado_a_esa_hora_no_se_usa():
+    """
+    Como un intercambiador de 0:00 a 6:00. Se llega a C a las 1600: cerrado
+    desde las 1500 no hay forma de llegar a E; cerrado solo hasta las 1500,
+    sí. Se mira la hora a la que se empieza a andar, no la de salida de casa.
+    """
+    def cerrado_desde(hora_cierre):
+        return lambda a, b, hora: {a, b} == {"C", "E"} and hora >= hora_cierre
+
+    assert raptor(PATRONES, PASILLOS, {"A": 900}, {"E": 0}, cerrado=cerrado_desde(1500)) == []
+    assert raptor(PATRONES, PASILLOS, {"A": 900}, {"E": 0}, cerrado=cerrado_desde(1700))[0]["llegada"] == 1900
+
+
+def test_el_horario_de_un_pasillo_pasada_la_medianoche():
+    from backend.planificador import pasillo_abierto
+
+    intercambiador = (6 * 3600, 24 * 3600)
+    assert pasillo_abierto(intercambiador, 23 * 3600 + 59 * 60)
+    assert not pasillo_abierto(intercambiador, 0)
+    assert not pasillo_abierto(intercambiador, 5 * 3600 + 59 * 60)
+    assert pasillo_abierto(intercambiador, 6 * 3600)
+    hasta_la_media = (6 * 3600, 24 * 3600 + 30 * 60)
+    assert pasillo_abierto(hasta_la_media, 10 * 60) and not pasillo_abierto(hasta_la_media, 40 * 60)

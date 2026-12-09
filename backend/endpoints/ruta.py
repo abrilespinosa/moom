@@ -23,13 +23,16 @@ from backend.planificador import (
     cargar_horario_ligero,
     frente_de_pareto,
     leer_ajustes,
+    leer_horarios,
     leer_por_la_calle,
     pasillos,
+    pasillo_abierto,
     pasillos_sin,
     patrones_cercanias,
     patrones_emt,
     patrones_ligero,
     patrones_metro,
+    UN_DIA,
     raptor,
     red_de,
 )
@@ -48,6 +51,7 @@ router = APIRouter()
 # arrancar (~20 ms).
 PASILLOS = pasillos(PARADAS, leer_ajustes())
 POR_LA_CALLE = leer_por_la_calle()
+HORARIO_PASILLOS = leer_horarios()
 
 # Para casar el destino de un tren en vivo del CRTM con una estación. Medido
 # el 2026-12-08 en 8 estaciones: 66 de 75 trenes casan por el código del
@@ -367,7 +371,11 @@ def ruta(
     # antigua, con una sola estación, y se suma a todas.
     origenes = {e: ahora + andando + s for e, s in paseos_origen.items()}
     patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
-    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino)
+    def cerrado(a, b, hora):
+        horario = HORARIO_PASILLOS.get(frozenset((a, b)))
+        return horario is not None and not pasillo_abierto(horario, (hora - medianoche) % UN_DIA)
+
+    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino, cerrado=cerrado)
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
     # Dónde se sube a algo por frecuencia: a Metro se le pregunta al CRTM y a
