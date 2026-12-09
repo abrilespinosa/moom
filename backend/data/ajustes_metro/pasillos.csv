@@ -22,3 +22,114 @@ est_4_11,cer_18101,601,dentro
 # Colón (Metro) y Recoletos (Cercanías): no hay correspondencia subterránea,
 # se va por la calle (Abril, 2026-12-08).
 est_4_58,cer_18001,,calle
+# Intercambiadores de autobús y su estación de Metro (2026-12-09). Hay paradas
+# de la EMT dentro del intercambiador (dársenas, bajo tierra o en una isla
+# cubierta) y otras en la calle de alrededor, a veces de la MISMA línea (Abril:
+# hay intercambiadores con subterráneo y superficie), así que se decide parada
+# a parada y nunca por intercambiador.
+#
+# Regla, sobre la dirección que da la propia EMT de cada parada (campo
+# Direction de su API, consultado el 2026-12-09):
+#   nombra una dársena del intercambiador   -> dentro
+#   nombra el intercambiador sin dársena    -> sin fila (no se sabe)
+# Ojo con las abreviaturas: Príncipe Pío (3907) pone «InterPpe.Pío darse.8-9».
+#   es una dirección de calle               -> calle
+# Contrastado con los libros de intercambiadores del CRTM (Plaza de Castilla,
+# Avenida de América, Moncloa, Plaza Elíptica). En Moncloa el libro es de 2020
+# y pone otras líneas en las dársenas 30 y 32: manda la EMT, que es la actual.
+# Los intercambiadores abren de 6:00 a 24:00: de madrugada no se comprueba.
+# Plaza de Castilla: las dársenas 41-53 están en superficie, en la Isla 4,
+# con el acceso 1 de Metro dentro de la isla.
+est_90_21,5602,,dentro
+est_90_21,3568,,calle
+est_90_21,5603,,dentro
+est_90_21,5604,,dentro
+est_90_21,1486,,calle
+est_90_21,5605,,dentro
+est_90_21,5014,,calle
+est_90_21,5611,,dentro
+est_90_21,31,,calle
+est_90_21,5606,,dentro
+est_90_21,30,,calle
+est_90_21,5612,,dentro
+est_90_21,5015,,calle
+est_90_21,5607,,dentro
+est_90_21,5608,,dentro
+est_90_21,5459,,calle
+est_90_21,5722,,dentro
+est_90_21,5609,,dentro
+est_90_21,4855,,calle
+est_90_21,5610,,dentro
+est_90_21,1530,,calle
+est_90_21,1531,,calle
+est_90_21,5798,,calle
+est_90_21,29,,calle
+est_90_21,65001,,calle
+est_90_21,28,,calle
+est_90_21,4194,,calle
+est_90_21,1914,,calle
+# Avenida de América: dársenas 11-14 en la Isla 2, nivel -2.
+est_90_4,1280,,calle
+est_90_4,4244,,dentro
+est_90_4,4245,,dentro
+est_90_4,5788,,calle
+est_90_4,4246,,dentro
+est_90_4,4247,,dentro
+est_90_4,5857,,calle
+est_90_4,789,,calle
+est_90_4,788,,calle
+est_90_4,790,,calle
+est_90_4,2235,,calle
+est_90_4,2236,,calle
+est_90_4,5787,,calle
+est_90_4,5237,,calle
+est_90_4,2700,,calle
+est_90_4,791,,calle
+est_90_4,2238,,calle
+est_90_4,1281,,calle
+# Moncloa: dársenas 30 y 32 en la Isla 3, nivel -1.
+est_90_14,5597,,dentro
+est_90_14,740,,calle
+est_90_14,4022,,calle
+est_90_14,5147,,calle
+est_90_14,5575,,dentro
+est_90_14,11980,,calle
+est_90_14,4021,,calle
+est_90_14,3688,,calle
+est_90_14,15525,,calle
+est_90_14,2419,,calle
+est_90_14,3687,,calle
+est_90_14,4816,,calle
+est_90_14,3047,,calle
+est_90_14,6003,,calle
+est_90_14,520,,calle
+est_90_14,543,,calle
+est_90_14,51033,,calle
+est_90_14,1329,,calle
+# Plaza Elíptica: dársena 3, planta -1.
+est_90_36,3906,,dentro
+est_90_36,3903,,calle
+est_90_36,3929,,calle
+est_90_36,5051,,calle
+est_90_36,2430,,calle
+est_90_36,2543,,calle
+est_90_36,2966,,calle
+est_90_36,3135,,calle
+est_90_36,5050,,calle
+est_90_36,3136,,calle
+est_90_36,2596,,calle
+est_90_36,51093,,calle
+est_90_36,4661,,calle
+est_90_36,3987,,calle
+est_90_36,3986,,calle
+est_90_36,2431,,calle
+# Príncipe Pío: dársenas 8-9.
+est_90_18,857,,calle
+est_90_18,3907,,dentro
+est_90_18,603,,calle
+est_90_18,8372,,calle
+est_90_18,4070,,calle
+est_90_18,604,,calle
+est_90_18,1562,,calle
+est_90_18,605,,calle
+est_90_18,607,,calle

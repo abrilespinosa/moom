@@ -111,3 +111,25 @@ def test_la_rejilla_encuentra_lo_mismo_que_todas_contra_todas():
     sin_ajustes = pasillos(centro, {})
     halladas = {frozenset((a, b)) for a, otras in sin_ajustes.items() for b, _ in otras}
     assert halladas == esperadas and len(esperadas) > 20
+
+
+@pytest.mark.parametrize("estacion, parada, por_la_calle", [
+    ("est_90_21", "5602", False),  # Plaza de Castilla, dársena 41 (isla en superficie)
+    ("est_90_21", "1486", True),   # Pº de la Castellana, 218
+    ("est_90_4", "4244", False),   # Avenida de América, dársena 11 (nivel -2)
+    ("est_90_4", "1280", True),    # Av. de América, 3: la misma zona, en la calle
+    ("est_90_14", "5597", False),  # Moncloa, Isla 3, dársena 32
+    ("est_90_14", "2419", True),   # Moncloa: la 161 también sale de la calle
+    ("est_90_36", "3906", False),  # Plaza Elíptica, dársena 3
+    ("est_90_18", "3907", False),  # Príncipe Pío, dársenas 8-9 («InterPpe.»)
+])
+def test_intercambiadores_parada_a_parada(estacion, parada, por_la_calle):
+    from backend.endpoints.ruta import POR_LA_CALLE
+    assert POR_LA_CALLE[frozenset((estacion, parada))] is por_la_calle
+
+
+def test_lo_que_dice_por_donde_se_va_es_un_pasillo_de_verdad(red):
+    """Una fila con «por» sobre dos paradas que no se unen no sirve de nada."""
+    for pareja in leer_por_la_calle():
+        a, b = tuple(pareja)
+        assert _une(red, a, b), (a, b)

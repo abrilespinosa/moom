@@ -244,6 +244,32 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   «por dentro» se apunta **por pareja de paradas** en `pasillos.csv`, nunca
   por intercambiador entero: la misma estación de Metro puede ir por dentro
   a una dársena del intercambiador y por la calle a la parada de fuera.
+- **Cómo se sabe cuál es cuál** (2026-12-09): la API de la EMT da la
+  dirección de cada parada (campo `Direction`), y en las del intercambiador
+  dice la dársena: «Intercambiador Av. América (Dársena 11)». Regla:
+  - nombra una dársena → `dentro`;
+  - nombra el intercambiador sin dársena → sin fila (no se sabe);
+  - es una calle → `calle`.
+
+  Se aplicó a todas las paradas de la EMT a menos de 300 m de Plaza de
+  Castilla, Avenida de América, Moncloa, Plaza Elíptica y Príncipe Pío: 89
+  filas, 19 por dentro. Se contrastó con los libros de intercambiadores del
+  CRTM que pasó Abril (los PDF de crtm.es/media, uno por intercambiador):
+  - **Plaza de Castilla**: la EMT entera está en superficie, pero las
+    dársenas 41–53 son una isla cubierta con el acceso 1 de Metro dentro:
+    no se cruza calle, así que van «por dentro».
+  - **Avenida de América**: 114, 115, 122 y 200 en el nivel -2 (dársenas
+    11–14); el resto, en la calle. El 200 tiene además salidas de calle
+    antes de las 6:00.
+  - **Moncloa**: dársenas 30 y 32 (Isla 3). El libro es de 2020 y pone en
+    ellas otras líneas que la EMT de hoy: manda la EMT. La 160, la 161 y la
+    162 que tenemos paran en la calle («frente a Ejército del Aire»).
+  - **Plaza Elíptica**: dársena 3 (155 y SE).
+  - **Príncipe Pío**: dársenas 8–9 (parada 3907, que la EMT abrevia
+    «InterPpe.»).
+- Los intercambiadores abren **de 6:00 a 24:00**, y algunos accesos de Metro
+  cierran a las 21:40. Fuera de esa hora el pasillo «por dentro» puede estar
+  cerrado; el planificador no lo comprueba.
 
 ---
 
@@ -590,6 +616,8 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   EMT para no salir a la red.
 
   Falta: la interfaz (pasos de autobús en la espina y paradas de la EMT
-  como origen o destino), intercambiadores «por dentro» en `pasillos.csv`
-  (por pareja de paradas: los hay con dársenas subterráneas y de
-  superficie), e interurbanos.
+  como origen o destino) e interurbanos.
+- **Autobuses, paso 4** (2026-12-09): los intercambiadores «por dentro» o
+  «por la calle», parada a parada, con la dirección que da la EMT y los
+  libros de intercambiadores del CRTM (ver sección 4, Pasillos). Tests:
+  ocho casos conocidos, y que toda fila con `por` sea un pasillo de verdad.
