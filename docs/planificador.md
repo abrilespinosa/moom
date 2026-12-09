@@ -263,7 +263,12 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 ```
 
 - `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
-  Cualquier otra cosa (una parada de autobús) da 404.
+  Cualquier otra cosa (una parada de autobús) da 404. **Desde el
+  2026-12-09** también varias, con los segundos andando hasta cada una:
+  `origen=est_4_323:240,est_4_324:540` (como mucho 20). Es lo que permite
+  salir de donde estás y llegar a un sitio: el navegador calcula el paseo a
+  las estaciones cercanas y RAPTOR escoge. Cada ruta trae `paseoInicial` y
+  `paseoFinal`, y su `llegada` ya cuenta el paseo final.
 - `fecha`: el día en Madrid. `segundos`: los que han pasado desde su
   medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
   horarias.
@@ -343,16 +348,48 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 
 Lo que hace, en el orden en que pasa:
 
-1. Se entra por **«Cómo llegar»** junto al buscador (sale desde tu estación
-   más cercana si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
+1. Se entra por **«Cómo llegar»** junto al buscador (sale desde «Tu
+   ubicación» si sabemos dónde estás), por **«Cómo llegar desde aquí»** en la
    ficha de una estación (Metro, Metro Ligero o Cercanías) o por el **icono de
    ruta** de un resultado del buscador.
-2. Los campos usan un `<datalist>` con las estaciones de las tres redes. Las
-   que no son de Metro llevan su red detrás («Sol (Cercanías)»): hay nombres
-   repetidos entre redes.
-3. Si el origen se puso solo, primero se calcula **el paseo** hasta la
-   estación por las calles (en el navegador, como antes) y se manda a `/ruta`
-   como `andando`: los trenes salen de cuando llegas, no de ahora.
+2. Origen y destino son **extremos**: una estación, «Tu ubicación» o un
+   lugar o calle de `frontend/datos/lugares.json` (`estadoRuta.origen` y
+   `.destino`). Al escribir sale una lista propia (no `<datalist>`, que no
+   agrupa ni enseña el barrio) con «Tu ubicación» (solo en el origen) y los
+   grupos **Estaciones, Lugares y Calles**, cada uno con su red o su barrio.
+   `lugares.json` se pide la primera vez que se escribe, no al cargar. Se
+   busca en el navegador: todas las palabras tienen que estar, y el orden
+   (`mejoresLugares()`) es un coste que suma la distancia en escala
+   logarítmica (a tu ubicación o, sin ella, a Sol), lo bien que casa (exacto
+   0, empieza igual 3, solo contiene 8; el tipo de vía no cuenta, así que
+   «alcala» empieza igual que «Calle de Alcalá») y el tipo
+   (`AJUSTE_POR_TIPO`: transporte −4, hotel +3), y resta 3 si el sitio tiene
+   Wikipedia o Wikidata en OpenStreetMap (la sexta columna de
+   `lugares.json`). Los repetidos con el mismo nombre y barrio salen una vez.
+   Probado con «plaza mayor», «prado», «barajas», «bernabeu», «alcala» y
+   «la paz»: el sitio que se busca sale primero. Escribir el nombre exacto de
+   una estación vale sin pulsarla.
+   **Con un número** («alcalá 120») sale primero el grupo **Direcciones**:
+   tras 400 ms sin teclear, el texto va a `GET /direcciones`, que pregunta a
+   CartoCiudad (IGN) tres variantes a la vez (tal cual, con «, madrid» y con
+   «calle … , madrid», porque «gran via 28, madrid» no da portales y «calle
+   gran via 28, madrid» sí) y se queda con los portales de la provincia de
+   Madrid con ese número, el exacto antes que «28 B». CartoCiudad escribe sin
+   tildes; `nombreDePortal()` usa el nombre de OpenStreetMap de la misma
+   calle a menos de 2 km («Paseo Prado 8» → «Paseo del Prado 8»). Es lo
+   único que escribes que sale del navegador, y las páginas de privacidad lo
+   dicen. Límites de uso de CartoCiudad: sin comprobar.
+3. Para un lugar o tu ubicación, `estacionesConPaseo()` coge las estaciones
+   a menos de 1,5 km en línea recta (como mucho 8; si no hay ninguna, las 3
+   más próximas) y calcula **el paseo** a cada una por las calles, en el
+   navegador. Se mandan a `/ruta` como `id:segundos` y RAPTOR escoge. Los
+   segundos se **redondean al minuto hacia arriba**: varios paseos exactos
+   juntos dirían dónde estás con unos metros de error (está dicho en las
+   páginas de privacidad). La espina empieza con «Andando hasta…» desde el
+   sitio y, hacia un lugar, acaba con el último paso andando punteado y la
+   hora de llegada **al sitio** (decisión de Abril: «Paso en la espina»).
+   La dirección guarda `aqui` para tu ubicación (nunca coordenadas) y
+   `l:<lat>,<lon>` para un lugar, que se reconoce al recargar.
 4. Llegan las **rápidas** y se pintan como tarjetas: hora de llegada grande,
    duración desde ahora y número de trenes, las líneas con su color, y de
    dónde y a qué hora sale el primer tren. La primera va desplegada.
@@ -398,6 +435,9 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
 | `tests/test_raptor.py` | El algoritmo, con la red de juguete |
 | `tests/test_red_planificador.py` | Los adaptadores, con datos reales |
 | `tests/test_ruta.py` | El endpoint, con las APIs sustituidas por datos de mentira |
+| `scripts/precalcular_lugares.py` | Genera `frontend/datos/lugares.json` (lugares y calles de OpenStreetMap) desde el extracto de Geofabrik |
+| `backend/cartociudad_client.py`, `backend/endpoints/direcciones.py` | `/direcciones`: números de portal de CartoCiudad |
+| `tests/test_lugares.py`, `tests/test_direcciones.py` | La lista de lugares y `/direcciones` (sin red) |
 | `frontend/app.js` (sección PLANIFICADOR) | La interfaz |
 | `tests/frontend/test_como_llegar.py` | La interfaz en el navegador |
 
@@ -439,3 +479,19 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   desplegable «Cortes y ajustes» recuperado del planificador antiguo, ahora
   con Metro Ligero y Cercanías. Comprobado en real: con la 10 cerrada,
   Alsacia → Aravaca pasa a ir por la 2, la R y la C7.
+- **Salir de donde estás, llegar a un sitio** (2026-12-09, rama
+  `feat/route-from-anywhere`): `/ruta` acepta varias estaciones con su
+  paseo, y `frontend/datos/lugares.json` (de
+  `scripts/precalcular_lugares.py`, sobre el extracto de Geofabrik) trae
+  13.907 lugares y 46.021 tramos de calle con su barrio o pueblo, 0,87 MB
+  comprimidos. Decisiones de Abril: lista propia buscada en el navegador
+  (lo escrito no sale del móvil) y CartoCiudad solo para números de portal.
+  Huecos de OpenStreetMap vistos: el edificio principal de La Paz no
+  aparece (solo su capilla). Interfaz hecha el mismo día (ver 7b): dos
+  campos con lista agrupada y el paseo final como paso de la espina.
+  Comprobado en real: Alsacia → Museo del Prado sale por la 2 hasta Banco de
+  España y 13 min andando. Los subconjuntos de Noto chino y japonés se
+  regeneraron (faltaban 容推输 y 初力単周域辺) y el service worker pasó a
+  `moom-v14`. El mismo día, a petición de Abril: números de portal con
+  CartoCiudad (`/direcciones`), el orden de resultados por cercanía,
+  encaje, tipo y Wikidata, y el nodo final de la espina redondo.

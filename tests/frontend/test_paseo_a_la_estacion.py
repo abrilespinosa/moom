@@ -1,7 +1,8 @@
 """
 Cómo llegar desde el buscador: el icono de ruta de una estación abre el
-planificador con ella de destino y tu estación más cercana de origen, y el
-primer paso es el paseo hasta ella, calculado en el navegador por las calles.
+planificador con ella de destino y tu ubicación de origen. A /ruta van las
+estaciones de alrededor con el paseo a cada una, calculado en el navegador
+por las calles, y el primer paso de la ruta es ese paseo.
 """
 
 import pytest
@@ -64,27 +65,29 @@ def test_el_icono_de_ruta_abre_el_planificador_desde_tu_estacion(render):
         await esperarA(() => document.querySelector(".ruta-andando"));
         const pedida = performance.getEntriesByType("resource").map((e) => e.name).find((u) => u.includes("/ruta?"));
 
-        const etiqueta = document.getElementById("ruta-origen-auto");
         responder({
           enBus,
           origen: document.getElementById("ruta-origen").value,
           destino: document.getElementById("ruta-destino").value,
-          etiquetaVisible: etiqueta.getBoundingClientRect().width > 0,
           primerPaso: document.querySelector(".ruta-pasos > li").textContent,
-          andando: Number(new URL(pedida).searchParams.get("andando")),
+          salidas: new URL(pedida).searchParams.get("origen"),
           puntoDelMapa: capasRutaMetro.some((c) => c._opciones?.dashArray),
         });
     """)
 
     assert resultado["enBus"] == 0, "las paradas de bus no llevan el icono de ruta"
-    assert resultado["origen"] == "Alsacia"
+    assert resultado["origen"] == "Tu ubicación"
     assert resultado["destino"] == "Chueca"
-    assert resultado["etiquetaVisible"]
     assert "Tu ubicación" in resultado["primerPaso"]
     assert "Andando hasta Alsacia" in resultado["primerPaso"]
-    # El paseo se manda al backend: los trenes salen de cuando llegas a la
-    # estación, no de ahora. ~200 m son unos 3 minutos.
-    assert 60 < resultado["andando"] < 600
+    # Las estaciones de alrededor van al backend con su paseo: los trenes
+    # salen de cuando llegas, no de ahora. A Alsacia, ~200 m, unos 3 minutos.
+    # (Con las paradas de mentira solo Alsacia queda cerca; que vayan varias
+    # lo vigila test_llegar_a_un_lugar_buscado_en_la_lista.)
+    salidas = dict(s.split(":") for s in resultado["salidas"].split(","))
+    assert 60 < int(salidas["est_4_323"]) <= 600
+    # Al minuto: varios paseos exactos juntos dirían dónde estás.
+    assert int(salidas["est_4_323"]) % 60 == 0
     assert resultado["puntoDelMapa"], "el paseo se dibuja en punteado"
 
 

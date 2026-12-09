@@ -197,6 +197,41 @@ def _presentar_paso(paso, patrones):
     }
 
 
+# Cuántas estaciones de salida o de llegada se aceptan a la vez. El navegador
+# manda las que tiene a un paseo razonable de donde estás o de adonde vas;
+# en el centro de Madrid caben una decena a 15 minutos andando.
+MAXIMO_ESTACIONES_EXTREMO = 20
+
+
+def _estaciones_con_paseo(texto):
+    """
+    "est_4_323" o "est_4_323:240,cer_18001:600" -> {estación: segundos
+    andando entre ella y el punto de salida o de llegada}.
+
+    Así salir de casa o llegar a un museo no exige elegir estación: el
+    navegador calcula el paseo a cada una de las cercanas (por las calles, en
+    el propio dispositivo) y RAPTOR escoge. La posición exacta no viaja: solo
+    estaciones y segundos.
+    """
+    resultado = {}
+    trozos = [t for t in texto.split(",") if t]
+    if not trozos or len(trozos) > MAXIMO_ESTACIONES_EXTREMO:
+        raise HTTPException(status_code=422, detail=f"entre 1 y {MAXIMO_ESTACIONES_EXTREMO} estaciones")
+    for trozo in trozos:
+        estacion, _, segundos = trozo.partition(":")
+        parada = PARADAS_POR_ID.get(estacion)
+        if parada is None or red_de(parada) is None:
+            raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
+        try:
+            segundos = int(segundos or 0)
+        except ValueError:
+            raise HTTPException(status_code=422, detail=f"segundos no válidos: {trozo}")
+        if not 0 <= segundos <= 3 * 3600:
+            raise HTTPException(status_code=422, detail=f"paseo fuera de rango: {trozo}")
+        resultado[estacion] = min(segundos, resultado.get(estacion, segundos))
+    return resultado
+
+
 @router.get("/ruta")
 def ruta(
     origen: str,
@@ -210,12 +245,20 @@ def ruta(
     modo_tachadas: str = "corte",
 ):
     """
-    Rutas entre dos estaciones de Metro, Metro Ligero o Cercanías, saliendo
+    Rutas entre estaciones de Metro, Metro Ligero o Cercanías, saliendo
     ahora: la que menos trenes usa y, de las demás, solo las que llegan
     antes.
 
     Ejemplo de uso:
         GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
+        GET /ruta?origen=est_4_323:240,est_4_324:540&destino=est_90_58:300&...
+
+    origen, destino: una estación, o varias con los segundos andando desde
+              tu punto de salida o hasta tu punto de llegada
+              ("id:segundos", separadas por comas, como mucho
+              MAXIMO_ESTACIONES_EXTREMO). Cada ruta dice cuánto se anda al
+              principio y al final (paseoInicial, paseoFinal), y su llegada
+              ya cuenta el paseo final.
 
     fecha:    el día en Madrid (AAAA-MM-DD).
     segundos: los que han pasado desde la medianoche de Madrid. Con eso el
@@ -240,10 +283,8 @@ def ruta(
     en las estaciones donde se sube y los retrasos de Cercanías. Las horas
     que salen de Metro sin dato en vivo van marcadas como aproximadas.
     """
-    for estacion in (origen, destino):
-        parada = PARADAS_POR_ID.get(estacion)
-        if parada is None or red_de(parada) is None:
-            raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
+    paseos_origen = _estaciones_con_paseo(origen)
+    paseos_destino = _estaciones_con_paseo(destino)
     try:
         dia = datetime.date.fromisoformat(fecha)
     except ValueError:
@@ -278,11 +319,12 @@ def ruta(
         horario, cercanias = None, False
     patrones = {**_patrones_fijos(dia, medianoche), **(_patrones_de_cercanias(horario) if cercanias else {})}
 
-    # Quien sale de casa llega a la estación de origen pasado el paseo
-    # (andando, que calcula el navegador): un tren que pasa antes no le sirve.
-    salida = ahora + andando
+    # Quien sale de casa llega a cada estación pasado su paseo (lo calcula el
+    # navegador): un tren que pasa antes no le sirve. `andando` es la forma
+    # antigua, con una sola estación, y se suma a todas.
+    origenes = {e: ahora + andando + s for e, s in paseos_origen.items()}
     patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
-    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), {origen: salida}, {destino: 0})
+    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino)
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
     estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["tipo"] == "frecuencia"})
@@ -294,8 +336,17 @@ def ruta(
     en_vivo = {e: r for e, r in zip(estaciones_metro, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
-    afinadas = [afinar(r, patrones, salida, en_vivo, retrasos) for r in rutas]
-    rutas = sorted(frente_de_pareto([r for r in afinadas if r]), key=lambda r: r["llegada"])
+    afinadas = []
+    for r in rutas:
+        primera, ultima = r["pasos"][0]["desde"], r["pasos"][-1]["hasta"]
+        afinada = afinar(r, patrones, origenes[primera], en_vivo, retrasos)
+        if afinada:
+            # La llegada de verdad es a donde vas, no a la estación.
+            afinada["llegada"] += paseos_destino[ultima]
+            afinada["paseoInicial"] = origenes[primera] - ahora
+            afinada["paseoFinal"] = paseos_destino[ultima]
+            afinadas.append(afinada)
+    rutas = sorted(frente_de_pareto(afinadas), key=lambda r: r["llegada"])
 
     return {
         "ahora": ahora,
@@ -306,6 +357,8 @@ def ruta(
                 "llegada": r["llegada"],
                 "trenes": r["trenes"],
                 "aproximada": r["aproximada"],
+                "paseoInicial": r["paseoInicial"],
+                "paseoFinal": r["paseoFinal"],
                 "pasos": [_presentar_paso(p, patrones) for p in r["pasos"]],
             }
             for r in rutas

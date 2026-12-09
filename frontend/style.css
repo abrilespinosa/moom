@@ -3211,6 +3211,64 @@ body {
   cursor: pointer;
 }
 
+/* Lo que se puede elegir mientras se escribe en origen o destino. Fichas
+   como las del buscador, con el barrio o la red en gris detrás del nombre. */
+.ruta-sugerencias {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 4px;
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie);
+  box-shadow: var(--sombra-sutil);
+}
+
+/* hidden pierde contra la clase (ver CLAUDE.md, «hidden pierde»). */
+.ruta-sugerencias[hidden] {
+  display: none;
+}
+
+.ruta-sugerencias .grupo-sugerencias {
+  padding: 10px 8px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.ruta-sugerencias button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ruta-sugerencias button:hover,
+.ruta-sugerencias button:focus-visible {
+  background: var(--gris-superficie);
+  outline: none;
+}
+
+.ruta-sugerencias button small {
+  color: var(--texto-suave);
+  font-size: 13px;
+  /* El barrio se corta antes que el nombre. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 #ruta-ajustes {
   margin-top: 12px;
   font-size: 14px;
@@ -3475,8 +3533,9 @@ body {
   padding-bottom: 0;
 }
 
+/* Círculo relleno de tinta, como el resto de nodos de la espina (Abril,
+   2026-12-09: antes era un cuadrado). */
 .ruta-fin::before {
-  border-radius: 4px;
   border-color: var(--texto);
   background: var(--texto);
 }

@@ -112,8 +112,8 @@ def test_las_rutas_salen_de_la_que_llega_antes_a_la_que_llega_despues(monkeypatc
     # El frente de Pareto va de menos trenes a más; la respuesta, por hora
     # de llegada. Con datos reales casi nunca salen dos rutas solo con Metro,
     # así que se le dan dos desordenadas.
-    lenta = {"llegada": 2000, "trenes": 1, "aproximada": False, "pasos": []}
-    rapida = {"llegada": 1000, "trenes": 2, "aproximada": False, "pasos": []}
+    lenta = {"llegada": 2000, "trenes": 1, "aproximada": False, "paseoInicial": 0, "paseoFinal": 0, "pasos": []}
+    rapida = {"llegada": 1000, "trenes": 2, "aproximada": False, "paseoInicial": 0, "paseoFinal": 0, "pasos": []}
     monkeypatch.setattr(ruta, "frente_de_pareto", lambda rutas: [lenta, rapida])
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_10_23", "fecha": fecha, "segundos": segundos})
@@ -183,3 +183,52 @@ def test_los_cortes_se_validan(sin_red):
     assert cliente.get("/ruta", params={**base, "modo_tachadas": "otro"}).status_code == 422
     assert cliente.get("/ruta", params={**base, "tachadas": "72"}).status_code == 404
     assert cliente.get("/ruta", params={**base, "cerradas": ",".join(["x"] * 101)}).status_code == 422
+
+
+# --- Varias estaciones de salida y de llegada, con su paseo ---
+#
+# Salir de casa o llegar a un sitio: el navegador manda las estaciones
+# cercanas con los segundos andando y RAPTOR escoge.
+
+SOL, PLAZA_DE_CASTILLA, PINAR_DE_CHAMARTIN = "est_90_58", "est_90_21", "est_4_263"
+
+
+def _metro_abierto():
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    return fecha, segundos
+
+
+@pytest.mark.parametrize("paseo_a_plaza_de_castilla, sale_de", [(60, PLAZA_DE_CASTILLA), (2 * 3600, SOL)])
+def test_con_varias_salidas_gana_la_que_llega_antes(sin_red, paseo_a_plaza_de_castilla, sale_de):
+    # Plaza de Castilla está en la 1 mucho más cerca de Pinar que Sol: a un
+    # minuto andando gana; a dos horas, no.
+    fecha, segundos = _metro_abierto()
+    origen = f"{SOL}:0,{PLAZA_DE_CASTILLA}:{paseo_a_plaza_de_castilla}"
+    r = cliente.get("/ruta", params={"origen": origen, "destino": PINAR_DE_CHAMARTIN, "fecha": fecha, "segundos": segundos})
+    mejor = r.json()["rutas"][0]
+    assert mejor["pasos"][0]["desde"]["id"] == sale_de
+    assert mejor["paseoInicial"] == (paseo_a_plaza_de_castilla if sale_de == PLAZA_DE_CASTILLA else 0)
+
+
+def test_la_llegada_cuenta_el_paseo_final(sin_red):
+    fecha, segundos = _metro_abierto()
+    r = cliente.get("/ruta", params={"origen": SOL, "destino": f"{PINAR_DE_CHAMARTIN}:300", "fecha": fecha, "segundos": segundos})
+    ruta_ = r.json()["rutas"][0]
+    assert ruta_["paseoFinal"] == 300
+    assert ruta_["llegada"] == ruta_["pasos"][-1]["llegada"] + 300
+
+
+@pytest.mark.parametrize("origen, codigo", [
+    ("est_90_58:x", 422),
+    ("est_90_58:-5", 422),
+    ("est_90_58:99999", 422),
+    (",".join(f"est_90_58:{i}" for i in range(21)), 422),
+    ("est_90_58:60,72:60", 404),  # una parada de autobús
+])
+def test_las_estaciones_con_paseo_se_validan(sin_red, origen, codigo):
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": origen, "destino": PINAR_DE_CHAMARTIN, "fecha": fecha, "segundos": segundos})
+    assert r.status_code == codigo
+    assert not sin_red, "una petición mala no debe llegar al CRTM"

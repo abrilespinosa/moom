@@ -230,6 +230,10 @@
       utilisé : il aurait besoin de savoir d’où vous partez.
     </p>
 
+    <p>
+      Ce que vous tapez comme départ et destination dans le planificateur <strong>est recherché dans votre navigateur</strong> : la première fois, la liste complète des lieux et des rues (d’OpenStreetMap) est téléchargée, et ce que vous tapez ne quitte pas votre appareil. L’exception est un <strong>numéro de rue</strong> (« alcalá 120 ») : ce texte, et lui seul, est envoyé au serveur de Moom, qui interroge CartoCiudad, le répertoire des rues de l’Institut géographique national espagnol (CartoCiudad CC BY 4.0 ign.es). CartoCiudad ne reçoit ni votre IP ni votre position, seulement celles du serveur. Pour calculer l’itinéraire, le serveur reçoit les stations autour de votre départ ou de votre destination, avec les minutes à pied jusqu’à chacune, mais ni votre position ni le nom du lieu. Ensemble, ces minutes donnent une idée approximative du quartier : elles sont arrondies à la minute et Moom ne les conserve pas, même si, comme toute adresse visitée, elles peuvent rester dans les journaux techniques de l’hébergeur.
+    </p>
+
     <h3>Ce qui est enregistré dans votre navigateur</h3>
     <p>
       Moom <strong>n’utilise pas de cookies</strong>. Il enregistre quatre

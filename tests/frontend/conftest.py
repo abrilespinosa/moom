@@ -356,7 +356,7 @@ def _ruta(ruta):
     """
     ahora = int(time.time())
     transbordo = {
-        "llegada": ahora + 1700, "trenes": 2, "aproximada": True,
+        "llegada": ahora + 1700, "trenes": 2, "aproximada": True, "paseoInicial": 0, "paseoFinal": 0,
         "pasos": [
             _tren(L2, ALSACIA, TIRSO, ahora + 60, ahora + 660, True),
             _tren(L3, TIRSO, CHUECA, ahora + 900, ahora + 1230, False, hacia="Moncloa", estimada=True),
@@ -364,7 +364,7 @@ def _ruta(ruta):
         ],
     }
     directa = {
-        "llegada": ahora + 2100, "trenes": 1, "aproximada": False,
+        "llegada": ahora + 2100, "trenes": 1, "aproximada": False, "paseoInicial": 0, "paseoFinal": 0,
         "pasos": [
             _tren(L2, ALSACIA, CHUECA, ahora + 300, ahora + 1700, True),
             _pasillo(CHUECA, RECOLETOS, ahora + 2100, 400, False),
@@ -376,7 +376,7 @@ def _ruta(ruta):
     if "completa=true" not in ruta:
         return {"ahora": ahora, "cercanias": True, "pendientes": True, "rutas": [transbordo, directa]}
     mejor = {
-        "llegada": ahora + 1500, "trenes": 1, "aproximada": False,
+        "llegada": ahora + 1500, "trenes": 1, "aproximada": False, "paseoInicial": 0, "paseoFinal": 0,
         "pasos": [
             _tren(L2, ALSACIA, TIRSO, ahora + 120, ahora + 700, True),
             _pasillo(TIRSO, RECOLETOS, ahora + 1500, 800, None),
@@ -451,6 +451,11 @@ BICIMAD = {
 
 RESPUESTAS = {
     "/bicimad": BICIMAD,
+    # Como sale de CartoCiudad: sin tildes y con el tipo de vía pelado. El
+    # navegador le pone el nombre de OpenStreetMap («Calle de Alcalá 120»).
+    "/direcciones": {"direcciones": [
+        {"nombre": "Calle Alcala 120", "zona": "Madrid", "lat": 40.42624, "lon": -3.67217},
+    ]},
     "/cercanias/estacion/cer_18001": llegadas_cercanias,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,

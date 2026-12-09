@@ -38,7 +38,9 @@
 // v11: la versión en chino simplificado añade privacy-zh.html.
 // v12: la versión en polaco añade privacy-pl.html.
 // v13: la versión en japonés añade privacy-ja.html.
-const VERSION = "moom-v13";
+// v14: los subconjuntos de Noto chino y japonés ganan glifos (lugares del
+//      planificador) sin cambiar de nombre, y las .woff2 van con caché primero.
+const VERSION = "moom-v14";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
