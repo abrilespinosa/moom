@@ -76,7 +76,7 @@ def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
             enVivo: conTransbordo.querySelectorAll(".ruta-paso .punto-en-vivo").length,
             aproximada: conTransbordo.querySelector(".ruta-llegada").textContent.startsWith("≈"),
             lineasEnMapa: {LINEAS_EN_MAPA},
-            // Los tests corren en modo móvil: elegirla la lleva al mapa.
+            // En el móvil (ventana fija abajo), elegirla la lleva al mapa.
             enMapa: document.body.classList.contains("ruta-en-mapa"),
         }};
 
@@ -91,7 +91,7 @@ def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
             vistaTrasVolver: vistaVisible(),
             lineasTrasVolver: {LINEAS_EN_MAPA},
         }});
-    """)
+    """, ventana=(500, 800))
 
     assert resultado["alAbrir"] == "ruta-origen", "el foco tiene que ir al primer campo vacío"
     assert resultado["rapidas"] == {"tarjetas": 2, "primeraAbierta": True}
@@ -475,7 +475,7 @@ def test_en_el_movil_las_rutas_van_a_pantalla_completa_y_la_elegida_al_mapa(rend
 
         document.getElementById("boton-volver-ruta").click();
         responder({ completa, enMapa, pasos, alSalir: document.body.classList.contains("ruta-en-mapa") });
-    """)
+    """, ventana=(500, 800))
 
     assert resultado["completa"] == {"tapa": True, "tarjetas": 3, "acciones": False, "trasToque": True}
     assert resultado["enMapa"] == {
