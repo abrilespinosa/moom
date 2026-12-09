@@ -22,7 +22,7 @@ llega antes que las que usan menos.**
 | 6 | La interfaz | Hecha y publicada (#49) |
 | 7 | Autobuses de la EMT | Hecho (rama `feat/bus-route-planner`); falta B2, «cruza a la de enfrente» |
 | 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM; faltan los urbanos de otros pueblos |
-| 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
+| 9 | BiciMAD | Backend hecho (rama `feat/bicimad-route-option`): rutas con bici aparte, en `rutasBici`. Falta la interfaz |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
@@ -431,6 +431,8 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | 2026-12-08 | Rutas en tarjetas bajo el mapa; al pulsar una se despliega la ruta abierta (la espina) sin perder el mapa | Mezcla de las opciones 3A y 3B |
 | 2026-12-08 | Sin «Llegar a las…» | El backend no sabe buscar hacia atrás y no se enseña lo que no se puede cumplir |
 | 2026-12-08 | Estados: punto verde = en vivo, «≈» = aproximado, aviso discontinuo = cargando | Los de la maqueta 4 |
+| 2026-12-09 | BiciMAD combinada con el transporte, no solo bici de punta a punta | Abril |
+| 2026-12-09 | El tiempo en bici por la red ciclista de OSM y, si no, por la calzada | Abril: «busca red ciclista y si no por carretera» |
 | 2026-12-08 | «Sal a la calle» solo si no se puede hacer el transbordo por la estación | Columna `por` de `pasillos.csv` |
 
 ---
@@ -737,3 +739,46 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   - Tests: Moncloa → Majadahonda sale en interurbano a una hora exacta del
     horario (con el reloj fijado a un jueves; comprobado sumando 10 min a los
     viajes), y todas sus paradas y líneas existen en `/paradas` y `/lineas`.
+
+## BiciMAD (rama `feat/bicimad-route-option`, 2026-12-09)
+
+Decisiones de Abril: **nunca como primera opción**; **combinada** con el
+transporte (la bici es un tramo más); tiempo **por la red ciclista y, si no,
+por la calzada**.
+
+- **Datos**: `python -m scripts.precalcular_bici --cache <carpeta>` baja de
+  Overpass las vías de 35 bloques de 0,05° (52 min la primera vez, con un
+  bloque que no respondió y hubo que relanzar) y escribe
+  `precalculado/bicimad_trayectos.json`: 678 estaciones y ~103.000 trayectos
+  de hasta 25 min (1,4 MB, 330 KB comprimido). La lista de estaciones sale del
+  catálogo GBFS del día en que se ejecuta: **regenerarlo si BiciMAD abre
+  estaciones**.
+- **Velocidades: juicio, sin calibrar** (no hay viajes de BiciMAD con los que
+  medir): 15 km/h por carril bici, 13 por calle, 11 por avenida sin carril, 10
+  por zona peatonal permitida, 4,5 empujando (a contramano, peatonal sin
+  permiso). Sin escaleras, autovías ni autopistas; respeta sentidos únicos.
+  Sin cuestas. Resultado: mediana 9,5 km/h en línea recta.
+- **Dos arreglos del grafo, medidos**: (1) cada estación se engancha a la red
+  principal (lo alcanzable desde Sol en los dos sentidos), no al nodo más
+  cercano; (2) se puede empujar la bici. Sin ellos, Espalter → Atocha (583 m)
+  salía a 20 min por un rodeo de 2 km; los trayectos a menos de 4 km/h en
+  línea recta bajaron de 214 a 31 (quedan casos con cuesta o parque, como
+  Príncipe Pío → Teleférico).
+- **RAPTOR**: la bici no son patrones sino el parámetro `bici` de `raptor()`,
+  saltos directos entre estaciones que cuentan como un vehículo, sin espera.
+  Como patrones (76.000) RAPTOR tardaba 1,2 s más; así, +0,03–0,07 s. El paso
+  lleva patrón `BICIMAD~bici_a>bici_b` y `/ruta` lo crea con `patron_bici()`
+  solo para los que se usan.
+- **`/ruta`**: segunda pasada con la bici y solo salen, en `rutasBici`, las
+  que usan la bici y que ninguna sin bici iguala en hora con igual o menos
+  vehículos. Una estación cuenta si tiene **≥ 2 bicis** (para salir) o **≥ 2
+  anclajes** (para llegar), del estado GBFS con 30 s de caché (juicio: la
+  última bici se la puede llevar otro). Si BiciMAD no responde, `rutasBici`
+  sale vacía y lo demás no cambia. Andar hasta una estación de BiciMAD cuesta
+  como cualquier cambio de red (240 s más el paseo), que hace de tiempo para
+  sacar la bici.
+- Ejemplos (2026-12-09, ~20:50): Lavapiés → Tribunal, Metro 20:52 con
+  transbordo o bici 20:58 sin transbordos; Plaza de España → Retiro, bici 21:02
+  frente a Metro 20:56.
+- **Pendiente**: la interfaz; no se sabe si el GBFS refleja bicis averiadas
+  como disponibles; las cuestas; `CERRAR` BiciMAD como un chip.

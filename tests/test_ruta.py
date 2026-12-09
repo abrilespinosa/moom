@@ -43,6 +43,11 @@ def sin_red(monkeypatch):
         return {"data": [{"Arrive": []}]}
 
     monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", llegadas_emt)
+
+    def bicimad_caido():
+        raise requests.ConnectionError("sin red en los tests")
+
+    monkeypatch.setattr(ruta.bicimad_client, "obtener_disponibilidad", bicimad_caido)
     return llamadas
 
 
@@ -379,3 +384,56 @@ def test_la_hora_del_crtm_manda_sobre_el_volcado(sin_red, monkeypatch):
 
     monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [llegada("par_8_no_es_su_sentido")])
     assert primer_interurbano()["salida"] == antes["salida"]
+
+
+# --- BiciMAD ---
+
+def _estado_bicimad(bicis=5, anclajes=5, excepto=()):
+    """Todas las estaciones con `bicis` y `anclajes`; las de `excepto`, vacías."""
+    return {"data": {"stations": [
+        {"station_id": id_, "is_installed": 1, "is_renting": 1, "is_returning": 1,
+         "num_bikes_available": 0 if id_ in excepto else bicis,
+         "num_docks_available": 0 if id_ in excepto else anclajes}
+        for id_ in ruta.cargar_bicimad()["estaciones"]
+    ]}}
+
+
+def _metro(nombre):
+    return next(p["id"] for p in ruta.PARADAS if p["fuente"] == "METRO" and not p.get("ligero") and p["nombre"] == nombre)
+
+
+def test_sin_bicis_o_sin_anclajes_no_hay_trayecto(monkeypatch):
+    datos = ruta.cargar_bicimad()
+    a, (b, _) = next((a, l[0]) for a, l in datos["trayectos"].items() if l)
+    vacia = _estado_bicimad(excepto={a})
+    monkeypatch.setattr(ruta.bicimad_client, "obtener_disponibilidad", lambda: vacia)
+    trayectos = ruta._trayectos_bici_ahora()
+    assert "bici_" + a not in trayectos  # sin bicis no se sale de ella
+    assert not any("bici_" + a == otra for l in trayectos.values() for otra, _ in l)  # ni se llega
+    # Una sola bici tampoco: se la puede llevar otro mientras llegas.
+    monkeypatch.setattr(ruta.bicimad_client, "obtener_disponibilidad", lambda: _estado_bicimad(bicis=1))
+    assert ruta._trayectos_bici_ahora() == {}
+    monkeypatch.setattr(ruta.bicimad_client, "obtener_disponibilidad", lambda: _estado_bicimad())
+    assert "bici_" + b in dict(ruta._trayectos_bici_ahora()["bici_" + a])
+
+
+def test_la_bici_va_aparte_y_nunca_entre_las_de_transporte(sin_red, monkeypatch):
+    fecha, segundos = _ahora_en_madrid()
+    if 1.5 * 3600 <= segundos <= 6 * 3600:
+        pytest.skip("Metro cerrado a esta hora")
+    params = {"origen": _metro("Lavapiés"), "destino": _metro("Tribunal"), "fecha": fecha, "segundos": segundos}
+    # Sin BiciMAD (el sin_red lo deja caído): ninguna ruta en bici.
+    assert cliente.get("/ruta", params=params).json()["rutasBici"] == []
+
+    monkeypatch.setattr(ruta.bicimad_client, "obtener_disponibilidad", lambda: _estado_bicimad())
+    j = cliente.get("/ruta", params=params).json()
+    assert j["rutasBici"], "Lavapiés → Tribunal en bici: 2 km, tendría que salir"
+    for r in j["rutasBici"]:
+        assert any(p.get("linea", {}).get("numero") == "BiciMAD" for p in r["pasos"])
+    for r in j["rutas"]:
+        assert not any(p.get("linea", {}).get("numero") == "BiciMAD" for p in r["pasos"])
+
+
+def test_las_estaciones_de_bicimad_estan_cerca_de_madrid():
+    for lat, lon, nombre in ruta.cargar_bicimad()["estaciones"].values():
+        assert 40.3 < lat < 40.55 and -3.85 < lon < -3.5, nombre

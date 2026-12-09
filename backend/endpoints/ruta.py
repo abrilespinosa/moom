@@ -11,11 +11,15 @@ from functools import lru_cache
 import requests
 from fastapi import APIRouter, HTTPException
 
-from backend import emt_client
+from backend import bicimad_client, emt_client
 from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
 from backend.endpoints.cercanias import retraso_de
 from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
+    cargar_bicimad,
+    estaciones_bicimad,
+    patron_bici,
+    trayectos_bicimad,
     afinar,
     aplicar_cortes,
     cargar_crtm,
@@ -51,7 +55,10 @@ router = APIRouter()
 
 # Los pasillos solo dependen de dónde están las estaciones: una vez, al
 # arrancar (~20 ms).
-PASILLOS = pasillos(PARADAS, leer_ajustes())
+ESTACIONES_BICI = estaciones_bicimad(cargar_bicimad())
+# Las paradas y las estaciones de BiciMAD, para los nombres de los pasos.
+PARADA_O_BICI = {**PARADAS_POR_ID, **{e["id"]: e for e in ESTACIONES_BICI}}
+PASILLOS = pasillos(PARADAS + ESTACIONES_BICI, leer_ajustes())
 POR_LA_CALLE = leer_por_la_calle()
 HORARIO_PASILLOS = leer_horarios()
 
@@ -233,8 +240,34 @@ def _retrasos_cercanias():
     return retrasos
 
 
+# Como una línea más en los pasos; el azul de BiciMAD (decisión de Abril).
+LINEA_BICI = {"numero": "BiciMAD", "color": "006CE0", "colorTexto": "FFFFFF", "fuente": "BICIMAD"}
+
+# Bicis y anclajes que tiene que haber para contar con una estación. Dos y no
+# uno: el estado llega con hasta 30 s de retraso (caché de bicimad_client) y
+# la última bici se la puede llevar otro mientras andas. Un juicio.
+MINIMO_BICIS = 2
+
+
+def _trayectos_bici_ahora():
+    """Los trayectos en bici posibles ahora mismo; {} si BiciMAD no responde."""
+    try:
+        estado = bicimad_client.obtener_disponibilidad()["data"]["stations"]
+    except (requests.RequestException, KeyError, TypeError):
+        return {}
+    alquilan = {
+        e["station_id"] for e in estado
+        if e.get("is_installed") and e.get("is_renting") and (e.get("num_bikes_available") or 0) >= MINIMO_BICIS
+    }
+    devuelven = {
+        e["station_id"] for e in estado
+        if e.get("is_installed") and e.get("is_returning") and (e.get("num_docks_available") or 0) >= MINIMO_BICIS
+    }
+    return trayectos_bicimad(cargar_bicimad(), alquilan, devuelven)
+
+
 def _presentar_paso(paso, patrones):
-    estacion = lambda id_: {"id": id_, "nombre": PARADAS_POR_ID[id_]["nombre"]}
+    estacion = lambda id_: {"id": id_, "nombre": PARADA_O_BICI[id_]["nombre"]}
     if paso["tipo"] == "pasillo":
         return {
             "tipo": "pasillo",
@@ -246,7 +279,7 @@ def _presentar_paso(paso, patrones):
             "porLaCalle": POR_LA_CALLE.get(frozenset((paso["desde"], paso["hasta"]))),
         }
     patron = patrones[paso["patron"]]
-    linea = LINEAS_POR_ID.get(patron["linea"], {})
+    linea = LINEA_BICI if patron["linea"] == "BICIMAD" else LINEAS_POR_ID.get(patron["linea"], {})
     i = patron["paradas"].index(paso["desde"])
     j = patron["paradas"].index(paso["hasta"], i + 1)
     return {
@@ -263,7 +296,7 @@ def _presentar_paso(paso, patrones):
         # Hacia dónde va el tren, como se lee en el andén. En las circulares
         # el patrón acaba donde empieza y eso no orienta: se usa la parada
         # siguiente a la de bajada.
-        "hacia": PARADAS_POR_ID[patron["paradas"][-1] if patron["paradas"][0] != patron["paradas"][-1] else patron["paradas"][j]]["nombre"],
+        "hacia": PARADA_O_BICI[patron["paradas"][-1] if patron["paradas"][0] != patron["paradas"][-1] else patron["paradas"][j]]["nombre"],
         "paradas": j - i,
         # Ids de las estaciones por las que pasa, para dibujarlo en el mapa.
         "recorrido": patron["paradas"][i:j + 1],
@@ -426,31 +459,56 @@ def ruta(
     en_vivo = {e: r for (e, _), r in zip(consultas, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
-    afinadas = []
-    for r in rutas:
-        primera, ultima = r["pasos"][0]["desde"], r["pasos"][-1]["hasta"]
-        afinada = afinar(r, patrones, origenes[primera], en_vivo, retrasos)
-        if afinada:
-            # La llegada de verdad es a donde vas, no a la estación.
-            afinada["llegada"] += paseos_destino[ultima]
-            afinada["paseoInicial"] = origenes[primera] - ahora
-            afinada["paseoFinal"] = paseos_destino[ultima]
-            afinadas.append(afinada)
-    rutas = sorted(frente_de_pareto(afinadas), key=lambda r: r["llegada"])
+    def afinar_todas(crudas, patrones):
+        afinadas = []
+        for r in crudas:
+            primera, ultima = r["pasos"][0]["desde"], r["pasos"][-1]["hasta"]
+            afinada = afinar(r, patrones, origenes[primera], en_vivo, retrasos)
+            if afinada:
+                # La llegada de verdad es a donde vas, no a la estación.
+                afinada["llegada"] += paseos_destino[ultima]
+                afinada["paseoInicial"] = origenes[primera] - ahora
+                afinada["paseoFinal"] = paseos_destino[ultima]
+                afinadas.append(afinada)
+        return afinadas
+
+    rutas = sorted(frente_de_pareto(afinar_todas(rutas, patrones)), key=lambda r: r["llegada"])
+
+    # BiciMAD, aparte y nunca primero (decisión de Abril): otra pasada con
+    # los trayectos en bici, y solo salen las que usan la bici y ninguna ruta
+    # sin ella iguala o mejora en hora y en número de tramos. Los tramos de
+    # transporte de estas rutas se afinan con lo que ya se consultó en vivo.
+    en_bici = []
+    bici = _trayectos_bici_ahora()
+    if bici:
+        crudas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino,
+                        cerrado=cerrado, bici=bici)
+        con_bici = dict(patrones)
+        for r in crudas:
+            for p in r["pasos"]:
+                if p["tipo"] == "tren" and p["patron"] not in con_bici:
+                    con_bici[p["patron"]] = patron_bici(p["patron"], bici)
+        usa_bici = lambda r: any(p["tipo"] == "tren" and con_bici[p["patron"]]["linea"] == "BICIMAD" for p in r["pasos"])
+        frente = frente_de_pareto(rutas + afinar_todas([r for r in crudas if usa_bici(r)], con_bici))
+        en_bici = sorted((r for r in frente if usa_bici(r)), key=lambda r: r["llegada"])
+        patrones = con_bici
 
     return {
         "ahora": ahora,
         "cercanias": cercanias,
         "pendientes": pendientes,
-        "rutas": [
-            {
-                "llegada": r["llegada"],
-                "trenes": r["trenes"],
-                "aproximada": r["aproximada"],
-                "paseoInicial": r["paseoInicial"],
-                "paseoFinal": r["paseoFinal"],
-                "pasos": [_presentar_paso(p, patrones) for p in r["pasos"]],
-            }
-            for r in rutas
-        ],
+        "rutas": [_presentar_ruta(r, patrones) for r in rutas],
+        # Las de BiciMAD van aparte: nunca la primera opción (Abril).
+        "rutasBici": [_presentar_ruta(r, patrones) for r in en_bici],
+    }
+
+
+def _presentar_ruta(r, patrones):
+    return {
+        "llegada": r["llegada"],
+        "trenes": r["trenes"],
+        "aproximada": r["aproximada"],
+        "paseoInicial": r["paseoInicial"],
+        "paseoFinal": r["paseoFinal"],
+        "pasos": [_presentar_paso(p, patrones) for p in r["pasos"]],
     }
