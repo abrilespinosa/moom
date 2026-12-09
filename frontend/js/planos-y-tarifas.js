@@ -1,0 +1,354 @@
+// --- PLANOS Y TARIFAS ---
+//
+// Información de referencia: lo que no cambia cada diez segundos pero hace
+// falta justo cuando no te sabes la red o no sabes qué billete comprar.
+//
+// TODO SON ENLACES, no copias. Los planos son PDF de entre 1,6 y 6,2 MB y
+// pertenecen a Metro y al CRTM: rehospedarlos sería un problema de derechos y
+// además obligaría a rehacerlo con cada versión nueva. Se enlaza a los
+// canales oficiales, que ya están declarados en la página de privacidad.
+//
+// EL PESO SE DICE SIEMPRE. Seis megas en la calle, con datos móviles, no es
+// un detalle: es la diferencia entre abrirlo y arrepentirse. Medido con curl,
+// no estimado.
+//
+// OJO con los nombres de archivo: "planometrocartografico_mar2026.pdf" lleva
+// la fecha dentro, así que ese enlace caducará cuando publiquen el siguiente.
+// Los otros dos tienen nombre estable. Si uno deja de responder, el arreglo
+// es ir a la página de planos de Metro y coger la URL nueva.
+const PLANOS = [
+  {
+    titulo: { es: "Plano de Metro y Metro Ligero", en: "Metro and Light Rail map", fr: "Plan du Metro et du Metro Ligero", it: "Mappa di Metro e Metro Ligero", pt: "Mapa do Metro e do Metro Ligero", de: "Netzplan für Metro und Metro Ligero", "zh-Hans": "Metro 和 Metro Ligero 线路图", pl: "Mapa Metro i Metro Ligero", ja: "Metro・Metro Ligero路線図", nl: "Kaart van Metro en Metro Ligero", ko: "Metro 및 Metro Ligero 노선도", ro: "Harta Metro și Metro Ligero", ar: "خريطة Metro وMetro Ligero" },
+    detalle: { es: "El esquemático de toda la red, con las zonas tarifarias", en: "Diagram of the whole network, with the fare zones", fr: "Le schéma de tout le réseau, avec les zones tarifaires", it: "Schema di tutta la rete, con le zone tariffarie", pt: "Esquema de toda a rede, com as zonas tarifárias", de: "Das gesamte Netz mit den Tarifzonen", "zh-Hans": "全网示意图，标有票价分区", pl: "Schemat całej sieci ze strefami taryfowymi", ja: "運賃ゾーン付きの全体路線図", nl: "Schema van het hele netwerk, met de tariefzones", ko: "요금 구역이 표시된 전체 노선도", ro: "Schema întregii rețele, cu zonele tarifare", ar: "مخطط الشبكة بالكامل مع مناطق التعرفة" },
+    peso: "PDF · 6,2 MB",
+    url: "https://www.metromadrid.es/sites/default/files/web/planos/planoesquematico_0.pdf",
+  },
+  {
+    titulo: { es: "Plano de Metro sobre callejero", en: "Metro map on the street map", fr: "Plan du Metro sur le plan des rues", it: "Mappa del Metro su stradario", pt: "Mapa do Metro sobre a rede de ruas", de: "Metroplan mit Stadtkarte", "zh-Hans": "Metro 街道线路图", pl: "Metro na planie miasta", ja: "市街地図付きMetro路線図", nl: "Metrokaart op de plattegrond", ko: "시가지 지도 위의 Metro 노선도", ro: "Harta Metro pe planul străzilor", ar: "خريطة Metro فوق خريطة الشوارع" },
+    detalle: { es: "Las mismas líneas, pero situadas sobre el mapa de la ciudad", en: "The same lines, placed on the city map", fr: "Les mêmes lignes, placées sur le plan de la ville", it: "Le stesse linee sulla mappa della città", pt: "As mesmas linhas sobre o mapa da cidade", de: "Dieselben Linien auf dem Stadtplan", "zh-Hans": "在城市地图上标出相同线路", pl: "Te same linie na mapie ulic", ja: "同じ路線を市街地図上に表示", nl: "Dezelfde lijnen op de stadsplattegrond", ko: "같은 노선을 시가지 지도에 표시", ro: "Aceleași linii pe harta orașului", ar: "الخطوط نفسها على خريطة المدينة" },
+    peso: "PDF · 3,6 MB",
+    url: "https://www.metromadrid.es/sites/default/files/web/planos/planometrocartografico_mar2026.pdf",
+  },
+  {
+    titulo: { es: "Plano turístico", en: "Tourist map", fr: "Plan touristique", it: "Mappa turistica", pt: "Mapa turístico", de: "Touristenplan", "zh-Hans": "旅游地图", pl: "Mapa turystyczna", ja: "観光マップ", nl: "Toeristenkaart", ko: "관광 지도", ro: "Hartă turistică", ar: "خريطة سياحية" },
+    detalle: { es: "Con los museos y las zonas de interés señalados", en: "With museums and places of interest marked", fr: "Avec les musées et les lieux d’intérêt indiqués", it: "Con musei e luoghi di interesse segnalati", pt: "Com museus e locais de interesse assinalados", de: "Mit Museen und Sehenswürdigkeiten", "zh-Hans": "标有博物馆和景点", pl: "Z zaznaczonymi muzeami i atrakcjami", ja: "美術館や観光スポットを掲載", nl: "Met musea en bezienswaardigheden", ko: "박물관과 명소 표시", ro: "Cu muzee și obiective turistice marcate", ar: "توضح المتاحف والأماكن السياحية" },
+    peso: "PDF · 1,6 MB",
+    url: "https://www.metromadrid.es/sites/default/files/web/planos/Planoturistico.pdf",
+  },
+  {
+    titulo: { es: "Planos de autobuses urbanos (EMT)", en: "City bus maps (EMT)", fr: "Plans des bus urbains (EMT)", it: "Mappe dei bus urbani (EMT)", pt: "Mapas dos autocarros urbanos (EMT)", de: "Stadtbuspläne (EMT)", "zh-Hans": "市区公交线路图（EMT）", pl: "Mapy autobusów miejskich (EMT)", ja: "市内バス路線図（EMT）", nl: "Kaarten van de stadsbussen (EMT)", ko: "시내버스 노선도 (EMT)", ro: "Hărți ale autobuzelor urbane (EMT)", ar: "خرائط حافلات المدينة (EMT)" },
+    detalle: { es: "La red de la EMT, en la web del Consorcio", en: "The EMT network, on the Consorcio's website", fr: "Le réseau de l’EMT, sur le site du Consorcio", it: "La rete EMT sul sito del Consorcio", pt: "A rede da EMT, no site do Consorcio", de: "Das EMT-Netz auf der Website des Consorcio", "zh-Hans": "马德里交通联盟网站上的 EMT 公交网络", pl: "Sieć EMT na stronie Consorcio", ja: "ConsorcioのサイトにあるEMT路線網", nl: "Het EMT-netwerk op de website van Consorcio", ko: "Consorcio 웹사이트의 EMT 노선망", ro: "Rețeaua EMT, pe site-ul Consorcio", ar: "شبكة EMT على موقع Consorcio" },
+    peso: "Web",
+    url: "https://www.crtm.es/tu-transporte-publico/autobuses-emt/planos/",
+  },
+  {
+    titulo: { es: "Planos de autobuses interurbanos", en: "Intercity bus maps", fr: "Plans des bus interurbains", it: "Mappe dei bus extraurbani", pt: "Mapas dos autocarros interurbanos", de: "Regionalbuspläne", "zh-Hans": "城际公交线路图", pl: "Mapy autobusów podmiejskich", ja: "郊外バス路線図", nl: "Kaarten van de streekbussen", ko: "광역버스 노선도", ro: "Hărți ale autobuzelor interurbane", ar: "خرائط حافلات الضواحي" },
+    detalle: { es: "Los verdes, los que salen de Madrid", en: "The green buses that leave Madrid", fr: "Les bus verts qui sortent de Madrid", it: "I bus verdi che escono da Madrid", pt: "Os verdes, que saem de Madrid", de: "Die grünen Busse, die aus Madrid hinausfahren", "zh-Hans": "驶出马德里市区的绿色公交车", pl: "Zielone autobusy kursujące poza Madryt", ja: "マドリード市外へ向かう緑色のバス", nl: "De groene bussen die Madrid uit rijden", ko: "마드리드 시외로 가는 초록색 버스", ro: "Autobuzele verzi care ies din Madrid", ar: "الحافلات الخضراء التي تتجه خارج مدريد" },
+    peso: "Web",
+    url: "https://www.crtm.es/tu-transporte-publico/autobuses-interurbanos/planos/",
+  },
+  {
+    titulo: { es: "Plano de Cercanías", en: "Cercanías commuter rail map", fr: "Plan des trains de banlieue Cercanías", it: "Mappa di Cercanías", pt: "Mapa de Cercanías", de: "Cercanías-Netzplan", "zh-Hans": "Cercanías 线路图", pl: "Mapa Cercanías", ja: "Cercanías路線図", nl: "Kaart van Cercanías", ko: "Cercanías 노선도", ro: "Harta Cercanías", ar: "خريطة Cercanías" },
+    detalle: { es: "La red de trenes de cercanías de Renfe", en: "Renfe's commuter rail network", fr: "Le réseau de trains de banlieue de la Renfe", it: "La rete ferroviaria suburbana di Renfe", pt: "A rede de comboios suburbanos da Renfe", de: "Das Nahverkehrsnetz von Renfe", "zh-Hans": "Renfe 市郊铁路网络", pl: "Sieć kolei podmiejskiej Renfe", ja: "Renfeの近郊鉄道網", nl: "Het voorstadsspoornet van Renfe", ko: "Renfe의 통근 철도 노선망", ro: "Rețeaua feroviară suburbană Renfe", ar: "شبكة قطارات الضواحي التابعة لـ Renfe" },
+    peso: "Web",
+    url: "https://www.crtm.es/tu-transporte-publico/cercanias-renfe/planos/",
+  },
+  {
+    titulo: { es: "Planos por municipio", en: "Maps by town", fr: "Plans par commune", it: "Mappe per comune", pt: "Mapas por município", de: "Pläne nach Gemeinde", "zh-Hans": "各市镇交通图", pl: "Mapy według gmin", ja: "自治体別の路線図", nl: "Kaarten per gemeente", ko: "지자체별 노선도", ro: "Hărți pe localități", ar: "خرائط حسب البلدية" },
+    detalle: { es: "El transporte de un municipio concreto, en un solo plano", en: "Transport in one town, on a single map", fr: "Les transports d’une commune, sur un seul plan", it: "I trasporti di un comune su un’unica mappa", pt: "Os transportes de cada município num só mapa", de: "Der Nahverkehr einer Gemeinde auf einem einzigen Plan", "zh-Hans": "一张图查看某个市镇的公共交通", pl: "Transport w danej gminie na jednej mapie", ja: "自治体ごとの公共交通を1枚の地図に掲載", nl: "Het openbaar vervoer in een gemeente op één kaart", ko: "한 장의 지도에서 지자체별 대중교통 보기", ro: "Transportul din fiecare localitate pe o singură hartă", ar: "النقل العام في البلدية على خريطة واحدة" },
+    peso: "Web",
+    url: "https://www.crtm.es/tu-transporte-publico/info-por-municipio/planos",
+  },
+];
+
+// Los precios salen del BOCM del 31-12-2025, que es la fuente oficial, y
+// están cruzados con la nota de prensa de la Comunidad de Madrid: las dos
+// coinciden en los abonos, en el de 10 viajes y en la Tarjeta Azul.
+//
+// LLEVAN FECHA A LA VISTA A PROPÓSITO. Cambian al menos una vez al año —en
+// 2025 cambiaron dos veces— y aquí no hay forma de enterarse solo. Un precio
+// viejo sin fecha es una mentira; con la fecha delante, sigue informando.
+// Al actualizarlos hay que tocar también "info.vigencia" en textos.js.
+
+const TARIFAS = [
+  {
+    grupo: { es: "Un viaje suelto", en: "Single ticket", fr: "Un trajet simple", it: "Biglietto singolo", pt: "Bilhete simples", de: "Einzelfahrt", "zh-Hans": "单程票", pl: "Bilet jednorazowy", ja: "片道きっぷ", nl: "Enkele rit", ko: "1회권", ro: "O călătorie", ar: "تذكرة رحلة واحدة" },
+    filas: [
+      { que: { es: "Autobús de la EMT", en: "EMT city bus", fr: "Bus urbain de l’EMT", it: "Bus urbano EMT", pt: "Autocarro da EMT", de: "Stadtbus der EMT", "zh-Hans": "EMT 公交", pl: "Autobus EMT", ja: "EMTのバス", nl: "EMT-bus", ko: "EMT 버스", ro: "Autobuz EMT", ar: "حافلة EMT" }, precio: "1,50 €" },
+      { que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A", "zh-Hans": "Metro A 区", pl: "Metro, strefa A", ja: "Metro、ゾーンA", nl: "Metro, zone A", ko: "Metro A 구역", ro: "Metro, zona A", ar: "Metro، المنطقة A" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations", fr: "selon le nombre de stations", it: "in base al numero di stazioni", pt: "consoante o número de estações", de: "je nach Anzahl der Stationen", "zh-Hans": "视乘坐站数而定", pl: "zależnie od liczby stacji", ja: "利用駅数によって異なります", nl: "afhankelijk van het aantal stations", ko: "이용하는 역 수에 따라 다름", ro: "în funcție de numărul de stații", ar: "حسب عدد المحطات" } },
+      { que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)", fr: "Metro + Metro Ligero (combiné)", it: "Metro + Metro Ligero (combinato)", pt: "Metro + Metro Ligero (combinado)", de: "Metro + Metro Ligero (Kombiticket)", "zh-Hans": "Metro + Metro Ligero（联票）", pl: "Metro + Metro Ligero (bilet łączony)", ja: "Metro + Metro Ligero（共通きっぷ）", nl: "Metro + Metro Ligero (combinatiekaartje)", ko: "Metro + Metro Ligero (통합권)", ro: "Metro + Metro Ligero (bilet combinat)", ar: "Metro وMetro Ligero (تذكرة مشتركة)" }, precio: "3,00 €" },
+      { que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus", "zh-Hans": "城际公交", pl: "Autobus podmiejski", ja: "郊外バス", nl: "Streekbus", ko: "광역버스", ro: "Autobuz interurban", ar: "حافلة الضواحي" }, precio: "1,50 € a 3,00 €", nota: { es: "según las zonas que cruces", en: "depending on the zones you cross", fr: "selon les zones traversées", it: "in base alle zone attraversate", pt: "consoante as zonas atravessadas", de: "je nach durchfahrenen Tarifzonen", "zh-Hans": "视途经的票价分区而定", pl: "zależnie od stref na trasie", ja: "通過するゾーンによって異なります", nl: "afhankelijk van de zones op je route", ko: "통과하는 구역에 따라 다름", ro: "în funcție de zonele traversate", ar: "حسب المناطق التي تمر بها" } },
+      { que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)", fr: "Exprés Aeropuerto (EMT)", it: "Exprés Aeropuerto (EMT)", pt: "Exprés Aeropuerto (EMT)", de: "Exprés Aeropuerto (EMT)", "zh-Hans": "Exprés Aeropuerto（EMT）", pl: "Exprés Aeropuerto (EMT)", ja: "Exprés Aeropuerto（EMT）", nl: "Exprés Aeropuerto (EMT)", ko: "Exprés Aeropuerto (EMT)", ro: "Exprés Aeropuerto (EMT)", ar: "Exprés Aeropuerto (EMT)" }, precio: "5,00 €" },
+    ],
+  },
+  {
+    grupo: { es: "Diez viajes", en: "Ten trips", fr: "Dix trajets", it: "Dieci viaggi", pt: "Dez viagens", de: "Zehn Fahrten", "zh-Hans": "十次票", pl: "Dziesięć przejazdów", ja: "10回券", nl: "Tien ritten", ko: "10회권", ro: "Zece călătorii", ar: "عشر رحلات" },
+    filas: [
+      { que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1", fr: "Metro zone A, EMT et ML1", it: "Metro zona A, EMT e ML1", pt: "Metro zona A, EMT e ML1", de: "Metro Zone A, EMT und ML1", "zh-Hans": "Metro A 区、EMT 和 ML1", pl: "Metro w strefie A, EMT i ML1", ja: "MetroのゾーンA、EMT、ML1", nl: "Metro zone A, EMT en ML1", ko: "Metro A 구역, EMT 및 ML1", ro: "Metro zona A, EMT și ML1", ar: "Metro في المنطقة A وEMT وML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús", fr: "l’ancien Metrobús", it: "l’ex Metrobús", pt: "o antigo Metrobús", de: "früher Metrobús", "zh-Hans": "原 Metrobús", pl: "dawny Metrobús", ja: "旧Metrobús", nl: "voorheen Metrobús", ko: "이전 명칭 Metrobús", ro: "fostul Metrobús", ar: "المعروفة سابقًا باسم Metrobús" } },
+      { que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur", fr: "MetroEste, MetroNorte et MetroSur", it: "MetroEste, MetroNorte e MetroSur", pt: "MetroEste, MetroNorte e MetroSur", de: "MetroEste, MetroNorte und MetroSur", "zh-Hans": "MetroEste、MetroNorte 和 MetroSur", pl: "MetroEste, MetroNorte i MetroSur", ja: "MetroEste、MetroNorte、MetroSur", nl: "MetroEste, MetroNorte en MetroSur", ko: "MetroEste, MetroNorte 및 MetroSur", ro: "MetroEste, MetroNorte și MetroSur", ar: "MetroEste وMetroNorte وMetroSur" }, precio: "6,70 €" },
+      { que: { es: "Combinado Metro", en: "Metro combined", fr: "Combiné Metro", it: "Biglietto combinato Metro", pt: "Combinado Metro", de: "Metro-Kombiticket", "zh-Hans": "Metro 联票", pl: "Bilet łączony Metro", ja: "Metro共通きっぷ", nl: "Metro-combinatiekaartje", ko: "Metro 통합권", ro: "Bilet combinat Metro", ar: "تذكرة Metro المشتركة" }, precio: "10,90 €" },
+    ],
+  },
+  {
+    grupo: { es: "Abono de 30 días", en: "30-day pass", fr: "Abonnement 30 jours", it: "Abbonamento di 30 giorni", pt: "Passe de 30 dias", de: "30-Tage-Abo", "zh-Hans": "30 天通票", pl: "Bilet 30-dniowy", ja: "30日間定期券", nl: "30-dagenabonnement", ko: "30일 정기권", ro: "Abonament pentru 30 de zile", ar: "اشتراك لمدة 30 يومًا" },
+    filas: [
+      { que: { es: "Zona A", en: "Zone A", fr: "Zone A", it: "Zona A", pt: "Zona A", de: "Zone A", "zh-Hans": "A 区", pl: "Strefa A", ja: "ゾーンA", nl: "Zone A", ko: "A 구역", ro: "Zona A", ar: "المنطقة A" }, precio: "32,70 €" },
+      { que: { es: "Zona B1", en: "Zone B1", fr: "Zone B1", it: "Zona B1", pt: "Zona B1", de: "Zone B1", "zh-Hans": "B1 区", pl: "Strefa B1", ja: "ゾーンB1", nl: "Zone B1", ko: "B1 구역", ro: "Zona B1", ar: "المنطقة B1" }, precio: "38,20 €" },
+      { que: { es: "Zona B2", en: "Zone B2", fr: "Zone B2", it: "Zona B2", pt: "Zona B2", de: "Zone B2", "zh-Hans": "B2 区", pl: "Strefa B2", ja: "ゾーンB2", nl: "Zone B2", ko: "B2 구역", ro: "Zona B2", ar: "المنطقة B2" }, precio: "43,20 €" },
+      { que: { es: "Zonas B3, C1 y C2", en: "Zones B3, C1 and C2", fr: "Zones B3, C1 et C2", it: "Zone B3, C1 e C2", pt: "Zonas B3, C1 e C2", de: "Zonen B3, C1 und C2", "zh-Hans": "B3、C1 和 C2 区", pl: "Strefy B3, C1 i C2", ja: "ゾーンB3、C1、C2", nl: "Zones B3, C1 en C2", ko: "B3, C1 및 C2 구역", ro: "Zonele B3, C1 și C2", ar: "المناطق B3 وC1 وC2" }, precio: "49,20 €" },
+      { que: { es: "Abono Joven, hasta 25 años", en: "Youth pass, up to age 25", fr: "Abono Joven, jusqu’à 25 ans", it: "Abono Joven, fino a 25 anni", pt: "Abono Joven, até aos 25 anos", de: "Abono Joven, bis 25 Jahre", "zh-Hans": "Abono Joven（25 岁及以下）", pl: "Abono Joven, do 25. roku życia włącznie", ja: "Abono Joven（25歳まで）", nl: "Abono Joven, tot en met 25 jaar", ko: "Abono Joven (만 25세 이하)", ro: "Abono Joven, până la 25 de ani inclusiv", ar: "Abono Joven، حتى سن 25 عامًا" }, precio: "10,00 €", nota: { es: "cualquier zona", en: "any zone", fr: "toutes zones", it: "tutte le zone", pt: "qualquer zona", de: "alle Zonen", "zh-Hans": "所有分区", pl: "dowolna strefa", ja: "全ゾーン", nl: "alle zones", ko: "모든 구역", ro: "orice zonă", ar: "جميع المناطق" } },
+      { que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)", fr: "Tarjeta Azul (carte bleue)", it: "Tarjeta Azul", pt: "Tarjeta Azul", de: "Tarjeta Azul", "zh-Hans": "Tarjeta Azul", pl: "Tarjeta Azul", ja: "Tarjeta Azul", nl: "Tarjeta Azul", ko: "Tarjeta Azul", ro: "Tarjeta Azul", ar: "Tarjeta Azul" }, precio: "3,70 €" },
+    ],
+  },
+  {
+    grupo: { es: "Gratis", en: "Free", fr: "Gratuit", it: "Gratis", pt: "Grátis", de: "Kostenlos", "zh-Hans": "免费", pl: "Bezpłatnie", ja: "無料", nl: "Gratis", ko: "무료", ro: "Gratuit", ar: "مجاني" },
+    filas: [
+      { que: { es: "De 7 a 14 años", en: "Ages 7 to 14", fr: "De 7 à 14 ans", it: "Da 7 a 14 anni", pt: "Dos 7 aos 14 anos", de: "7 bis 14 Jahre", "zh-Hans": "7 至 14 岁", pl: "Wiek od 7 do 14 lat", ja: "7〜14歳", nl: "Van 7 tot en met 14 jaar", ko: "만 7~14세", ro: "Între 7 și 14 ani", ar: "من 7 إلى 14 عامًا" }, precio: "0 €" },
+      { que: { es: "Menores de 7 años", en: "Under 7", fr: "Moins de 7 ans", it: "Sotto i 7 anni", pt: "Menores de 7 anos", de: "Unter 7 Jahren", "zh-Hans": "7 岁以下", pl: "Dzieci poniżej 7 lat", ja: "7歳未満", nl: "Jonger dan 7 jaar", ko: "만 7세 미만", ro: "Sub 7 ani", ar: "دون 7 أعوام" }, precio: "0 €" },
+    ],
+  },
+];
+
+const ENLACES_DE_TARIFAS = [
+  {
+    titulo: { es: "Todos los precios, en el CRTM", en: "All prices, on the CRTM website", fr: "Tous les prix, sur le site du CRTM", it: "Tutti i prezzi sul sito del CRTM", pt: "Todos os preços, no site do CRTM", de: "Alle Preise beim CRTM", "zh-Hans": "CRTM 完整票价", pl: "Wszystkie ceny na stronie CRTM", ja: "CRTMの全運賃", nl: "Alle tarieven bij CRTM", ko: "CRTM 전체 요금", ro: "Toate tarifele, pe site-ul CRTM", ar: "الأسعار الكاملة لدى CRTM" },
+    detalle: { es: "Incluye familias numerosas, discapacidad y el resto de zonas", en: "Includes large families, disability and the other zones", fr: "Avec familles nombreuses, handicap et les autres zones", it: "Include famiglie numerose, disabilità e le altre zone", pt: "Inclui famílias numerosas, pessoas com deficiência e as restantes zonas", de: "Auch für kinderreiche Familien, Menschen mit Behinderung und weitere Tarifzonen", "zh-Hans": "含多子女家庭、残障人士及其他分区的票价", pl: "Także dla rodzin wielodzietnych, osób z niepełnosprawnościami i pozostałych stref", ja: "多子世帯、障害のある方、その他のゾーンの運賃も掲載", nl: "Ook voor grote gezinnen, mensen met een beperking en de overige zones", ko: "다자녀 가구, 장애인 및 기타 구역 요금 포함", ro: "Include și tarifele pentru familii numeroase, persoane cu dizabilități și alte zone", ar: "يشمل الأسر الكبيرة والأشخاص ذوي الإعاقة وبقية المناطق" },
+    url: "https://www.crtm.es/billetes-y-tarifas/",
+  },
+  {
+    titulo: { es: "La tarifa oficial (BOCM)", en: "The official fares (BOCM)", fr: "Les tarifs officiels (BOCM)", it: "Le tariffe ufficiali (BOCM)", pt: "As tarifas oficiais (BOCM)", de: "Offizieller Tarif (BOCM)", "zh-Hans": "官方票价（BOCM）", pl: "Oficjalna taryfa (BOCM)", ja: "公式運賃（BOCM）", nl: "Het officiële tarief (BOCM)", ko: "공식 요금 (BOCM)", ro: "Tariful oficial (BOCM)", ar: "التعرفة الرسمية (BOCM)" },
+    detalle: { es: "El boletín del que salen estas cifras", en: "The official bulletin these prices come from (in Spanish)", fr: "Le bulletin officiel d’où viennent ces prix (en espagnol)", it: "Il bollettino ufficiale da cui provengono questi prezzi", pt: "O boletim oficial em que estes preços foram publicados", de: "Das Amtsblatt, in dem diese Preise veröffentlicht wurden", "zh-Hans": "公布这些票价的官方公报", pl: "Dziennik urzędowy, w którym ogłoszono ceny", ja: "この運賃を掲載した官報", nl: "Het publicatieblad waarin deze tarieven staan", ko: "요금이 게재된 관보", ro: "Buletinul oficial în care sunt publicate tarifele", ar: "الجريدة الرسمية التي نُشرت فيها الأسعار" },
+    peso: "PDF · 0,15 MB",
+    url: "https://www.crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf",
+  },
+];
+
+// Precios y pesos se escriben una vez, en formato español («1,50 €»,
+// «6,2 MB»), y se adaptan al leerlos. En inglés cambian el separador decimal
+// y la posición del euro. Francés, italiano, alemán y polaco conservan la coma y el euro al
+// final; el separador del intervalo se adapta al idioma.
+function cifraEnIdioma(texto) {
+  if (IDIOMA === "fr" && texto) return texto.replace(/ a (\d)/g, " à $1").replace(" MB", " Mo");
+  if ((IDIOMA === "it" || IDIOMA === "pl" || IDIOMA === "ro") && texto) return texto.replace(/€ a (\d)/g, "€ – $1");
+  if (IDIOMA === "nl" && texto) return texto.replace(/€ a (\d)/g, "€ tot $1").replace(/([\d,]+) €/g, "€ $1");
+  if (IDIOMA === "de" && texto) return texto.replace(/€ a (\d)/g, "€ bis $1");
+  if (IDIOMA === "zh-Hans" && texto) {
+    return texto.replace(/(\d),(\d)/g, "$1.$2").replace(/€ a (\d)/g, "€ 至 $1");
+  }
+  if (IDIOMA === "ja" && texto) {
+    return texto.replace(/(\d),(\d)/g, "$1.$2").replace(/€ a (\d)/g, "€〜$1");
+  }
+  if (IDIOMA === "ko" && texto) {
+    return texto.replace(/(\d),(\d)/g, "$1.$2").replace(/€ a (\d)/g, "€ ~ $1");
+  }
+  if (IDIOMA === "ar" && texto) {
+    return texto
+      .replace(/€ a (\d)/g, "€ إلى $1")
+      .replace(/\d+(?:,\d+)? €/g, "\u2066$&\u2069");
+  }
+  if (IDIOMA !== "en" || !texto) return texto;
+  return texto
+    .replace(/(\d+),(\d+) €/g, "€$1.$2")
+    .replace(/(\d+) €/g, "€$1")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/ a €/g, " to €");
+}
+
+// Las fuentes de lo que se afirma sobre accesibilidad. Van enlazadas porque
+// son afirmaciones sobre accesibilidad y quien dependa de ellas tiene derecho
+// a comprobarlas, no a creerme.
+const ENLACES_DE_ACCESIBILIDAD = [
+  {
+    titulo: { es: "Accesibilidad en el transporte público", en: "Public transport accessibility", fr: "Accessibilité des transports publics", it: "Accessibilità del trasporto pubblico", pt: "Acessibilidade nos transportes públicos", de: "Barrierefreiheit im Nahverkehr", "zh-Hans": "公共交通无障碍信息", pl: "Dostępność transportu publicznego", ja: "公共交通のバリアフリー情報", nl: "Toegankelijkheid van het openbaar vervoer", ko: "대중교통의 교통약자 편의", ro: "Accesibilitatea transportului public", ar: "إتاحة الوصول في النقل العام" },
+    detalle: { es: "Comunidad de Madrid: flota de autobuses interurbanos 100% accesible", en: "Comunidad de Madrid: 100% accessible interurban bus fleet", fr: "Comunidad de Madrid : flotte de bus interurbains 100 % accessible", it: "Comunidad de Madrid: flotta di bus extraurbani interamente accessibile", pt: "Comunidad de Madrid: frota de autocarros interurbanos 100% acessível", de: "Comunidad de Madrid: Alle Regionalbusse sind barrierefrei", "zh-Hans": "据马德里自治区政府，所有城际公交车均提供无障碍设施", pl: "Według władz Wspólnoty Madrytu wszystkie autobusy podmiejskie są dostępne", ja: "マドリード州によると、郊外バスは全車両がバリアフリー対応", nl: "Regio Madrid: alle streekbussen zijn toegankelijk", ko: "마드리드 지방정부에 따르면 모든 광역버스 차량 이용 가능", ro: "Comunitatea Madrid: toate autobuzele interurbane sunt accesibile", ar: "بحسب إقليم مدريد، جميع حافلات الضواحي مهيأة" },
+    url: "https://www.comunidad.madrid/transporte/accesibilidad-transporte-publico",
+  },
+  {
+    titulo: { es: "Accesibilidad de Metro de Madrid", en: "Madrid Metro accessibility", fr: "Accessibilité du Metro de Madrid", it: "Accessibilità di Metro de Madrid", pt: "Acessibilidade do Metro de Madrid", de: "Barrierefreiheit bei Metro de Madrid", "zh-Hans": "Metro de Madrid 无障碍信息", pl: "Dostępność Metro de Madrid", ja: "Metro de Madridのバリアフリー", nl: "Toegankelijkheid van Metro de Madrid", ko: "Metro de Madrid의 교통약자 편의", ro: "Accesibilitate la Metro de Madrid", ar: "إتاحة الوصول في Metro de Madrid" },
+    detalle: { es: "La lista oficial de estaciones, de donde salen los distintivos", en: "The official list of stations the badges come from", fr: "La liste officielle des stations, source des pictogrammes", it: "L’elenco ufficiale delle stazioni da cui provengono le indicazioni di accessibilità", pt: "Lista oficial de estações usada para as indicações de acessibilidade", de: "Die offizielle Stationsliste, auf der die Kennzeichnungen beruhen", "zh-Hans": "无障碍标识所依据的官方车站名单", pl: "Oficjalna lista stacji, na której oparto oznaczenia", ja: "バリアフリー表示の根拠となる公式駅リスト", nl: "De officiële lijst van stations waarop de aanduidingen zijn gebaseerd", ko: "편의시설 표시에 사용한 공식 역 목록", ro: "Lista oficială a stațiilor folosită pentru marcajele de accesibilitate", ar: "القائمة الرسمية للمحطات التي تستند إليها رموز الإتاحة" },
+    url: "https://www.metromadrid.es/es/accesibilidad",
+  },
+  {
+    titulo: { es: "Plano de Cercanías Madrid (Renfe)", en: "Cercanías Madrid map (Renfe)", fr: "Plan des Cercanías de Madrid (Renfe)", it: "Mappa di Cercanías Madrid (Renfe)", pt: "Mapa de Cercanías Madrid (Renfe)", de: "Netzplan für Cercanías Madrid (Renfe)", "zh-Hans": "Cercanías Madrid 线路图（Renfe）", pl: "Mapa Cercanías Madrid (Renfe)", ja: "Cercanías Madrid路線図（Renfe）", nl: "Kaart van Cercanías Madrid (Renfe)", ko: "Cercanías Madrid 노선도 (Renfe)", ro: "Harta Cercanías Madrid (Renfe)", ar: "خريطة Cercanías Madrid (Renfe)" },
+    detalle: { es: "Enero de 2025, con las estaciones accesibles marcadas", en: "January 2025, with accessible stations marked", fr: "Janvier 2025, avec les stations accessibles indiquées", it: "Gennaio 2025, con le stazioni accessibili segnalate", pt: "Janeiro de 2025, com as estações acessíveis assinaladas", de: "Januar 2025, mit Kennzeichnung barrierefreier Stationen", "zh-Hans": "2025 年 1 月版，标出无障碍车站", pl: "Wydanie ze stycznia 2025 r. z oznaczonymi dostępnymi stacjami", ja: "2025年1月版。バリアフリー対応駅を掲載", nl: "Januari 2025, met aanduiding van toegankelijke stations", ko: "2025년 1월판, 교통약자 이용 가능 역 표시", ro: "Ediția din ianuarie 2025, cu stațiile accesibile marcate", ar: "طبعة يناير 2025، توضح المحطات المهيأة" },
+    peso: "PDF · 1,8 MB",
+    url: "https://www.renfe.com/content/dam/renfe/es/Viajeros/Secciones/Cercanias/Mapas/2025/Mapa_Madrid_Cercanias.pdf",
+  },
+  {
+    titulo: { es: "Accesibilidad de la EMT", en: "EMT accessibility", fr: "Accessibilité de l’EMT", it: "Accessibilità dell’EMT", pt: "Acessibilidade da EMT", de: "Barrierefreiheit bei der EMT", "zh-Hans": "EMT 无障碍信息", pl: "Dostępność EMT", ja: "EMTのバリアフリー", nl: "Toegankelijkheid van EMT", ko: "EMT의 교통약자 편의", ro: "Accesibilitatea EMT", ar: "إتاحة الوصول في EMT" },
+    detalle: { es: "Flota, rampas y medidas para personas con movilidad reducida", en: "Fleet, ramps and measures for people with reduced mobility", fr: "Flotte, rampes et mesures pour les personnes à mobilité réduite", it: "Flotta, rampe e misure per le persone a mobilità ridotta", pt: "Frota, rampas e medidas para pessoas com mobilidade reduzida", de: "Fahrzeuge, Rampen und Hilfen für Menschen mit eingeschränkter Mobilität", "zh-Hans": "车辆、坡道及行动不便人士的辅助措施", pl: "Pojazdy, pochylnie i udogodnienia dla osób o ograniczonej mobilności", ja: "車両、スロープ、移動に不自由のある方への対応", nl: "Bussen, oprijplaten en voorzieningen voor mensen met beperkte mobiliteit", ko: "차량, 경사판 및 이동이 불편한 승객을 위한 지원", ro: "Vehicule, rampe și facilități pentru persoane cu mobilitate redusă", ar: "المركبات والمنحدرات وتجهيزات الركاب محدودي الحركة" },
+    url: "https://www.emtmadrid.es/Empresa/RSC/Accesibilidad",
+  },
+  {
+    titulo: { es: "NaviLens en las paradas de la EMT", en: "NaviLens at EMT stops", fr: "NaviLens aux arrêts de l’EMT", it: "NaviLens alle fermate EMT", pt: "NaviLens nas paragens da EMT", de: "NaviLens an den EMT-Haltestellen", "zh-Hans": "EMT 站点的 NaviLens", pl: "NaviLens na przystankach EMT", ja: "EMT停留所のNaviLens", nl: "NaviLens bij EMT-haltes", ko: "EMT 정류장의 NaviLens", ro: "NaviLens în stațiile EMT", ar: "NaviLens في محطات EMT" },
+    detalle: { es: "La nota que anunció el despliegue, de marzo de 2023", en: "The March 2023 announcement of the rollout", fr: "L’annonce du déploiement, de mars 2023", it: "Il comunicato di lancio, di marzo 2023", pt: "O comunicado de lançamento, de março de 2023", de: "Mitteilung zur Einführung vom März 2023", "zh-Hans": "2023 年 3 月发布的启用公告", pl: "Komunikat z marca 2023 r. o wdrożeniu", ja: "2023年3月の導入発表", nl: "De aankondiging van de invoering uit maart 2023", ko: "2023년 3월 도입 발표", ro: "Anunțul lansării din martie 2023", ar: "إعلان الإطلاق في مارس 2023" },
+    url: "https://www.emtmadrid.es/Noticias/EMT-instala-codigos-NaviLens-en-sus-paradas-para-m.aspx",
+  },
+];
+
+const botonInformacion = document.getElementById("boton-informacion");
+const contenidoInformacion = document.getElementById("contenido-informacion");
+const botonVolverInformacion = document.getElementById("boton-volver-informacion");
+
+let vistaAntesDeInformacion = "busqueda";
+
+// Se pinta una sola vez y se reutiliza: son datos fijos, no hay nada que
+// refrescar y volver a construir el DOM en cada visita no aporta nada.
+let informacionPintada = false;
+
+function crearEnlaceExterno({ titulo, detalle, peso, url }) {
+  const item = document.createElement("li");
+  item.className = "ficha-enlace";
+
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.target = "_blank";
+  // noopener siempre que se abre en pestaña nueva: sin él, la página de
+  // destino recibe una referencia a la nuestra por window.opener.
+  enlace.rel = "noopener";
+
+  const texto = document.createElement("span");
+  texto.className = "ficha-texto";
+
+  const nombre = document.createElement("span");
+  nombre.className = "ficha-titulo";
+  nombre.textContent = enIdioma(titulo);
+  texto.appendChild(nombre);
+
+  if (detalle) {
+    const sub = document.createElement("span");
+    sub.className = "ficha-detalle";
+    sub.textContent = enIdioma(detalle);
+    texto.appendChild(sub);
+  }
+
+  enlace.appendChild(texto);
+
+  if (peso) {
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "ficha-peso";
+    etiqueta.textContent = cifraEnIdioma(peso);
+    enlace.appendChild(etiqueta);
+  }
+
+  // El icono de "se abre fuera" es decorativo; lo que cuenta para un lector
+  // de pantalla es esta parte del nombre accesible.
+  const aviso = document.createElement("span");
+  aviso.className = "solo-lector";
+  aviso.textContent = t("info.pestanaNueva");
+  enlace.appendChild(aviso);
+
+  item.appendChild(enlace);
+  return item;
+}
+
+function pintarInformacion() {
+  if (informacionPintada) {
+    return;
+  }
+
+  contenidoInformacion.innerHTML = "";
+
+  const titulo = document.createElement("h2");
+  titulo.className = "informacion-titulo";
+  titulo.textContent = t("info.planos");
+  contenidoInformacion.appendChild(titulo);
+
+  const listaPlanos = document.createElement("ul");
+  listaPlanos.className = "lista-fichas";
+  PLANOS.forEach((p) => listaPlanos.appendChild(crearEnlaceExterno(p)));
+  contenidoInformacion.appendChild(listaPlanos);
+
+  const tituloTarifas = document.createElement("h2");
+  tituloTarifas.className = "informacion-titulo";
+  tituloTarifas.textContent = t("info.tarifas");
+  contenidoInformacion.appendChild(tituloTarifas);
+
+  const vigencia = document.createElement("p");
+  vigencia.className = "informacion-vigencia";
+  vigencia.textContent = t("info.vigencia");
+  contenidoInformacion.appendChild(vigencia);
+
+  TARIFAS.forEach((bloque) => {
+    const encabezado = document.createElement("h3");
+    encabezado.className = "tarifa-grupo";
+    encabezado.textContent = enIdioma(bloque.grupo);
+    contenidoInformacion.appendChild(encabezado);
+
+    const lista = document.createElement("ul");
+    lista.className = "lista-tarifas";
+
+    bloque.filas.forEach((fila) => {
+      const item = document.createElement("li");
+      item.className = "tarifa";
+
+      const que = document.createElement("span");
+      que.className = "tarifa-que";
+      que.textContent = enIdioma(fila.que);
+
+      if (fila.nota) {
+        const nota = document.createElement("span");
+        nota.className = "tarifa-nota";
+        nota.textContent = enIdioma(fila.nota);
+        que.appendChild(nota);
+      }
+
+      const precio = document.createElement("span");
+      precio.className = "tarifa-precio";
+      precio.textContent = cifraEnIdioma(fila.precio);
+
+      item.append(que, precio);
+      lista.appendChild(item);
+    });
+
+    contenidoInformacion.appendChild(lista);
+  });
+
+  const listaEnlaces = document.createElement("ul");
+  listaEnlaces.className = "lista-fichas";
+  ENLACES_DE_TARIFAS.forEach((e) => listaEnlaces.appendChild(crearEnlaceExterno(e)));
+  contenidoInformacion.appendChild(listaEnlaces);
+
+  const tituloAcceso = document.createElement("h2");
+  tituloAcceso.className = "informacion-titulo";
+  tituloAcceso.textContent = t("info.accesibilidad");
+  contenidoInformacion.appendChild(tituloAcceso);
+
+  const explicacion = document.createElement("div");
+  explicacion.className = "bloque-accesibilidad";
+  explicacion.innerHTML = t("info.accesibilidad.html");
+  contenidoInformacion.appendChild(explicacion);
+
+  const listaAcceso = document.createElement("ul");
+  listaAcceso.className = "lista-fichas";
+  ENLACES_DE_ACCESIBILIDAD.forEach((e) => listaAcceso.appendChild(crearEnlaceExterno(e)));
+  contenidoInformacion.appendChild(listaAcceso);
+
+  informacionPintada = true;
+}
+
+botonInformacion.addEventListener("click", () => {
+  const actual = vistaVisibleAhora();
+
+  // Nunca apuntar el "Volver" a la vista de la que no se ha salido. El botón
+  // vive en el pie, así que se puede pulsar estando ya en planos; sin esta
+  // guarda, vistaAntesDeInformacion pasaba a valer "informacion" y Volver
+  // dejaba de hacer nada. Sin historial de navegador, la única salida era
+  // recargar.
+  if (actual !== "informacion") {
+    vistaAntesDeInformacion = actual;
+  }
+  pintarInformacion();
+  mostrarVista("informacion");
+  subtituloHeader.textContent = t("subtitulo.planos");
+  escribirRuta(RUTAS.planos());
+});
+
+botonVolverInformacion.addEventListener("click", () => {
+  escribirRuta(RUTAS.busqueda());
+  mostrarVista(vistaAntesDeInformacion);
+  subtituloHeader.textContent =
+    vistaAntesDeInformacion === "busqueda"
+      ? t("subtitulo.buscar")
+      : subtituloHeader.textContent;
+});
