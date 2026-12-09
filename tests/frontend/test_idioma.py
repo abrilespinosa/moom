@@ -592,6 +592,102 @@ def test_en_catalan_se_traducen_la_interfaz_y_los_formatos(render):
     assert resultado["privacidad"] == "privacy-ca.html"
 
 
+def test_en_euskera_se_traducen_la_interfaz_y_los_formatos(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        const detectados = ["eu", "eu-ES"].map((preferido) => {
+          Object.defineProperty(navigator, "languages", { configurable: true, value: [preferido] });
+          return idiomaInicial();
+        });
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "eu");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          detectados,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          paradas: [1, 2].map((n) => t("linea.paradas", { n })),
+          direcciones: t("ruta.grupo.direcciones"),
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """)
+
+    assert resultado["detectados"] == ["eu", "eu"]
+    assert resultado["lang"] == resultado["opcion"] == "eu"
+    assert resultado["boton"] == "EU"
+    assert resultado["placeholder"] == "Bilatu geraleku edo linea…"
+    assert "Geralekuak" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Or, Lr"
+    assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["paradas"] == ["1 geraleku", "2 geraleku"]
+    assert resultado["direcciones"] == "Helbideak"
+    assert resultado["privacidad"] == "privacy-eu.html"
+
+
+def test_en_gallego_se_traducen_la_interfaz_y_los_formatos(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        const detectados = ["gl", "gl-ES"].map((preferido) => {
+          Object.defineProperty(navigator, "languages", { configurable: true, value: [preferido] });
+          return idiomaInicial();
+        });
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "gl");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          detectados,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          paradas: [1, 2].map((n) => t("linea.paradas", { n })),
+          direcciones: t("ruta.grupo.direcciones"),
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """)
+
+    assert resultado["detectados"] == ["gl", "gl"]
+    assert resultado["lang"] == resultado["opcion"] == "gl"
+    assert resultado["boton"] == "GL"
+    assert resultado["placeholder"] == "Busca unha parada ou unha liña…"
+    assert "Paradas" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Ve, Sá"
+    assert resultado["precio"] == "1,50 € a 2,00 €"
+    assert resultado["paradas"] == ["1 parada", "2 paradas"]
+    assert resultado["direcciones"] == "Enderezos"
+    assert resultado["privacidad"] == "privacy-gl.html"
+
+
 def test_en_valenciano_se_adapta_el_texto_y_se_comparte_el_catalan(render):
     resultado = render("""
         localStorage.removeItem(CLAVE_IDIOMA);
