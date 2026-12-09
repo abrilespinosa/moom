@@ -5,7 +5,7 @@ CRTM en las tarjetas que pinta el panel.
 Es lógica pura: recibe un diccionario y devuelve otro, sin tocar la red.
 """
 
-from backend.main import agrupar_llegadas
+from backend.comun import agrupar_llegadas
 
 
 def llegada(cod_line, destino, hora, corto=None, cod_issue=""):
@@ -84,3 +84,15 @@ def test_acumula_los_tiempos_del_mismo_grupo_en_orden():
 def test_sin_llegadas_devuelve_lista_vacia():
     """Una parada sin servicio a esta hora es normal, no un error."""
     assert agrupar_llegadas([]) == []
+
+
+def test_los_nombres_en_vivo_recuperan_las_tildes():
+    """
+    El CRTM grita sin tildes y presentar_nombre las repone buscando entre las
+    paradas cargadas. Se rompió en silencio cuando el planificador definió
+    OTRA _sin_tildes en main.py, con otra forma de normalizar: la segunda
+    pisaba a la primera y ningún nombre volvía a encontrarse.
+    """
+    from backend.comun import presentar_nombre
+
+    assert presentar_nombre("PINAR DE CHAMARTIN") == "Pinar de Chamartín"

@@ -8,8 +8,9 @@ lógica que vigila.
 
 from fastapi.testclient import TestClient
 
-import backend.main as main
-from backend.main import app, trenes_en_estacion
+from backend.endpoints import cercanias
+from backend.endpoints.cercanias import trenes_en_estacion
+from backend.main import app
 
 AHORA = 1_800_000_000
 ATOCHA, LAGUNA, FINAL = "cer_18000", "cer_18002", "cer_18004"
@@ -106,9 +107,9 @@ def test_el_endpoint_solo_acepta_estaciones_de_cercanias():
 def test_un_horario_caducado_no_ensena_trenes(monkeypatch):
     """Si la tarea diaria deja de funcionar, mejor decirlo que enseñar trenes de anteayer."""
     caducado = {**_horario(("A", 10)), "hasta": 0}
-    monkeypatch.setattr(main, "obtener_horario", lambda: caducado)
-    monkeypatch.setattr(main, "obtener_actualizaciones", lambda: _directo())
-    monkeypatch.setattr(main, "obtener_posiciones", lambda: {"entity": []})
+    monkeypatch.setattr(cercanias, "obtener_horario", lambda: caducado)
+    monkeypatch.setattr(cercanias, "obtener_actualizaciones", lambda: _directo())
+    monkeypatch.setattr(cercanias, "obtener_posiciones", lambda: {"entity": []})
 
     respuesta = TestClient(app).get(f"/cercanias/estacion/{ATOCHA}").json()
 

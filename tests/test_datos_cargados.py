@@ -162,7 +162,7 @@ def test_la_accesibilidad_solo_se_afirma_donde_se_sabe():
     Los datos abiertos no sirven para esto y por eso la lista está a mano; el
     porqué está en scripts/precalcular_accesibilidad.py.
     """
-    from backend.main import PARADAS
+    from backend.comun import PARADAS
 
     por_nombre = {p["nombre"]: p for p in PARADAS if p["fuente"] == "METRO"}
 
@@ -181,7 +181,7 @@ def test_ninguna_parada_de_bus_lleva_accesibilidad():
     inventárselo: el 100% accesible de la EMT y del interurbano es de la
     flota, no de la acera ni del bordillo de cada parada.
     """
-    from backend.main import PARADAS
+    from backend.comun import PARADAS
 
     con_dato = [p for p in PARADAS if "accesibilidad" in p]
 
@@ -195,7 +195,7 @@ def test_cercanias_solo_marca_lo_que_dicen_el_plano_y_el_gtfs_a_la_vez():
     Los Cotos como accesible y el plano no; el plano da Vallecas y el GTFS
     no. Ninguna de las dos se marca.
     """
-    from backend.main import PARADAS
+    from backend.comun import PARADAS
 
     por_nombre = {p["nombre"]: p for p in PARADAS if p["fuente"] == "CERCANIAS"}
 
@@ -217,7 +217,7 @@ def test_ningun_id_de_parada_se_repite():
     diccionario— se quedaba solo con el último de los dos. La copia del
     interurbano no tenía codAnden, así que era la mala.
     """
-    from backend.main import PARADAS
+    from backend.comun import PARADAS
 
     ids = [p["id"] for p in PARADAS]
     repetidos = {i for i in ids if ids.count(i) > 1} if len(ids) != len(set(ids)) else set()
@@ -232,7 +232,7 @@ def test_el_interurbano_solo_aporta_paradas_y_no_estaciones():
     su codAnden; las del interurbano no lo tienen y su código no responde en la
     API. Los autobuses de esos intercambiadores ya están como paradas propias.
     """
-    from backend.main import PARADAS
+    from backend.comun import PARADAS
 
     interurbanas = [p for p in PARADAS if p["fuente"] == "CRTM"]
 

@@ -3,7 +3,7 @@ Tests de la unión de BiciMAD (ver backend/bicimad_client.py). Datos de
 mentira con la forma del GBFS real: ninguno sale a la red.
 """
 
-from backend.main import estaciones_bicimad
+from backend.endpoints.bicimad import estaciones_bicimad
 
 CATALOGO = [
     {"station_id": "1", "name": "1 - Puerta del Sol A", "lat": 40.4168812345, "lon": -3.7038312345},

@@ -427,6 +427,13 @@ def patrones_metro(grafo, medianoche):
 
 
 @lru_cache(maxsize=1)
+def cargar_grafo():
+    """El de scripts/precalcular_grafo_metro.py: tiempos e intervalos de Metro. 16 KB."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "grafo_metro.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+@lru_cache(maxsize=1)
 def cargar_horario_ligero():
     """El de scripts/precalcular_metro_ligero.py. 242 KB, se lee una vez."""
     with open(os.path.join(DIRECTORIO_PRECALCULADO, "metro_ligero_horario.json"), encoding="utf-8") as archivo:

@@ -1,0 +1,313 @@
+"""
+El planificador multimodal (/ruta). Cómo funciona: docs/planificador.md.
+"""
+
+import datetime
+import time
+import unicodedata
+from concurrent.futures import ThreadPoolExecutor, wait
+from functools import lru_cache
+
+import requests
+from fastapi import APIRouter, HTTPException
+
+from backend.comun import LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
+from backend.endpoints.cercanias import retraso_de
+from backend.metro_client import obtener_tiempos_espera
+from backend.planificador import (
+    afinar,
+    aplicar_cortes,
+    cargar_grafo,
+    cargar_horario_ligero,
+    frente_de_pareto,
+    leer_ajustes,
+    leer_por_la_calle,
+    pasillos,
+    pasillos_sin,
+    patrones_cercanias,
+    patrones_ligero,
+    patrones_metro,
+    raptor,
+    red_de,
+)
+from backend.renfe_client import obtener_actualizaciones, obtener_horario
+
+router = APIRouter()
+
+
+# --- PLANIFICADOR MULTIMODAL ---
+#
+# Metro, Metro Ligero y Cercanías con RAPTOR. Cómo funciona, en lenguaje
+# llano: docs/planificador.md. Aquí solo se hace lo que toca a la API: pedir
+# los datos en vivo, cachear las redes y presentar el resultado.
+
+# Los pasillos solo dependen de dónde están las estaciones: una vez, al
+# arrancar (~20 ms).
+PASILLOS = pasillos(PARADAS, leer_ajustes())
+POR_LA_CALLE = leer_por_la_calle()
+
+# Para casar el destino de un tren en vivo del CRTM con una estación. Medido
+# el 2026-12-08 en 8 estaciones: 66 de 75 trenes casan por el código del
+# andén y los otros 9 por el nombre (los grandes intercambiadores tienen un
+# codAnden que no es el de su destino); ninguno se quedó sin casar.
+_METRO_POR_ANDEN = {p["codAnden"]: p["id"] for p in PARADAS if p["fuente"] == "METRO"}
+
+
+def _sin_tildes(texto):
+    texto = unicodedata.normalize("NFD", texto.upper()).encode("ascii", "ignore").decode()
+    return " ".join(texto.replace("-", " ").split())
+
+
+_METRO_POR_NOMBRE = {}
+for _p in PARADAS:
+    if _p["fuente"] == "METRO":
+        _METRO_POR_NOMBRE.setdefault(_sin_tildes(_p["nombre"]), set()).add(_p["id"])
+
+
+# Lo que se espera a los datos en vivo de la fase 2. El CRTM tarda de 0,4 a
+# 3,5 s en la misma consulta (medido el 2026-12-08 en Sol, tres seguidas);
+# esperar siempre al más lento haría que cada ruta tardase lo que su peor
+# estación. Pasado este plazo se responde con lo que haya llegado, y las
+# estaciones que faltan se quedan con la espera supuesta (marcadas como
+# aproximadas): una ruta un poco menos exacta ya es mejor que una que no
+# llega.
+PLAZO_EN_VIVO = 1.5
+
+
+def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
+    """
+    Como en_paralelo(), pero sin esperar más de `plazo` segundos (None: sin
+    límite). Devuelve (resultados, pendientes): las que no han acabado dan
+    None y cuentan como pendientes. Sus hilos siguen hasta su propio timeout
+    (TIMEOUT_SEGUNDOS del cliente) y lo que traigan queda en la caché del
+    cliente, que es lo que aprovecha la segunda llamada (completa=true).
+    """
+    ejecutor = ThreadPoolExecutor(max_workers=len(tareas))
+    futuros = [ejecutor.submit(tarea) for tarea in tareas]
+    _, sin_acabar = wait(futuros, timeout=plazo)
+    ejecutor.shutdown(wait=False, cancel_futures=True)
+    resultados = [f.result() if f.done() and not f.exception() else None for f in futuros]
+    return resultados, bool(sin_acabar)
+
+
+@lru_cache(maxsize=4)
+def _patrones_fijos(dia, medianoche):
+    """Metro y Metro Ligero solo cambian con el día: se rehacen una vez por día."""
+    return {
+        **patrones_metro(cargar_grafo(), medianoche),
+        **patrones_ligero(cargar_horario_ligero(), dia, medianoche),
+    }
+
+
+_cache_patrones_cercanias = {}
+
+
+def _patrones_de_cercanias(horario):
+    """Uno por horario descargado (cambia cada madrugada; renfe_client lo cachea 1 h)."""
+    clave = horario.get("generado")
+    if clave not in _cache_patrones_cercanias:
+        _cache_patrones_cercanias.clear()
+        _cache_patrones_cercanias[clave] = patrones_cercanias(horario)
+    return _cache_patrones_cercanias[clave]
+
+
+def _salidas_metro_en_vivo(estacion):
+    """
+    [(línea, {estaciones del destino}, hora epoch)] de una estación de Metro.
+    Si el CRTM falla, lista vacía: la ruta se queda con la espera supuesta.
+    """
+    try:
+        trenes = obtener_tiempos_espera(PARADAS_POR_ID[estacion]["codAnden"])
+    except requests.RequestException:
+        return []
+    salidas = []
+    for tren in trenes:
+        try:
+            destinos = set(_METRO_POR_NOMBRE.get(_sin_tildes(tren["destination"]), set()))
+            anden = _METRO_POR_ANDEN.get(tren["destinationStop"]["codStop"])
+            if anden:
+                destinos.add(anden)
+            hora = int(datetime.datetime.fromisoformat(tren["time"]).timestamp())
+            salidas.append((tren["line"]["codLine"], destinos, hora))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return salidas
+
+
+def _retrasos_cercanias():
+    """{trip_id: segundos, o None si está cancelado}. Vacío si Renfe falla."""
+    try:
+        actualizaciones = obtener_actualizaciones()
+    except requests.RequestException:
+        return {}
+    retrasos = {}
+    for entidad in actualizaciones.get("entity", []):
+        actualizacion = entidad.get("tripUpdate")
+        if not actualizacion:
+            continue
+        viaje = actualizacion["trip"]["tripId"]
+        if actualizacion["trip"].get("scheduleRelationship") == "CANCELED":
+            retrasos[viaje] = None
+        else:
+            retraso = retraso_de(actualizacion)
+            if retraso is not None:
+                retrasos[viaje] = retraso
+    return retrasos
+
+
+def _presentar_paso(paso, patrones):
+    estacion = lambda id_: {"id": id_, "nombre": PARADAS_POR_ID[id_]["nombre"]}
+    if paso["tipo"] == "pasillo":
+        return {
+            "tipo": "pasillo",
+            "desde": estacion(paso["desde"]),
+            "hasta": estacion(paso["hasta"]),
+            "segundos": paso["segundos"],
+            "llegada": paso["llegada"],
+            # True: sal a la calle; False: por dentro; None: no se sabe.
+            "porLaCalle": POR_LA_CALLE.get(frozenset((paso["desde"], paso["hasta"]))),
+        }
+    patron = patrones[paso["patron"]]
+    linea = LINEAS_POR_ID.get(patron["linea"], {})
+    i = patron["paradas"].index(paso["desde"])
+    j = patron["paradas"].index(paso["hasta"], i + 1)
+    return {
+        "tipo": "tren",
+        "linea": {
+            "id": patron["linea"],
+            "numero": linea.get("numero"),
+            "color": linea.get("color"),
+            "colorTexto": linea.get("colorTexto"),
+            "fuente": linea.get("fuente"),
+        },
+        "desde": estacion(paso["desde"]),
+        "hasta": estacion(paso["hasta"]),
+        # Hacia dónde va el tren, como se lee en el andén. En las circulares
+        # el patrón acaba donde empieza y eso no orienta: se usa la parada
+        # siguiente a la de bajada.
+        "hacia": PARADAS_POR_ID[patron["paradas"][-1] if patron["paradas"][0] != patron["paradas"][-1] else patron["paradas"][j]]["nombre"],
+        "paradas": j - i,
+        # Ids de las estaciones por las que pasa, para dibujarlo en el mapa.
+        "recorrido": patron["paradas"][i:j + 1],
+        "salida": paso["salida"],
+        "llegada": paso["llegada"],
+        "enVivo": paso["enVivo"],
+        "aproximado": paso["aproximado"],
+        "estimada": patron.get("estimada", False),
+    }
+
+
+@router.get("/ruta")
+def ruta(
+    origen: str,
+    destino: str,
+    fecha: str,
+    segundos: int,
+    completa: bool = False,
+    andando: int = 0,
+    cerradas: str = "",
+    tachadas: str = "",
+    modo_tachadas: str = "corte",
+):
+    """
+    Rutas entre dos estaciones de Metro, Metro Ligero o Cercanías, saliendo
+    ahora: la que menos trenes usa y, de las demás, solo las que llegan
+    antes.
+
+    Ejemplo de uso:
+        GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
+
+    fecha:    el día en Madrid (AAAA-MM-DD).
+    segundos: los que han pasado desde la medianoche de Madrid. Con eso el
+              backend sabe cuándo empieza el día sin base de datos de zonas
+              horarias, que en Vercel no hay.
+    completa: false (por defecto) espera a los datos en vivo como mucho
+              PLAZO_EN_VIVO; true, a todos. Decisión de Abril (2026-12-08):
+              enseñar antes unas rutas rápidas y correctas, y si la respuesta
+              dice "pendientes", pedir la completa y reordenar.
+    andando:  segundos hasta llegar a pie a la estación de origen (0 si ya
+              estás). Las rutas salen de ahí, no de ahora.
+    cerradas: ids de línea separados por comas ("METRO-4__2___,CERCANIAS-C10").
+    tachadas: ids de estación separados por comas.
+    modo_tachadas: "corte" (la vía queda cortada) o "paso" (los trenes pasan
+              sin parar). Ver aplicar_cortes() en planificador.py.
+
+    Las rutas van de la que llega antes a la que llega después: si una que
+    tardó en afinarse resulta mejor, pasa la primera.
+
+    Dos fases (docs/planificador.md): RAPTOR con los datos guardados, en
+    milisegundos, y luego cada ruta se rehace con los trenes de Metro en vivo
+    en las estaciones donde se sube y los retrasos de Cercanías. Las horas
+    que salen de Metro sin dato en vivo van marcadas como aproximadas.
+    """
+    for estacion in (origen, destino):
+        parada = PARADAS_POR_ID.get(estacion)
+        if parada is None or red_de(parada) is None:
+            raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
+    try:
+        dia = datetime.date.fromisoformat(fecha)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="fecha debe ser AAAA-MM-DD")
+    if not 0 <= segundos <= 25 * 3600:
+        raise HTTPException(status_code=422, detail="segundos fuera de rango")
+    if not 0 <= andando <= 3 * 3600:
+        raise HTTPException(status_code=422, detail="andando fuera de rango")
+    if modo_tachadas not in ("corte", "paso"):
+        raise HTTPException(status_code=422, detail="modo_tachadas debe ser corte o paso")
+    lineas_cerradas = [l for l in cerradas.split(",") if l]
+    estaciones_tachadas = [e for e in tachadas.split(",") if e]
+    # Un tope para que nadie mande miles: en la realidad son una o dos.
+    if len(lineas_cerradas) > 100 or len(estaciones_tachadas) > 100:
+        raise HTTPException(status_code=422, detail="demasiados cortes")
+    for estacion in estaciones_tachadas:
+        if estacion not in PARADAS_POR_ID or red_de(PARADAS_POR_ID[estacion]) is None:
+            raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
+
+    ahora = int(time.time())
+    # Madrid está a una o dos horas justas de UTC, así que su medianoche cae
+    # en hora en punto: redondear quita el desfase entre el reloj del
+    # navegador y el del servidor, y deja una clave estable para la caché.
+    medianoche = round((ahora - segundos) / 3600) * 3600
+
+    # Sin el horario de Cercanías se planifica igual con Metro y Metro
+    # Ligero, y se dice: mejor una ruta sin Cercanías que ninguna.
+    try:
+        horario = obtener_horario()
+        cercanias = ahora <= horario.get("hasta", 0)
+    except requests.RequestException:
+        horario, cercanias = None, False
+    patrones = {**_patrones_fijos(dia, medianoche), **(_patrones_de_cercanias(horario) if cercanias else {})}
+
+    # Quien sale de casa llega a la estación de origen pasado el paseo
+    # (andando, que calcula el navegador): un tren que pasa antes no le sirve.
+    salida = ahora + andando
+    patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
+    rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), {origen: salida}, {destino: 0})
+
+    trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
+    estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["tipo"] == "frecuencia"})
+    hay_cercanias = any(patrones[p["patron"]]["linea"].startswith("CERCANIAS-") for p in trenes)
+    tareas = [lambda e=e: _salidas_metro_en_vivo(e) for e in estaciones_metro]
+    if hay_cercanias:
+        tareas.append(_retrasos_cercanias)
+    resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO) if tareas else ([], False)
+    en_vivo = {e: r for e, r in zip(estaciones_metro, resultados) if r}
+    retrasos = (resultados[-1] or {}) if hay_cercanias else {}
+
+    afinadas = [afinar(r, patrones, salida, en_vivo, retrasos) for r in rutas]
+    rutas = sorted(frente_de_pareto([r for r in afinadas if r]), key=lambda r: r["llegada"])
+
+    return {
+        "ahora": ahora,
+        "cercanias": cercanias,
+        "pendientes": pendientes,
+        "rutas": [
+            {
+                "llegada": r["llegada"],
+                "trenes": r["trenes"],
+                "aproximada": r["aproximada"],
+                "pasos": [_presentar_paso(p, patrones) for p in r["pasos"]],
+            }
+            for r in rutas
+        ],
+    }

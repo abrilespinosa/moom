@@ -7,7 +7,7 @@ Cercanías, y sin filtrar el frontend acabaría pidiendo trenes de Cercanías
 al endpoint de Metro.
 """
 
-from backend.main import lineas_de_metro_de
+from backend.endpoints.metro import lineas_de_metro_de
 
 
 def estacion(*lineas):
