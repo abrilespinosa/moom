@@ -54,3 +54,21 @@ def test_cada_tren_dice_si_va_tarde_si_no_esta_confirmado_o_si_no_viene(render):
     # tampoco revientan (un tren sin posición lanzaba y saltaba el aviso).
     assert resultado["trenesEnMapa"] == 1
     assert not resultado["avisoVisible"]
+
+
+def test_la_ficha_de_la_estacion_trae_sus_avisos_encima_de_los_trenes(render):
+    """
+    El de su línea lleva el número delante; el de su ascensor, no. Encima de
+    todo, también de las líneas favoritas que suben arriba.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        seleccionarParada(PARADAS_POR_ID.get("cer_18001"));
+        await esperarA(() => document.querySelectorAll(".tarjeta-cercanias").length === 5);
+        const items = [...document.getElementById("lista-llegadas").children];
+        responder(items.slice(0, 3).map((li) => [li.className, li.textContent]));
+    """)
+
+    assert resultado[0] == ["aviso-cercanias", "C3 · Avería entre Atocha y Villaverde Alto."]
+    assert resultado[1] == ["aviso-cercanias", "Ascensor de Recoletos fuera de servicio."]
+    assert "tarjeta-cercanias" in resultado[2][0]

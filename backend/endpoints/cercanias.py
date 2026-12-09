@@ -2,13 +2,16 @@
 Cercanías: los trenes de una estación, con horario y directo de Renfe.
 """
 
+import re
 import time
 
-from fastapi import APIRouter, HTTPException
+import requests
+from fastapi import APIRouter, HTTPException, Response
 
-from backend.comun import en_paralelo, LINEAS_POR_ID, PARADAS_POR_ID
+from backend.comun import en_paralelo, LINEAS, LINEAS_POR_ID, LINEAS_POR_PARADA, PARADAS_POR_ID
 from backend.renfe_client import (
     obtener_actualizaciones,
+    obtener_avisos,
     obtener_horario,
     obtener_posiciones,
 )
@@ -150,6 +153,101 @@ def trenes_en_estacion(estacion, horario, actualizaciones, posiciones, ahora):
     return trenes[:MAXIMO_TRENES_CERCANIAS]
 
 
+# --- AVISOS DE RENFE ---
+#
+# alerts.json trae los avisos de toda España, ya ligados a su línea (routeId)
+# o a su estación (stopId): no hay que adivinarlos del texto como en la EMT.
+# El 9-12-2026 eran 68, 15 de Madrid: 3 de línea (una avería en la C5, obras
+# en la C9) y 12 de estación, casi todos ascensores fuera de servicio.
+# Ninguno traía fecha de fin, y todos venían solo en español.
+
+# 10T0047C5 → C5. El final es el número de línea; el medio, el sentido o el
+# ramal, y hay ramales que el horario no tiene (10T0047C5 no está entre los
+# sentidos guardados), así que no se puede buscar el routeId entero.
+_LINEA_DE_RUTA = re.compile(r"^10T\d{4}(C\w+)$")
+# «#MadC5 Debido a…»: la etiqueta de Twitter de Renfe, ruido en un panel.
+_ETIQUETA = re.compile(r"^#\S+\s*")
+
+NUMEROS_CERCANIAS = {l["numero"] for l in LINEAS if l["fuente"] == "CERCANIAS"}
+
+
+def avisos_de_madrid(entidades, estaciones, numeros, ahora):
+    """
+    Los avisos de Renfe que tocan Madrid, ya limpios. Pura, para probarla sin red.
+
+    Cada uno lleva sus líneas (números, «C5») y sus estaciones (ids «cer_»).
+    Un aviso de línea es el que tiene alguna línea; los de estación (los
+    ascensores) solo tienen estación. Los que ya han terminado se descartan
+    y los que aún no empiezan salen como «programada».
+    """
+    avisos = []
+    for entidad in entidades:
+        aviso = entidad.get("alert") or {}
+        afectados = aviso.get("informedEntity") or []
+
+        lineas = set()
+        for afectado in afectados:
+            encaje = _LINEA_DE_RUTA.match(afectado.get("routeId", ""))
+            if encaje and encaje.group(1) in numeros:
+                lineas.add(encaje.group(1))
+        paradas = {f"cer_{a['stopId']}" for a in afectados if "stopId" in a} & estaciones
+        if not lineas and not paradas:
+            continue
+
+        periodo = (aviso.get("activePeriod") or [{}])[0]
+        desde = int(periodo.get("start") or 0)
+        hasta = int(periodo.get("end") or 0) or None
+        if hasta is not None and hasta <= ahora:
+            continue
+
+        traducciones = (aviso.get("descriptionText") or {}).get("translation") or []
+        texto = next((x["text"] for x in traducciones if x.get("language") == "es"), None)
+        if texto is None and traducciones:
+            texto = traducciones[0].get("text")
+        if not texto:
+            continue
+
+        avisos.append({
+            "id": entidad.get("id"),
+            "texto": _ETIQUETA.sub("", texto.strip()),
+            "lineas": sorted(lineas),
+            "estaciones": sorted(paradas),
+            "estado": "programada" if desde > ahora else "en_curso",
+            "desde": desde or None,
+            "hasta": hasta,
+        })
+
+    # Primero los de línea, que son los que cambian un viaje entero.
+    avisos.sort(key=lambda a: (not a["lineas"], -(a["desde"] or 0)))
+    return avisos
+
+
+def _avisos_actuales():
+    estaciones = {i for i, p in PARADAS_POR_ID.items() if p["fuente"] == "CERCANIAS"}
+    return avisos_de_madrid(
+        obtener_avisos().get("entity", []), estaciones, NUMEROS_CERCANIAS, int(time.time())
+    )
+
+
+def avisos_de_la_estacion(avisos, cod_estacion):
+    """Los de sus líneas y los suyos propios (sus ascensores)."""
+    numeros = {
+        LINEAS_POR_ID[i]["numero"] for i in LINEAS_POR_PARADA.get(cod_estacion, []) if i in LINEAS_POR_ID
+    }
+    return [a for a in avisos if cod_estacion in a["estaciones"] or numeros & set(a["lineas"])]
+
+
+@router.get("/cercanias/avisos")
+def listar_avisos_cercanias(respuesta: Response):
+    """
+    Los avisos de Renfe de Cercanías Madrid: de línea y de estación.
+
+    Ejemplo de uso: GET /cercanias/avisos
+    """
+    respuesta.headers["Cache-Control"] = "public, max-age=60"
+    return {"avisos": _avisos_actuales()}
+
+
 @router.get("/cercanias/estacion/{cod_estacion}")
 def llegadas_cercanias(cod_estacion: str):
     """
@@ -171,6 +269,14 @@ def llegadas_cercanias(cod_estacion: str):
     ahora = int(time.time())
 
     respuesta = {"estacion": estacion["nombre"], "codStop": cod_estacion, "ahora": ahora}
+
+    # Aparte de en_paralelo y con su propio try: sin avisos la estación sigue
+    # sirviendo, y que falle alerts.json no debe dejar a nadie sin trenes.
+    try:
+        respuesta["avisos"] = avisos_de_la_estacion(_avisos_actuales(), cod_estacion)
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        print("Avisos de Renfe no disponibles:", error, flush=True)
+        respuesta["avisos"] = []
 
     # Si la tarea de cada madrugada lleva días sin funcionar, el horario no
     # cubre ya el momento actual. Mejor decirlo que enseñar trenes que quizá

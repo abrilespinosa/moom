@@ -11,7 +11,7 @@ El backend usa recursos públicos de Renfe que no piden clave. Renfe los publica
 | [GTFS de horarios](https://data.renfe.com/dataset/horarios-cercanias) | Estaciones, líneas, recorridos y horarios de 30 días, de toda España | Estaciones y líneas (versionadas) y horario diario |
 | [Actualizaciones de viajes](https://gtfsrt.renfe.com/trip_updates.json) | Retrasos, cancelaciones y paradas suprimidas | Panel de llegadas |
 | [Posiciones](https://gtfsrt.renfe.com/vehicle_positions.json) | Coordenadas GPS de los trenes | Mapa |
-| [Avisos](https://gtfsrt.renfe.com/alerts.json) | Incidencias y obras | Sin usar todavía |
+| [Avisos](https://gtfsrt.renfe.com/alerts.json) | Incidencias y obras | En `/cercanias/avisos` y en la ficha de cada estación (2026-12-09) |
 
 El núcleo de Madrid son las rutas `10T*`: 12 líneas y 95 estaciones.
 
@@ -71,9 +71,17 @@ Desde julio de 2026, la app oficial de Cercanías muestra la estación más cerc
 - Las líneas tienen hasta seis `route_id`, con variantes y ramales. Se conservan la ida y la vuelta principales, y además los ramales que añaden estaciones: en la C8a, el de Santa María de la Alameda y la lanzadera de Las Rozas.
 - Se descartan los viajes de una sola estación, como los 62 de la C8b en Cercedilla.
 
+## Avisos de Renfe (2026-12-09)
+
+El 9-12-2026 el feed traía 68 avisos de toda España, 15 de Madrid: 3 de línea (una avería en la C5 y dos de obras en la C9, de hace 257 y 362 días) y 12 de estación, casi todos ascensores fuera de servicio. Vienen ligados a su línea (`routeId`) o a su estación (`stopId`), sin fecha de fin y solo en español.
+
+- Decisión de Abril (opción C): los de línea van a la vista de Avisos, junto a los de la EMT, y a la ficha de cada estación de esa línea. Los de estación solo salen en la ficha de su estación.
+- La línea se saca del final del `routeId` (`10T0047C5` → C5), porque hay ramales que el horario no tiene.
+- Se quita la etiqueta de Twitter del principio («#MadC5»).
+- Si `alerts.json` falla, la estación sigue dando trenes, sin avisos.
+
 ## Pendiente
 
 - Medir un laborable en hora punta y comprobar en el andén si el 17 % de trenes adelantados se debe al método.
-- Mostrar en el panel los avisos de Renfe (`alerts.json`).
 - Planificador combinado Metro–Cercanías.
 - GitHub desactiva las tareas programadas tras 60 días sin actividad en el repositorio. Si ocurre, el panel indica que el horario no está al día y hay que reactivar la tarea en la pestaña Actions.

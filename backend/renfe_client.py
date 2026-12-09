@@ -35,6 +35,7 @@ from urllib3.util.retry import Retry
 
 URL_ACTUALIZACIONES = "https://gtfsrt.renfe.com/trip_updates.json"
 URL_POSICIONES = "https://gtfsrt.renfe.com/vehicle_positions.json"
+URL_AVISOS = "https://gtfsrt.renfe.com/alerts.json"
 URL_HORARIO = "https://raw.githubusercontent.com/abrilespinosa/moom/datos/cercanias/horario.json"
 
 _sesion = requests.Session()
@@ -58,6 +59,11 @@ TIMEOUT_SEGUNDOS = (5, 10)
 # El feed tiene ~10 s de antigüedad cuando llega, así que guardarlo 15 s más
 # no cambia lo que se ve y evita bajar 260 KB por cada estación abierta.
 SEGUNDOS_VALIDEZ_DIRECTO = 15
+
+# Los avisos son de toda España (68, 64 KB el 9-12-2026; 15 de Madrid) y el
+# servidor los declara válidos 30 s. Un minuto aquí: un corte se anuncia con
+# minutos de margen, no de segundos, y cada estación abierta los pide.
+SEGUNDOS_VALIDEZ_AVISOS = 60
 
 # El horario cambia una vez al día. Una hora en memoria basta para que una
 # instancia que lleve viva desde ayer coja el nuevo por la mañana.
@@ -84,6 +90,10 @@ def obtener_actualizaciones():
 
 def obtener_posiciones():
     return _pedir(URL_POSICIONES, SEGUNDOS_VALIDEZ_DIRECTO)
+
+
+def obtener_avisos():
+    return _pedir(URL_AVISOS, SEGUNDOS_VALIDEZ_AVISOS)
 
 
 def obtener_horario():
