@@ -337,3 +337,45 @@ def test_las_paradas_y_lineas_de_los_interurbanos_existen():
     for patron in cargar_crtm()["patrones"]:
         assert patron["linea"] in LINEAS_POR_ID
         assert all(p in PARADAS_POR_ID for p in patron["paradas"])
+
+
+def test_la_hora_del_crtm_manda_sobre_el_volcado(sin_red, monkeypatch):
+    """
+    Si el CRTM da una llegada del mismo interurbano y sentido en la parada de
+    subida, se sale a esa hora y no a la del volcado de julio. No se marca en
+    vivo: no se sabe si lo es. La de otro sentido no cuenta.
+    """
+    import types
+
+    from backend.planificador import cargar_crtm
+
+    medianoche = int(datetime.datetime(2026, 12, 9, 23, tzinfo=datetime.timezone.utc).timestamp())
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: medianoche + 12 * 3600))
+    params = {"origen": "est_90_14", "destino": "par_8_08721", "fecha": "2026-12-10", "segundos": 12 * 3600, "completa": "true"}
+
+    def primer_interurbano():
+        r = cliente.get("/ruta", params=params)
+        return next(p for p in r.json()["rutas"][0]["pasos"] if p["tipo"] == "tren" and p["linea"]["fuente"] == "CRTM")
+
+    antes = primer_interurbano()
+    ultima = next(
+        p["paradas"][-1] for p in cargar_crtm()["patrones"]
+        if p["linea"] == antes["linea"]["id"] and antes["desde"]["id"] in p["paradas"][:-1]
+        and antes["hasta"]["id"] in p["paradas"]
+    )
+    # Un minuto y 13 s después de la del volcado: ninguna salida del horario cae ahí.
+    hora = antes["salida"] + 73
+    codigo = antes["linea"]["id"].removeprefix("CRTM-")
+
+    def llegada(destino):
+        return {
+            "line": {"codLine": codigo}, "destinationStop": {"codStop": destino.removeprefix("par_")},
+            "time": datetime.datetime.fromtimestamp(hora, datetime.timezone.utc).isoformat(),
+        }
+
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [llegada(ultima)] if f"par_{cod}" == antes["desde"]["id"] else [])
+    despues = primer_interurbano()
+    assert despues["salida"] == hora and not despues["enVivo"] and not despues["aproximado"]
+
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [llegada("par_8_no_es_su_sentido")])
+    assert primer_interurbano()["salida"] == antes["salida"]

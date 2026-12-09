@@ -763,10 +763,19 @@ def afinar(ruta, patrones, salida, en_vivo, retrasos):
             llega = sale + patron["acumulado"][j] - patron["acumulado"][i]
             aproximado = not en_vivo_aqui
         else:
-            subida = _subida_con_retrasos(patron, i, j, listo, retrasos)
-            if subida is None:
-                return None
-            sale, llega, en_vivo_aqui = subida
+            # Interurbano: la hora que da el CRTM, si trae uno de esta línea
+            # y sentido, en vez de la del volcado. Sin «en vivo», porque no
+            # se sabe si lo es (ver _salidas_crtm en endpoints/ruta.py). Lo
+            # que tarda hasta la bajada, del viaje del horario más parecido.
+            crtm = _tren_en_vivo(patron, i, listo, en_vivo) if patron["linea"].startswith("CRTM-") else None
+            if crtm is not None:
+                parecido = min(patron["viajes"], key=lambda v: abs(v[i] - crtm))
+                sale, llega, en_vivo_aqui = crtm, crtm + parecido[j] - parecido[i], False
+            else:
+                subida = _subida_con_retrasos(patron, i, j, listo, retrasos)
+                if subida is None:
+                    return None
+                sale, llega, en_vivo_aqui = subida
             aproximado = False
 
         pasos.append(dict(paso, salida=sale, llegada=llega, enVivo=en_vivo_aqui, aproximado=aproximado))

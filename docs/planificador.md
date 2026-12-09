@@ -700,9 +700,19 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   - `patrones_crtm()` monta los de ayer y hoy: 57.778 viajes en 0,07 s, una
     vez al día (`_patrones_fijos`). Pasillos entre paradas interurbanas
     también (42.672 en total). Moncloa → Majadahonda: 0,13 s.
-  - Los pasos salen «según horario». **Falta la fase 2**: afinar con los
-    tiempos en vivo del CRTM (`codIssue` trae la hora programada, así que se
-    puede casar cada llegada con su viaje).
+  - **Fase 2** (hecha): si el CRTM da una llegada de la misma línea y
+    sentido (su `destinationStop` está más adelante en el patrón) en la
+    parada de subida, se sale a esa hora; lo que se tarda hasta la bajada,
+    del viaje del horario más parecido. **No se marca «en vivo»**: no se sabe
+    si lo es (ver `metro_client.py`). Medido el 2026-12-09 a las 17:05 en 7
+    paradas: solo 3 de 24 llegadas coincidían al segundo con el volcado de
+    julio, de −30 min a +6 min; la 152C iba 13 min por delante en tres
+    viajes seguidos, que parece un horario cambiado y no tráfico. Por eso se
+    prefiere la del CRTM. Moncloa → Majadahonda con el CRTM real: 6,4 s en
+    la respuesta completa (su latencia de siempre).
+  - **Los urbanos de otros pueblos no están** (las líneas 1, 2, 3, 4 y 7 de
+    Aranjuez, la 1B…): el CRTM las publica en otro GTFS («autobús urbano»,
+    `357e63c2…`). Salían en la API en esas mismas paradas.
   - **Faltan las dársenas interurbanas** de los intercambiadores en
     `pasillos.csv`: hoy esos pasillos dicen solo «andando», sin «por dentro»
     ni «sal a la calle». Los libros del CRTM las traen.

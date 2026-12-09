@@ -145,6 +145,34 @@ def _salidas_metro_en_vivo(estacion):
     return salidas
 
 
+def _salidas_crtm(parada):
+    """
+    [(línea, {parada de destino}, hora epoch)] de una parada interurbana,
+    de la API del CRTM. Si falla, lista vacía: la ruta se queda con el horario.
+
+    No se sabe si estas horas son en vivo (ver metro_client.py), pero son más
+    recientes que nuestro volcado de julio. Medido el 2026-12-09 a las 17:05
+    en 7 paradas: solo 3 de 24 llegadas coincidían al segundo con él; la 152C
+    iba 13 min por delante en tres viajes seguidos, que parece un cambio de
+    horario y no tráfico. Por eso se usan, pero el paso no dice «en vivo».
+    """
+    try:
+        llegadas = obtener_tiempos_espera(parada.removeprefix("par_"))
+    except requests.RequestException:
+        return []
+    salidas = []
+    for llegada in llegadas:
+        try:
+            salidas.append((
+                f"CRTM-{llegada['line']['codLine']}",
+                {f"par_{llegada['destinationStop']['codStop']}"},
+                int(datetime.datetime.fromisoformat(llegada["time"]).timestamp()),
+            ))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return salidas
+
+
 # El número que da la API de la EMT ("27", "N1", "C03") es el
 # route_short_name del GTFS, y no se repite entre líneas de la EMT.
 _EMT_POR_NUMERO = {l["numero"]: l["id"] for l in LINEAS if l["fuente"] == "EMT"}
@@ -389,6 +417,7 @@ def ruta(
 
     consultas = [(e, _salidas_metro_en_vivo) for e in subidas("METRO-")]
     consultas += [(e, _salidas_emt_en_vivo) for e in subidas("EMT-")]
+    consultas += [(e, _salidas_crtm) for e in subidas("CRTM-")]
     hay_cercanias = any(patrones[p["patron"]]["linea"].startswith("CERCANIAS-") for p in trenes)
     tareas = [lambda e=e, f=f: f(e) for e, f in consultas]
     if hay_cercanias:
