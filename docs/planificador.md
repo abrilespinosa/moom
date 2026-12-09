@@ -263,7 +263,12 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 ```
 
 - `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
-  Cualquier otra cosa (una parada de autobús) da 404.
+  Cualquier otra cosa (una parada de autobús) da 404. **Desde el
+  2026-12-09** también varias, con los segundos andando hasta cada una:
+  `origen=est_4_323:240,est_4_324:540` (como mucho 20). Es lo que permite
+  salir de donde estás y llegar a un sitio: el navegador calcula el paseo a
+  las estaciones cercanas y RAPTOR escoge. Cada ruta trae `paseoInicial` y
+  `paseoFinal`, y su `llegada` ya cuenta el paseo final.
 - `fecha`: el día en Madrid. `segundos`: los que han pasado desde su
   medianoche. Así el backend sabe cuándo empieza el día sin saber de zonas
   horarias.
@@ -439,3 +444,12 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   desplegable «Cortes y ajustes» recuperado del planificador antiguo, ahora
   con Metro Ligero y Cercanías. Comprobado en real: con la 10 cerrada,
   Alsacia → Aravaca pasa a ir por la 2, la R y la C7.
+- **Salir de donde estás, llegar a un sitio** (2026-12-09, en curso, rama
+  `feat/route-from-anywhere`): `/ruta` acepta varias estaciones con su
+  paseo, y `frontend/datos/lugares.json` (de
+  `scripts/precalcular_lugares.py`, sobre el extracto de Geofabrik) trae
+  13.907 lugares y 46.021 tramos de calle con su barrio o pueblo, 0,87 MB
+  comprimidos. Decisiones de Abril: lista propia buscada en el navegador
+  (lo escrito no sale del móvil) y CartoCiudad solo para números de portal.
+  Huecos de OpenStreetMap vistos: el edificio principal de La Paz no
+  aparece (solo su capilla). Falta la interfaz.
