@@ -1,0 +1,13 @@
+lugares.json: lugares con nombre (museos, parques, hospitales...) y calles de
+la Comunidad de Madrid, cada uno con su barrio o pueblo. Lo genera
+scripts/precalcular_lugares.py y lo usa el navegador para buscar el destino
+del planificador sin mandar lo que se escribe a ningún servidor.
+
+peatonal/: ver peatonal/LEEME.txt.
+
+Datos © colaboradores de OpenStreetMap (https://www.openstreetmap.org/copyright),
+disponibles bajo la Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Estos archivos son una base de datos derivada de OpenStreetMap y se
+distribuyen bajo esa misma licencia ODbL 1.0.
