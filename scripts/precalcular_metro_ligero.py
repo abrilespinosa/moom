@@ -147,10 +147,31 @@ def precalcular(carpeta):
 # stop_times, y la buena es la del trip_id: el primer tranvía de la ML1 en
 # Pinar de Chamartín sale hacia las 6:05 (lo confirmó Abril, que lo usa), y
 # stop_times decía 5:05. Parece exportado en UTC.
-# ponytail: desfase fijo. Si de verdad es UTC, en horario de verano serían
-# 2 h y esto se quedaría corto una hora. SIN COMPROBAR: mirar un tranvía real
-# después del último domingo de marzo.
-DESFASE_STOP_TIMES = 3600
+#
+# ¿Y en verano serían 2 h? No con este volcado (comprobado el 2026-12-09):
+# sus cuatro servicios cubren de noviembre de 2026 a noviembre de 2027 con
+# los MISMOS viajes, así que la diferencia es la misma todo el año. Lo que sí
+# podría pasar es que un volcado exportado en verano llegue con 2 h. Por eso
+# el desfase no es una constante: se mide en cada volcado contra el trip_id,
+# y si no es el mismo en todos los viajes el script se para.
+
+
+def desfase_del_volcado(paradas_de):
+    """
+    Segundos que hay que sumar a stop_times para llegar a la hora real: la
+    del trip_id menos la primera de stop_times, igual en todos los viajes.
+    """
+    desfases = set()
+    for viaje, paradas in paradas_de.items():
+        hora_del_nombre = _segundos(viaje.split("_")[3])
+        desfases.add((hora_del_nombre - min(paradas)[2]) % (24 * 3600))
+    if len(desfases) != 1:
+        raise SystemExit(
+            f"El desfase entre el trip_id y stop_times no es único: {sorted(desfases)}. "
+            "Revisar el volcado antes de generar el horario."
+        )
+    return desfases.pop()
+
 
 # Un viaje que, ya corregido, empieza antes de esta hora es de la noche
 # anterior (la ML1 cierra hacia la 1:40) y no del amanecer. Se pasa al
@@ -198,11 +219,14 @@ def horario(carpeta):
             (int(f["stop_sequence"]), estacion_de[f["stop_id"]], _segundos(f["departure_time"]))
         )
 
+    desfase_volcado = desfase_del_volcado(paradas_de)
+    print(f"Desfase de stop_times: {desfase_volcado // 60} min")
+
     patrones = {}
     for viaje, paradas in paradas_de.items():
         paradas.sort()
         estaciones, horas = [], []
-        desfase = DESFASE_STOP_TIMES
+        desfase = desfase_volcado
         if paradas[0][2] + desfase < CORTE_MADRUGADA:
             desfase += 24 * 3600
         for _, estacion, hora in paradas:
