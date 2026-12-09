@@ -69,10 +69,12 @@ uvicorn backend.main:app --reload
 En otra terminal, desde la raíz del repositorio:
 
 ```bash
-python3 -m http.server 5500 --directory frontend
+python -m scripts.servir_frontend
 ```
 
-Abre [Moom en local](http://localhost:5500). La API se ejecuta en el puerto
+Es `http.server` con una cola de conexiones más larga: con la de serie se
+pierden algunos de los scripts que la página pide a la vez. Abre
+[Moom en local](http://127.0.0.1:5500). La API se ejecuta en el puerto
 8000 y expone su documentación en [Swagger UI](http://localhost:8000/docs).
 
 ## Arquitectura

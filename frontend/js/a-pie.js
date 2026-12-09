@@ -1,0 +1,942 @@
+// --- A PIE HASTA LAS ESTACIONES DE ALREDEDOR ---
+//
+// Desde tu ubicación o hasta un lugar no hay una estación obvia: se mandan a
+// /ruta las de alrededor, cada una con su paseo por las calles, y RAPTOR
+// escoge. 1,5 km en línea recta son ~25 minutos andando con el rodeo; más
+// lejos ya no se va a pie. Si no hay ninguna tan cerca (las afueras), las
+// tres más próximas, para que salga algo y se vea cuánto hay que andar.
+const RADIO_ESTACIONES_CERCA = 1500;
+const MAXIMO_ESTACIONES_CERCA = 8;
+
+// --- ACCESOS DE METRO ---
+//
+// El paseo va hasta la boca de Metro abierta más cercana, no al centro de la
+// estación: en las grandes, las bocas están a 100 o 200 m unas de otras, y
+// algunas cierran antes que Metro (Moncloa, Princesa pares, a las 21:40).
+// frontend/datos/accesos_metro.json, de scripts/precalcular_accesos.py:
+// {estación: [[lat, lon, nombre, abre, cierra]]}, con abre y cierra en
+// segundos desde la medianoche de Madrid, o null si abre lo que abre Metro.
+// Solo Metro: Metro Ligero y Cercanías no traen accesos en sus datos.
+let accesosCargados = null;
+
+function cargarAccesos() {
+  accesosCargados ??= fetch("datos/accesos_metro.json")
+    .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
+    .catch((error) => {
+      // Sin accesos se anda al centro de la estación, como antes.
+      console.error("No se pudieron cargar los accesos de Metro:", error);
+      accesosCargados = null;
+      return {};
+    });
+  return accesosCargados;
+}
+
+// Abierto a `segundos` desde la medianoche de Madrid. Un cierre pasada la
+// medianoche se escribe como más de 24 h (0:30 -> 88200), así que la 0:10 se
+// mira también como 24:10.
+function accesoAbierto([, , , abre, cierra], segundos) {
+  if (abre === null) return true;
+  return [segundos, segundos + 24 * 3600].some((s) => abre <= s && s < cierra);
+}
+
+// La boca abierta más cercana a `punto` en línea recta, o la estación misma
+// si no hay datos de sus accesos o están todos cerrados (entonces la estación
+// está cerrada, y eso ya lo sabe el planificador).
+// ponytail: el GTFS no trae todas las bocas (Méndez Álvaro, una de tres); si
+// falta la buena, el paseo sale algo más largo de lo que es.
+function entradaMasCercana(punto, parada, accesos, segundos) {
+  const abiertos = (accesos[parada.id] ?? []).filter((acceso) => accesoAbierto(acceso, segundos));
+  if (abiertos.length === 0) return parada;
+  const [lat, lon, nombre] = abiertos
+    .map((acceso) => [acceso, distanciaEnMetros(punto, { lat: acceso[0], lon: acceso[1] })])
+    .sort((a, b) => a[1] - b[1])[0][0];
+  return { lat, lon, nombre };
+}
+
+// ponytail: un caminoAndando por estación rehace el grafo de las celdas cada
+// vez (8 veces las mismas); si se nota, un Dijkstra desde el punto a todas.
+async function estacionesConPaseo(extremo) {
+  if (extremo.tipo === "estacion") {
+    return [{ parada: extremo.parada, segundos: 0, paseo: null }];
+  }
+  const punto = extremo.tipo === "aqui" ? ubicacionUsuario : extremo;
+  const cercanas = estacionesPlanificables()
+    .map((parada) => [parada, distanciaEnMetros(punto, parada)])
+    .sort((a, b) => a[1] - b[1]);
+  let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
+  if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
+  const accesos = await cargarAccesos();
+  const ahora = ahoraEnMadrid().segundos;
+  return Promise.all(
+    elegidas.map(async ([parada, metros]) => {
+      // Abierto cuando llegas andando, no ahora. Hacia el destino se mira
+      // también con la hora de ahora: la de llegada no se sabe hasta tener la
+      // ruta (ponytail: un acceso que cierra mientras viajas no se ve).
+      const llegas = ahora + (metros * RODEO_CALLEJERO / VELOCIDAD_ANDANDO) * 3600;
+      const paseo = await caminoAndando(punto, entradaMasCercana(punto, parada, accesos, llegas));
+      // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
+      // estás con unos metros de error, y la posición no sale del móvil
+      // (privacidad.html). Hacia arriba porque es mejor llegar con margen.
+      const segundos = Math.ceil((paseo.metros / VELOCIDAD_ANDANDO) * 60) * 60;
+      return { parada, segundos, paseo };
+    })
+  );
+}
+
+function pedirUbicacionParaRuta() {
+  if (!navigator.geolocation) {
+    pintarMensajeRuta(t("ruta.sinUbicacion"));
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (posicion) => {
+      usarUbicacion(posicion);
+      calcularRutaMetro();
+    },
+    (error) => {
+      // Sin alert: el mensaje va donde iba a ir la ruta.
+      console.error("Sin ubicación para la ruta:", error);
+      pintarMensajeRuta(t("ruta.sinUbicacion"));
+    }
+  );
+}
+
+// Las líneas de las tres redes que se pueden cerrar: Metro (con Metro
+// Ligero) y Cercanías, en ese orden y por número.
+function lineasCerrables() {
+  const orden = { METRO: 0, METRO_LIGERO: 1, CERCANIAS: 2 };
+  return TODAS_LAS_LINEAS.filter((linea) => redDe(linea) in orden).sort(
+    (a, b) =>
+      orden[redDe(a)] - orden[redDe(b)] ||
+      String(a.numero).localeCompare(String(b.numero), "es", { numeric: true })
+  );
+}
+
+function pintarLineasCerrables() {
+  grupoLineasRuta.innerHTML = "";
+
+  // Toda la EMT de una vez, primero: 238 líneas no caben en chips (decisión
+  // de Abril, 2026-12-09). El backend entiende "EMT" como la red entera.
+  const sinEmt = estadoRuta.cerradas.has("EMT");
+  const chipEmt = elemento("button", "chip-linea chip-cerrable", "EMT");
+  chipEmt.type = "button";
+  chipEmt.style.backgroundColor = "#0178BC"; // el azul de la EMT, como en el mapa
+  chipEmt.style.color = "#FFFFFF";
+  chipEmt.classList.toggle("cerrada", sinEmt);
+  chipEmt.setAttribute("aria-pressed", String(sinEmt));
+  chipEmt.title = t(sinEmt ? "ruta.reabrirEmt" : "ruta.cerrarEmt");
+  chipEmt.addEventListener("click", () => {
+    sinEmt ? estadoRuta.cerradas.delete("EMT") : estadoRuta.cerradas.add("EMT");
+    pintarLineasCerrables();
+    calcularRutaMetro();
+  });
+  grupoLineasRuta.appendChild(chipEmt);
+
+  lineasCerrables().forEach((linea) => {
+    const cerrada = estadoRuta.cerradas.has(linea.id);
+    const chip = elemento("button", "chip-linea chip-cerrable", linea.numero);
+    chip.type = "button";
+    // Inline: los colores salen del GTFS, uno por línea.
+    if (colorSeguro(linea.color)) chip.style.backgroundColor = `#${colorSeguro(linea.color)}`;
+    if (colorSeguro(linea.colorTexto)) chip.style.color = `#${colorSeguro(linea.colorTexto)}`;
+    chip.classList.toggle("cerrada", cerrada);
+    chip.setAttribute("aria-pressed", String(cerrada));
+    chip.title = t(cerrada ? "ruta.reabrirLinea" : "ruta.cerrarLinea", { numero: linea.numero });
+    chip.addEventListener("click", () => {
+      cerrada ? estadoRuta.cerradas.delete(linea.id) : estadoRuta.cerradas.add(linea.id);
+      pintarLineasCerrables();
+      calcularRutaMetro();
+    });
+    grupoLineasRuta.appendChild(chip);
+  });
+}
+
+function pintarTachadas() {
+  listaTachadas.innerHTML = "";
+
+  estadoRuta.tachadas.forEach((id) => {
+    const parada = PARADAS_POR_ID.get(id);
+    const boton = elemento("button", "ruta-tachada", `${parada ? nombreEnRuta(parada) : id} ✕`);
+    boton.type = "button";
+    boton.title = t("ruta.reabrirEstacion");
+    boton.addEventListener("click", () => {
+      estadoRuta.tachadas.delete(id);
+      calcularRutaMetro();
+    });
+    listaTachadas.appendChild(boton);
+  });
+
+  // Con los ajustes plegados no se ve que haya algo cortado, y una ruta rara
+  // sin explicación parece un fallo. El resumen lo cuenta.
+  const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
+  ajustesRuta.querySelector("summary").textContent =
+    cortes > 0 ? t("ruta.ajustesActivos", { n: cortes }) : t("ruta.ajustes");
+}
+
+function tacharEstacion() {
+  const estacion = estacionPorNombre(inputTachar.value);
+  if (!estacion) return;
+  estadoRuta.tachadas.add(estacion.id);
+  inputTachar.value = "";
+  calcularRutaMetro();
+}
+
+function rellenarEstacionesRuta() {
+  if (listaEstacionesRuta.options.length > 0) {
+    return;
+  }
+  estacionesPlanificables()
+    .map(nombreEnRuta)
+    .sort((a, b) => a.localeCompare(b, "es"))
+    .forEach((nombre) => {
+      const opcion = document.createElement("option");
+      opcion.value = nombre;
+      listaEstacionesRuta.appendChild(opcion);
+    });
+}
+
+async function calcularRutaMetro() {
+  pintarTachadas();
+  const { origen, destino } = estadoRuta;
+
+  if (!origen || !destino) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta(t("ruta.eligeEstaciones"));
+    return;
+  }
+  if (origen.tipo === "estacion" && destino.tipo === "estacion" && origen.parada.id === destino.parada.id) {
+    limpiarRutaEnMapa();
+    pintarMensajeRuta(t("ruta.mismaEstacion"));
+    return;
+  }
+
+  escribirRuta(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)));
+  const numero = ++ultimoCalculoRuta;
+
+  if (origen.tipo === "aqui" && !ubicacionUsuario) {
+    pedirUbicacionParaRuta();
+    return;
+  }
+
+  // Los paseos van ANTES de pedir la ruta: un tren que sale antes de que
+  // llegues a la estación no te sirve. Las celdas de calles se piden del
+  // propio sitio y la posición no sale del dispositivo: a /ruta solo van
+  // estaciones y segundos.
+  const [salidas, llegadas] = await Promise.all([estacionesConPaseo(origen), estacionesConPaseo(destino)]);
+  if (numero !== ultimoCalculoRuta) return;
+
+  const lista = (paseos) => paseos.map(({ parada, segundos }) => `${parada.id}:${segundos}`).join(",");
+  const { fecha, segundos } = ahoraEnMadrid();
+  const parametros = new URLSearchParams({
+    origen: lista(salidas),
+    destino: lista(llegadas),
+    fecha,
+    segundos: String(segundos),
+    modo_tachadas: casillaPaso.checked ? "paso" : "corte",
+  });
+  if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
+  if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
+
+  let datos;
+  try {
+    datos = await pedirJson(`${URL_BACKEND}/ruta?${parametros}`);
+  } catch (error) {
+    if (numero !== ultimoCalculoRuta) return;
+    console.error("No se pudo calcular la ruta:", error);
+    limpiarRutaEnMapa();
+    pintarMensajeRuta(t("ruta.error"));
+    return;
+  }
+  if (numero !== ultimoCalculoRuta) return;
+
+  estadoRuta.paseosOrigen = new Map(salidas.map((s) => [s.parada.id, s]));
+  estadoRuta.paseosDestino = new Map(llegadas.map((s) => [s.parada.id, s]));
+  estadoRuta.elegidaPorTi = false;
+  recibirRutas(datos);
+
+  // Faltaban trenes en vivo por llegar: se piden todos y se reordena. Si
+  // falla, se quedan las rápidas, que son correctas, y se quita el aviso.
+  if (datos.pendientes) {
+    parametros.set("completa", "true");
+    let completas = null;
+    try {
+      completas = await pedirJson(`${URL_BACKEND}/ruta?${parametros}`);
+    } catch (error) {
+      console.error("No llegaron las rutas completas:", error);
+    }
+    if (numero !== ultimoCalculoRuta) return;
+    recibirRutas(completas ?? { ...datos, pendientes: false });
+  }
+}
+
+function recibirRutas(datos) {
+  estadoRuta.rutas = datos.rutas;
+  estadoRuta.ahora = datos.ahora;
+  estadoRuta.pendientes = datos.pendientes;
+  estadoRuta.cercanias = datos.cercanias;
+
+  const claves = datos.rutas.map(claveDeRuta);
+  if (!estadoRuta.elegidaPorTi || !claves.includes(estadoRuta.abierta)) {
+    estadoRuta.abierta = claves[0] ?? null;
+    estadoRuta.elegidaPorTi = false;
+  }
+  pintarRutas();
+}
+
+// Dos respuestas traen objetos distintos para la misma ruta: se reconoce
+// por sus trenes y dónde se coge cada uno.
+function claveDeRuta(ruta) {
+  return ruta.pasos.map((paso) => `${paso.linea?.id ?? "a pie"}@${paso.desde.id}`).join(">");
+}
+
+function pintarMensajeRuta(texto) {
+  resultadoRuta.innerHTML = "";
+  const parrafo = document.createElement("p");
+  parrafo.className = "ruta-mensaje";
+  parrafo.textContent = texto;
+  resultadoRuta.appendChild(parrafo);
+}
+
+function minutos(segundos) {
+  return Math.max(1, Math.round(segundos / 60));
+}
+
+// Un elemento con clase y texto. textContent y nunca innerHTML con datos:
+// los nombres vienen del volcado y de la API, y no se inyectan como HTML.
+function elemento(etiqueta, clase, texto) {
+  const nodo = document.createElement(etiqueta);
+  if (clase) nodo.className = clase;
+  if (texto !== undefined) nodo.textContent = texto;
+  return nodo;
+}
+
+// Las líneas de las tres redes con su color del GTFS. crearChipLinea solo
+// conoce las de Metro.
+function chipDeRuta(linea) {
+  const chip = elemento("span", "chip-linea", linea.numero ?? "?");
+  if (colorSeguro(linea.color)) chip.style.backgroundColor = `#${colorSeguro(linea.color)}`;
+  if (colorSeguro(linea.colorTexto)) chip.style.color = `#${colorSeguro(linea.colorTexto)}`;
+  return chip;
+}
+
+// «≈» delante cuando la hora sale de la frecuencia y no de un tren de verdad.
+function horaDePaso(paso) {
+  return `${paso.aproximado ? "≈ " : ""}${horaDeMadrid(paso.salida)}`;
+}
+
+// Cómo se sabe la hora de un tren: en vivo (punto verde), aproximada (Metro
+// sin dato en vivo) o del horario (Cercanías sin noticias de Renfe).
+function estadoDePaso(paso) {
+  const nodo = elemento("span", "ruta-estado");
+  if (paso.enVivo) {
+    nodo.appendChild(elemento("span", "punto-en-vivo"));
+    nodo.appendChild(document.createTextNode(t("ruta.enVivo")));
+  } else {
+    nodo.textContent = paso.aproximado ? t("ruta.horaAproximada") : t("ruta.segunHorario");
+  }
+  return nodo;
+}
+
+function pintarRutas() {
+  resultadoRuta.innerHTML = "";
+  const { rutas } = estadoRuta;
+
+  if (!estadoRuta.cercanias) {
+    resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.sinCercanias")));
+  }
+
+  if (rutas.length === 0 && !estadoRuta.pendientes) {
+    limpiarRutaEnMapa();
+    const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
+    resultadoRuta.appendChild(
+      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : "ruta.sinCamino"))
+    );
+    return;
+  }
+
+  const lista = elemento("ol", "ruta-tarjetas");
+  rutas.forEach((ruta) => {
+    const clave = claveDeRuta(ruta);
+    const abierta = clave === estadoRuta.abierta;
+    const trenes = ruta.pasos.filter((paso) => paso.tipo === "tren");
+
+    const tarjeta = elemento("li", "ruta-tarjeta");
+    tarjeta.classList.toggle("abierta", abierta);
+
+    const cabecera = elemento("button", "ruta-cabecera");
+    cabecera.type = "button";
+    cabecera.setAttribute("aria-expanded", String(abierta));
+
+    const fila = elemento("span", "ruta-cabecera-fila");
+    fila.appendChild(
+      elemento("span", "ruta-llegada", `${ruta.aproximada ? "≈ " : ""}${horaDeMadrid(ruta.llegada)}`)
+    );
+    fila.appendChild(
+      elemento(
+        "span",
+        "ruta-duracion",
+        t("ruta.duracion", { tiempo: duracionLegible(minutos(ruta.llegada - estadoRuta.ahora)), n: ruta.trenes })
+      )
+    );
+    cabecera.appendChild(fila);
+
+    const chips = elemento("span", "ruta-chips");
+    trenes.forEach((paso) => chips.appendChild(chipDeRuta(paso.linea)));
+    cabecera.appendChild(chips);
+
+    const primero = trenes[0];
+    if (primero) {
+      const sale = elemento("span", "ruta-primer-tren");
+      if (primero.enVivo) sale.appendChild(elemento("span", "punto-en-vivo"));
+      sale.appendChild(
+        document.createTextNode(t("ruta.saleDe", { estacion: primero.desde.nombre, hora: horaDePaso(primero) }))
+      );
+      cabecera.appendChild(sale);
+    }
+
+    cabecera.addEventListener("click", () => {
+      estadoRuta.abierta = abierta ? null : clave;
+      estadoRuta.elegidaPorTi = true;
+      pintarRutas();
+    });
+
+    tarjeta.appendChild(cabecera);
+    if (abierta) tarjeta.appendChild(espinaDeRuta(ruta));
+    lista.appendChild(tarjeta);
+  });
+  resultadoRuta.appendChild(lista);
+
+  if (estadoRuta.pendientes) {
+    const aviso = elemento("div", "ruta-afinando");
+    aviso.setAttribute("role", "status");
+    aviso.appendChild(elemento("strong", "", t("ruta.afinando")));
+    aviso.appendChild(elemento("small", "", t("ruta.afinandoDetalle")));
+    resultadoRuta.appendChild(aviso);
+  }
+
+  const enMapa = rutas.find((ruta) => claveDeRuta(ruta) === estadoRuta.abierta) ?? rutas[0];
+  if (enMapa) dibujarRutaEnMapa(enMapa);
+}
+
+// La ruta abierta: una fila por estación con la hora a la izquierda, y cada
+// tramo pintado del color de su línea, como en el plano.
+function espinaDeRuta(ruta) {
+  const pasos = elemento("ol", "ruta-pasos");
+
+  const fila = (hora, clase, titulo, color) => {
+    const item = elemento("li", `ruta-paso ${clase}`);
+    if (colorSeguro(color)) item.style.setProperty("--color-tramo", `#${colorSeguro(color)}`);
+    item.appendChild(elemento("span", "ruta-hora", hora));
+    const texto = elemento("div", "ruta-paso-texto");
+    texto.appendChild(elemento("strong", "", titulo));
+    item.appendChild(texto);
+    pasos.appendChild(item);
+    return texto;
+  };
+
+  // «Andando hasta …» con su tiempo, y si el camino no salió de las calles,
+  // que la distancia es aproximada.
+  const andando = (destino, { segundos, paseo }) =>
+    `${t("ruta.andandoHasta", { estacion: destino })} · ${duracionLegible(minutos(segundos))}${paseo.aproximado ? t("ruta.aproximada") : ""}`;
+
+  const salida = estadoRuta.paseosOrigen.get(ruta.pasos[0].desde.id);
+  if (salida?.paseo) {
+    const texto = fila(horaDeMadrid(estadoRuta.ahora), "ruta-andando", etiquetaDeExtremo(estadoRuta.origen));
+    texto.appendChild(elemento("small", "", andando(ruta.pasos[0].desde.nombre, salida)));
+  }
+
+  ruta.pasos.forEach((paso, i) => {
+    const anterior = ruta.pasos[i - 1];
+
+    if (paso.tipo === "tren") {
+      // En autobús, el número de la marquesina (decisión de Abril, A2): en
+      // Plaza de Castilla hay veinte paradas con el mismo nombre. Y sin
+      // «cambia de andén», que en una parada de autobús no hay.
+      const subida = PARADAS_POR_ID.get(paso.desde.id);
+      const enBus = subida && llevaCodigo(subida);
+      const nombre = enBus ? `${t("ficha.codigo", { codigo: codigoDeParada(subida) })} · ${paso.desde.nombre}` : paso.desde.nombre;
+      const titulo = anterior?.tipo === "tren" && !enBus ? `${nombre} · ${t("ruta.cambiaDeAnden")}` : nombre;
+      const texto = fila(horaDePaso(paso), "ruta-tren", titulo, paso.linea.color);
+
+      const linea = elemento("span", "ruta-linea");
+      linea.appendChild(chipDeRuta(paso.linea));
+      linea.appendChild(document.createTextNode(t("ruta.hacia", { destino: paso.hacia })));
+      texto.appendChild(linea);
+
+      const detalle = elemento("small", "");
+      detalle.appendChild(estadoDePaso(paso));
+      const resto = [t("ruta.nParadas", { n: paso.paradas })];
+      if (paso.estimada) resto.push(t("ruta.estimado"));
+      detalle.appendChild(document.createTextNode(` · ${resto.join(" · ")}`));
+      texto.appendChild(detalle);
+      return;
+    }
+
+    // Un pasillo entre redes. Solo se afirma lo que dice pasillos.csv: «Sal
+    // a la calle» cuando no hay forma de hacerlo por dentro, «por dentro»
+    // cuando sí, y si no se sabe, solo que se va andando.
+    const tiempo = duracionLegible(minutos(paso.segundos));
+    // Con su red detrás: de Colonia Jardín (Metro) se va a Colonia Jardín
+    // (Metro Ligero), y sin ella el paso decía «andando hasta» donde ya estás.
+    const llegada = PARADAS_POR_ID.get(paso.hasta.id);
+    // A una parada de autobús, con su número: «Cibeles» son nueve postes.
+    // ponytail: «cruza a la de enfrente» (B2) necesita saber qué acera es
+    // cada parada, y el GTFS de la EMT no trae direcciones.
+    const destinoPasillo = !llegada
+      ? paso.hasta.nombre
+      : llevaCodigo(llegada)
+        ? `${t("ficha.codigo", { codigo: codigoDeParada(llegada) })} · ${paso.hasta.nombre}`
+        : nombreEnRuta(llegada);
+    const datos = { tiempo, estacion: destinoPasillo };
+    const calle = paso.porLaCalle === true;
+    const texto = fila(
+      horaDeMadrid(paso.llegada - paso.segundos),
+      calle ? "ruta-pasillo ruta-calle" : "ruta-pasillo",
+      paso.desde.nombre
+    );
+    texto.appendChild(
+      elemento(
+        "small",
+        calle ? "ruta-sal-a-la-calle" : "",
+        calle ? t("ruta.salALaCalle", datos) : paso.porLaCalle === false ? t("ruta.porDentro", datos) : t("ruta.andandoA", datos)
+      )
+    );
+  });
+
+  // Hasta un lugar, la última estación es un paso más y el final es el sitio,
+  // con la hora de llegada a él (decisión de Abril, 2026-12-09).
+  const ultimo = ruta.pasos[ruta.pasos.length - 1];
+  const aprox = ruta.aproximada ? "≈ " : "";
+  const llegada = estadoRuta.paseosDestino.get(ultimo.hasta.id);
+  if (llegada?.paseo) {
+    const texto = fila(`${aprox}${horaDeMadrid(ruta.llegada - ruta.paseoFinal)}`, "ruta-andando", ultimo.hasta.nombre);
+    texto.appendChild(elemento("small", "", andando(etiquetaDeExtremo(estadoRuta.destino), llegada)));
+    fila(`${aprox}${horaDeMadrid(ruta.llegada)}`, "ruta-fin", etiquetaDeExtremo(estadoRuta.destino));
+  } else {
+    fila(`${aprox}${horaDeMadrid(ruta.llegada)}`, "ruta-fin", ultimo.hasta.nombre);
+  }
+
+  return pasos;
+}
+
+// El tramo de la forma de la línea (/linea/{id}/forma) entre la primera y la
+// última parada de `camino`, en el sentido que pasa por las dos en ese orden.
+// null si no tiene forma o ninguna pasa a menos de 100 m de las dos.
+async function tramoPorLasCalles(idLinea, camino) {
+  const { sentidos } = await pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(idLinea)}/forma`);
+  const [desde, hasta] = [camino[0], camino[camino.length - 1]].map(([lat, lon]) => ({ lat, lon }));
+  const metros = (punto, parada) => distanciaEnMetros({ lat: punto[0], lon: punto[1] }, parada);
+  const masCerca = (puntos, parada, desdeIndice) => {
+    let mejor = desdeIndice;
+    for (let i = desdeIndice; i < puntos.length; i++) {
+      if (metros(puntos[i], parada) < metros(puntos[mejor], parada)) mejor = i;
+    }
+    return mejor;
+  };
+  let elegido = null;
+  Object.values(sentidos).forEach((puntos) => {
+    const i = masCerca(puntos, desde, 0);
+    const j = masCerca(puntos, hasta, i);
+    const error = Math.max(metros(puntos[i], desde), metros(puntos[j], hasta));
+    if (j > i && error < 100 && (!elegido || error < elegido.error)) {
+      elegido = { error, tramo: [camino[0], ...puntos.slice(i, j + 1), camino[camino.length - 1]] };
+    }
+  });
+  return elegido?.tramo ?? null;
+}
+
+function dibujarRutaEnMapa(ruta) {
+  limpiarRutaEnMapa();
+  const puntos = [];
+  const coordenadas = (ids) =>
+    ids
+      .map((id) => PARADAS_POR_ID.get(id))
+      .filter(Boolean)
+      .map((parada) => [parada.lat, parada.lon]);
+  const punteado = (camino) =>
+    capasRutaMetro.push(
+      L.polyline(camino, { color: "#69707e", weight: 4, dashArray: "1 8", lineCap: "round" }).addTo(mapa)
+    );
+
+  const salida = estadoRuta.paseosOrigen.get(ruta.pasos[0].desde.id);
+  const llegada = estadoRuta.paseosDestino.get(ruta.pasos[ruta.pasos.length - 1].hasta.id);
+  [salida, llegada].forEach((extremo) => {
+    if (!extremo?.paseo) return;
+    punteado(extremo.paseo.puntos);
+    puntos.push(...extremo.paseo.puntos);
+  });
+  // El sitio al que vas, en tinta: tu ubicación ya tiene su marcador.
+  if (estadoRuta.destino?.tipo === "lugar") {
+    const { lat, lon } = estadoRuta.destino;
+    capasRutaMetro.push(
+      L.circleMarker([lat, lon], { radius: 8, color: "#1f2937", weight: 4, fillColor: "#ffffff", fillOpacity: 1 }).addTo(mapa)
+    );
+  }
+
+  ruta.pasos.forEach((paso) => {
+    if (paso.tipo === "tren") {
+      const camino = coordenadas(paso.recorrido);
+      const trazo = L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa);
+      capasRutaMetro.push(trazo);
+      puntos.push(...camino);
+      // El autobús, por sus calles (decisión de Abril, D1). Primero de parada
+      // a parada, y se cambia cuando llega la forma, si sigue siendo esta ruta.
+      if (paso.linea.id.startsWith("EMT-") && camino.length > 1) {
+        const capas = capasRutaMetro;
+        tramoPorLasCalles(paso.linea.id, camino)
+          .then((tramo) => tramo && capas === capasRutaMetro && trazo.setLatLngs(tramo))
+          .catch((error) => console.error("Sin la forma del autobús:", error));
+      }
+    } else {
+      const camino = coordenadas([paso.desde.id, paso.hasta.id]);
+      punteado(camino);
+      puntos.push(...camino);
+    }
+  });
+
+  // Los nodos del kit: origen y destino en el color de su línea, y los
+  // cambios en tinta, que es donde se pasa de una a otra.
+  const trenes = ruta.pasos.filter((paso) => paso.tipo === "tren");
+  trenes.forEach((paso, i) => {
+    const extremos = [[paso.desde.id, i === 0], [paso.hasta.id, i === trenes.length - 1]];
+    extremos.forEach(([id, esExtremo]) => {
+      const parada = PARADAS_POR_ID.get(id);
+      if (!parada) return;
+      capasRutaMetro.push(
+        L.circleMarker([parada.lat, parada.lon], {
+          radius: 7,
+          color: esExtremo ? `#${colorSeguro(paso.linea.color) ?? "888888"}` : "#1f2937",
+          weight: 4,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+        }).addTo(mapa)
+      );
+    });
+  });
+
+  // En móvil, por encima de la hoja: encuadrada en el mapa entero, media
+  // ruta quedaba tapada por las tarjetas.
+  if (puntos.length > 1) {
+    const hoja = consultaMovil.matches ? alturaRecogidaEnPixeles() : 0;
+    mapa.fitBounds(puntos, { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40 + hoja] });
+  }
+}
+
+// --- A PIE, POR LAS CALLES ---
+//
+// El camino andando se calcula EN EL NAVEGADOR, sobre las calles peatonales
+// de OpenStreetMap troceadas en celdas de 0,01° (unos 1,1 × 0,85 km), que
+// genera scripts/precalcular_peatonal.py en frontend/datos/peatonal/.
+//
+// Por eso y no con un servicio de rutas: la página de privacidad promete que
+// la posición exacta nunca sale del dispositivo. Lo único que sale es qué
+// celdas se piden, que es la misma precisión de ~1 km que ya manda
+// /paradas/cerca. Solo hay celdas a menos de 1,6 km de alguna estación.
+const celdasPeatonales = new Map(); // "4042_-370" -> Promise<{v: [...]}>
+
+// Pasado este número de celdas (unos 3 × 4 km) no se busca camino: quien
+// está tan lejos no va a ir andando, y el cálculo se haría notar.
+const MAXIMO_CELDAS_PASEO = 30;
+
+function cargarCeldaPeatonal(clave) {
+  if (!celdasPeatonales.has(clave)) {
+    celdasPeatonales.set(
+      clave,
+      fetch(`datos/peatonal/${clave}.json`)
+        .then((respuesta) => (respuesta.ok ? respuesta.json() : { v: [] }))
+        .catch(() => ({ v: [] }))
+    );
+  }
+  return celdasPeatonales.get(clave);
+}
+
+// Las coordenadas van en enteros de 1e-5 grados y, dentro de cada vía, como
+// diferencias con el punto anterior: así cada celda pesa una fracción.
+function decodificarVia(via) {
+  const puntos = [];
+  let lat = 0;
+  let lon = 0;
+  for (let i = 0; i < via.length; i += 2) {
+    lat += via[i];
+    lon += via[i + 1];
+    puntos.push([lat, lon]);
+  }
+  return puntos;
+}
+
+// Metros entre dos puntos en enteros de 1e-5 grados. Aproximación plana: en
+// tramos de calle el error es de milímetros.
+function metrosEntre(a, b) {
+  const dy = (a[0] - b[0]) * 1.1132;
+  const dx = (a[1] - b[1]) * 1.1132 * Math.cos((a[0] / 1e5) * (Math.PI / 180));
+  return Math.hypot(dx, dy);
+}
+
+// Dijkstra con un montículo binario. Devuelve los índices del camino o null.
+function caminoMasCorto(vecinos, inicio, fin) {
+  const distancia = new Float64Array(vecinos.length).fill(Infinity);
+  const previo = new Int32Array(vecinos.length).fill(-1);
+  const monticulo = [[0, inicio]];
+  distancia[inicio] = 0;
+
+  const subir = (i) => {
+    while (i > 0) {
+      const padre = (i - 1) >> 1;
+      if (monticulo[padre][0] <= monticulo[i][0]) break;
+      [monticulo[padre], monticulo[i]] = [monticulo[i], monticulo[padre]];
+      i = padre;
+    }
+  };
+  const bajar = (i) => {
+    for (;;) {
+      const izq = 2 * i + 1;
+      const der = izq + 1;
+      let menor = i;
+      if (izq < monticulo.length && monticulo[izq][0] < monticulo[menor][0]) menor = izq;
+      if (der < monticulo.length && monticulo[der][0] < monticulo[menor][0]) menor = der;
+      if (menor === i) break;
+      [monticulo[menor], monticulo[i]] = [monticulo[i], monticulo[menor]];
+      i = menor;
+    }
+  };
+
+  while (monticulo.length > 0) {
+    const [d, nodo] = monticulo[0];
+    const ultimo = monticulo.pop();
+    if (monticulo.length > 0) {
+      monticulo[0] = ultimo;
+      bajar(0);
+    }
+    if (d > distancia[nodo]) continue;
+    if (nodo === fin) break;
+    for (const [vecino, metros] of vecinos[nodo]) {
+      const nueva = d + metros;
+      if (nueva < distancia[vecino]) {
+        distancia[vecino] = nueva;
+        previo[vecino] = nodo;
+        monticulo.push([nueva, vecino]);
+        subir(monticulo.length - 1);
+      }
+    }
+  }
+
+  if (distancia[fin] === Infinity) {
+    return null;
+  }
+  const camino = [];
+  for (let nodo = fin; nodo !== -1; nodo = previo[nodo]) camino.push(nodo);
+  return camino.reverse();
+}
+
+// El paseo de `desde` a `hasta` ({lat, lon}): { metros, puntos, aproximado }.
+// Si no hay celdas o no se encuentra camino, la estimación de siempre (línea
+// recta con el rodeo de RODEO_CALLEJERO), marcada como aproximada.
+async function caminoAndando(desde, hasta) {
+  const aproximado = {
+    metros: distanciaEnMetros(desde, hasta) * RODEO_CALLEJERO,
+    puntos: [[desde.lat, desde.lon], [hasta.lat, hasta.lon]],
+    aproximado: true,
+  };
+
+  const celda = (grados) => Math.floor(grados * 100);
+  const filas = [Math.min(celda(desde.lat), celda(hasta.lat)) - 1, Math.max(celda(desde.lat), celda(hasta.lat)) + 1];
+  const columnas = [Math.min(celda(desde.lon), celda(hasta.lon)) - 1, Math.max(celda(desde.lon), celda(hasta.lon)) + 1];
+  const claves = [];
+  for (let f = filas[0]; f <= filas[1]; f++) {
+    for (let c = columnas[0]; c <= columnas[1]; c++) claves.push(`${f}_${c}`);
+  }
+  if (claves.length > MAXIMO_CELDAS_PASEO) {
+    return aproximado;
+  }
+
+  const celdas = await Promise.all(claves.map(cargarCeldaPeatonal));
+
+  // Los cruces se reconocen porque dos vías comparten el mismo punto exacto,
+  // también entre celdas distintas: el script parte las vías por los bordes
+  // conservando el punto del corte en las dos.
+  const indice = new Map();
+  const nodos = [];
+  const vecinos = [];
+  const nodo = (punto) => {
+    const clave = `${punto[0]},${punto[1]}`;
+    let i = indice.get(clave);
+    if (i === undefined) {
+      i = nodos.length;
+      indice.set(clave, i);
+      nodos.push(punto);
+      vecinos.push([]);
+    }
+    return i;
+  };
+  celdas.forEach(({ v }) =>
+    v.forEach((via) => {
+      const puntos = decodificarVia(via);
+      for (let i = 1; i < puntos.length; i++) {
+        const a = nodo(puntos[i - 1]);
+        const b = nodo(puntos[i]);
+        const metros = metrosEntre(puntos[i - 1], puntos[i]);
+        vecinos[a].push([b, metros]);
+        vecinos[b].push([a, metros]);
+      }
+    })
+  );
+  if (nodos.length === 0) {
+    return aproximado;
+  }
+
+  const enEnteros = (p) => [Math.round(p.lat * 1e5), Math.round(p.lon * 1e5)];
+  const masCercano = (punto) => {
+    let mejor = 0;
+    let menor = Infinity;
+    nodos.forEach((n, i) => {
+      const m = metrosEntre(n, punto);
+      if (m < menor) {
+        menor = m;
+        mejor = i;
+      }
+    });
+    return [mejor, menor];
+  };
+
+  const origen = enEnteros(desde);
+  const destino = enEnteros(hasta);
+  const [inicio, hastaInicio] = masCercano(origen);
+  const [fin, desdeFin] = masCercano(destino);
+  const camino = caminoMasCorto(vecinos, inicio, fin);
+  if (!camino) {
+    return aproximado;
+  }
+
+  let metros = hastaInicio + desdeFin;
+  for (let i = 1; i < camino.length; i++) metros += metrosEntre(nodos[camino[i - 1]], nodos[camino[i]]);
+
+  const puntos = [origen, ...camino.map((i) => nodos[i]), destino].map(([la, lo]) => [la / 1e5, lo / 1e5]);
+  return { metros, puntos, aproximado: false };
+}
+
+function limpiarRutaEnMapa() {
+  capasRutaMetro.forEach((capa) => mapa.removeLayer(capa));
+  capasRutaMetro = [];
+}
+
+// origen y destino son extremos (ver estadoRuta) o null para dejarlo vacío.
+async function abrirRutaMetro({ origen = null, destino = null } = {}) {
+  const actual = vistaVisibleAhora();
+  if (actual !== "rutaMetro") {
+    vistaAntesDeRuta = actual;
+  }
+
+  // Se suelta la parada que se estuviera mirando (y se recuerda para el
+  // Volver): sus llegadas dejarían de verse pero se seguirían pidiendo.
+  if (STOP_ID || STOP_ID_METRO || STOP_ID_CERCANIAS) {
+    paradaAntesDeRuta = PARADAS_POR_ID.get(STOP_ID ?? STOP_ID_METRO ?? STOP_ID_CERCANIAS) ?? null;
+    soltarLaParadaYVolver("rutaMetro");
+  } else {
+    // Sin parada delante, el Volver no puede apuntar a una de otra visita.
+    if (actual !== "rutaMetro") paradaAntesDeRuta = null;
+    mostrarVista("rutaMetro");
+  }
+  subtituloHeader.textContent = t("subtitulo.ruta");
+
+  // La dirección se escribe ya, aunque falte el destino. Si no, se quedaba
+  // la de la estación de la que se venía, y recargar (o el gesto de atrás)
+  // devolvía a esa estación en vez de al planificador.
+  escribirRuta(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)));
+
+  await esperarAQueCarguenLasParadas();
+  rellenarEstacionesRuta();
+  pintarLineasCerrables();
+
+  estadoRuta.origen = origen;
+  estadoRuta.destino = destino;
+  inputRutaOrigen.value = etiquetaDeExtremo(origen);
+  inputRutaDestino.value = etiquetaDeExtremo(destino);
+  cerrarSugerencias();
+
+  // El foco va al campo que falta por rellenar: es lo siguiente que se va a
+  // hacer, y con teclado o lector de pantalla no hay que ir a buscarlo.
+  // Si no falta ninguno, la ruta ya está calculada y no se enfoca nada: en
+  // el móvil enfocar un campo abre el teclado y la lista de estaciones
+  // ENCIMA del resultado que se venía a ver (crítica 2026-12-04).
+  if (!inputRutaOrigen.value) {
+    inputRutaOrigen.focus();
+  } else if (!inputRutaDestino.value) {
+    inputRutaDestino.focus();
+  }
+
+  calcularRutaMetro();
+}
+
+botonIrDesde.addEventListener("click", () => {
+  const estacion = PARADAS_POR_ID.get(STOP_ID_METRO ?? STOP_ID_CERCANIAS);
+  abrirRutaMetro({ origen: estacion ? { tipo: "estacion", parada: estacion } : null });
+});
+
+botonVolverRuta.addEventListener("click", () => {
+  // La ruta del mapa la borra mostrarVista() al salir, sea cual sea el camino.
+  if (paradaAntesDeRuta) {
+    const parada = paradaAntesDeRuta;
+    paradaAntesDeRuta = null;
+    seleccionarParada(parada);
+    return;
+  }
+
+  escribirRuta(RUTAS.busqueda());
+  mostrarVista(vistaAntesDeRuta);
+  subtituloHeader.textContent =
+    vistaAntesDeRuta === "linea" ? t("subtitulo.linea") : t("subtitulo.buscar");
+});
+
+// Al escribir, lo elegido antes deja de valer y sale la lista. Si lo escrito
+// es justo el nombre de una estación, vale sin tener que pulsarla.
+[inputRutaOrigen, inputRutaDestino].forEach((campo) => {
+  const cual = campo === inputRutaOrigen ? "origen" : "destino";
+  campo.addEventListener("input", () => {
+    const estacion = estacionPorNombre(campo.value);
+    if (estacion) {
+      elegirExtremo(campo, { tipo: "estacion", parada: estacion });
+      return;
+    }
+    estadoRuta[cual] = null;
+    pintarSugerencias(campo);
+  });
+  campo.addEventListener("focus", () => pintarSugerencias(campo));
+  campo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") cerrarSugerencias();
+    // Flecha abajo baja a la lista, como en cualquier autocompletado.
+    if (evento.key === "ArrowDown" && !listaSugerencias.hidden) {
+      evento.preventDefault();
+      listaSugerencias.querySelector("button")?.focus();
+    }
+  });
+});
+
+// Se cierra al salir de los campos y de la lista, no al pasar de uno a otra.
+document.getElementById("vista-ruta-metro").addEventListener("focusout", (evento) => {
+  const dentro = (nodo) => nodo && (listaSugerencias.contains(nodo) || nodo === inputRutaOrigen || nodo === inputRutaDestino);
+  if (!dentro(evento.relatedTarget)) cerrarSugerencias();
+});
+
+// Safari (iPhone y Mac) no da el foco a un <button> al tocarlo: el campo
+// perdía el foco sin relatedTarget, lo de arriba cerraba la lista y el click
+// caía en una lista ya oculta. Había que escribir el destino a mano
+// (reportado el 2026-12-09). Cancelar el mousedown deja el foco en el campo
+// y el click llega igual; al teclado no le afecta, que no hace mousedown.
+listaSugerencias.addEventListener("mousedown", (evento) => evento.preventDefault());
+
+botonIntercambiar.addEventListener("click", () => {
+  [estadoRuta.origen, estadoRuta.destino] = [estadoRuta.destino, estadoRuta.origen];
+  inputRutaOrigen.value = etiquetaDeExtremo(estadoRuta.origen);
+  inputRutaDestino.value = etiquetaDeExtremo(estadoRuta.destino);
+  calcularRutaMetro();
+});
+
+// La entrada principal (decisión de Abril, 2026-12-08): junto al buscador.
+// Sale desde tu estación más cercana si sabemos dónde estás.
+botonComoLlegar.addEventListener("click", () => irEnMetroA(null));
+
+botonTachar.addEventListener("click", tacharEstacion);
+inputTachar.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") tacharEstacion();
+});
+casillaPaso.addEventListener("change", calcularRutaMetro);
