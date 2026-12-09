@@ -724,8 +724,15 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   - **Príncipe Pío desviado en el volcado de julio**: la 511, la 522 y otras
     salen de Cuatro Vientos y la 541-548 de Plaza Elíptica, no del
     intercambiador. Parece un desvío por obras; sin comprobar si sigue.
-  - El paseo desde «aquí» o desde un lugar sigue yendo a estaciones de tren
-    (C1); a un pueblo sin tren cercano no se llega andando a su parada.
+  - **Andar hasta una parada de autobús** (hecho, opción B de Abril): desde
+    «aquí» o desde un lugar, a `/ruta` van también las 4 paradas de autobús
+    (EMT o interurbano) más cercanas, a menos de 1,5 km, además de las
+    estaciones. Cuatro bastan: desde cada una RAPTOR alcanza las de
+    alrededor por los pasillos de 300 m. **Privacidad**: las paradas están
+    mucho más juntas que las estaciones, así que el servidor sabe mejor
+    dónde estás; las 13 páginas de privacidad lo dicen («con un margen de
+    unos cientos de metros»; en chino, japonés y coreano, «hasta las calles
+    de alrededor», con los caracteres que ya tenían sus fuentes).
   - D1 también para ellos: `formas.json` trae 331 líneas interurbanas.
   - Tests: Moncloa → Majadahonda sale en interurbano a una hora exacta del
     horario (con el reloj fijado a un jueves; comprobado sumando 10 min a los

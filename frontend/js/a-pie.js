@@ -7,6 +7,7 @@
 // tres más próximas, para que salga algo y se vea cuánto hay que andar.
 const RADIO_ESTACIONES_CERCA = 1500;
 const MAXIMO_ESTACIONES_CERCA = 8;
+const PARADAS_BUS_CERCA = 4;
 
 // --- ACCESOS DE METRO ---
 //
@@ -65,6 +66,17 @@ async function estacionesConPaseo(extremo) {
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
   if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
+  // Y las paradas de autobús más cercanas, siempre (decisión de Abril,
+  // 2026-12-09, opción B): a un pueblo sin tren no se llegaba andando a su
+  // parada. Cuatro bastan: desde cada una RAPTOR alcanza las de alrededor
+  // por los pasillos de 300 m. Son mucho más densas que las estaciones, así
+  // que el servidor sabe mejor dónde estás; privacidad.html lo dice.
+  const paradasBus = TODAS_LAS_PARADAS.filter((parada) => parada.fuente === "EMT" || parada.fuente === "CRTM")
+    .map((parada) => [parada, distanciaEnMetros(punto, parada)])
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, PARADAS_BUS_CERCA)
+    .filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA);
+  elegidas = [...elegidas, ...paradasBus];
   const accesos = await cargarAccesos();
   const ahora = ahoraEnMadrid().segundos;
   return Promise.all(
