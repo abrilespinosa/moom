@@ -439,6 +439,55 @@ def test_en_coreano_la_interfaz_usa_noto_y_conserva_los_nombres(render):
     assert resultado["privacidad"] == "privacy-ko.html"
 
 
+def test_en_rumano_se_traducen_la_interfaz_y_los_plurales(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        Object.defineProperty(navigator, "languages", { configurable: true, value: ["ro-RO"] });
+        const detectado = idiomaInicial();
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "ro");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        responder({
+          detectado,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          paradas: [0, 1, 2, 19, 20, 100, 101, 120].map((n) => t("linea.paradas", { n })),
+          bicimad: t("bicimad.disponibles", { bicis: 2, anclajes: 20 }),
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """)
+
+    assert resultado["detectado"] == "ro"
+    assert resultado["lang"] == resultado["opcion"] == "ro"
+    assert resultado["boton"] == "RO"
+    assert resultado["placeholder"] == "Caută o stație sau o linie…"
+    assert "Stații" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "Vi, Sâ"
+    assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["paradas"] == [
+        "0 stații", "1 stație", "2 stații", "19 stații",
+        "20 de stații", "100 de stații", "101 stații", "120 de stații",
+    ]
+    assert resultado["bicimad"] == "2 biciclete · 20 de locuri libere"
+    assert resultado["privacidad"] == "privacy-ro.html"
+
+
 def test_en_espanol_por_defecto_en_los_tests(render):
     resultado = render("""responder({ idioma: IDIOMA, placeholder: document.getElementById("input-buscar").placeholder });""")
     assert resultado == {"idioma": "es", "placeholder": "Buscar parada o línea..."}

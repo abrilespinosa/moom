@@ -42,7 +42,8 @@
 //      planificador) sin cambiar de nombre, y las .woff2 van con caché primero.
 // v15: la versión en neerlandés añade privacy-nl.html.
 // v16: la versión en coreano añade privacy-ko.html.
-const VERSION = "moom-v16";
+// v17: la versión en rumano añade privacy-ro.html.
+const VERSION = "moom-v17";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -64,6 +65,7 @@ const CONCHA = [
   "/privacy-ja.html",
   "/privacy-nl.html",
   "/privacy-ko.html",
+  "/privacy-ro.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
