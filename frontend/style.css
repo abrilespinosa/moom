@@ -10,6 +10,26 @@
    o como aro, siempre con texto oscuro encima (10:1), y para texto naranja
    sobre blanco va la variante oscura (5.5:1). */
 :root {
+  /* --- ESCALA TIPOGRÁFICA (2026-12-09) ---
+     Seis pasos y nada más. Antes había 16 tamaños, la mayoría a 1px unos de
+     otros (12, 12,5 y 13; 14 y 15; 17 y 18): demasiado parecidos para leerse
+     como niveles distintos y demasiados para elegir bien al añadir algo. Cada
+     uno se redondeó al paso más cercano; los chips de 9 y 10px subieron a 11,
+     que es el mínimo que se lee en un móvil.
+
+     Fuera de la escala, a propósito:
+     - --texto-campo, 16px: por debajo, Safari en iOS hace zoom al enfocar un
+       campo y descuadra la página. Solo para <input> y <select>.
+     - El número de llegada en móvil (24px) y su «Llegando» (20px), revisados
+       con la autora el 2026-12-05: ver el bloque «EL NÚMERO, EN LA CALLE».
+     - Los 20px del +/− del zoom de Leaflet, que son un icono, no texto. */
+  --texto-xs: 11px;
+  --texto-s: 13px;
+  --texto-m: 15px;
+  --texto-l: 17px;
+  --texto-xl: 22px;
+  --texto-xxl: 28px;
+  --texto-campo: 16px;
   --acento: #f5a623;
   --acento-texto: #9a5b00;
   --acento-suave: #fff7e6; /* «Crema» del kit de marca: hover y fila seleccionada */
@@ -243,7 +263,7 @@ body {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.82);
   color: var(--texto);
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -276,7 +296,7 @@ body {
   inset: -6px 0;
   width: 100%;
   opacity: 0;
-  font-size: 16px;
+  font-size: var(--texto-campo);
   cursor: pointer;
 }
 
@@ -306,7 +326,7 @@ body {
 #subtitulo-header {
   margin: 0;
   padding: 12px 16px 0 16px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -339,7 +359,7 @@ body {
   background: var(--acento);
   color: var(--texto-sobre-acento);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-weight: 600;
   cursor: pointer;
 }
@@ -357,7 +377,7 @@ body {
   min-height: 44px;
   box-sizing: border-box;
   padding: 11px 12px 11px 38px;
-  font-size: 15px;
+  font-size: var(--texto-m);
   border: none;
   border-radius: var(--radio-pequeno);
   background-color: var(--gris-superficie);
@@ -418,7 +438,7 @@ body {
   background: none;
   border-radius: 11px;
   color: var(--texto-suave);
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-family: inherit;
   cursor: pointer;
   transition: background 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out),
@@ -494,7 +514,7 @@ body {
   padding: 12px 14px;
   cursor: pointer;
   border-radius: var(--radio-medio);
-  font-size: 15px;
+  font-size: var(--texto-m);
   background: var(--superficie);
   box-shadow: var(--sombra-sutil);
   /* Asimétrico a propósito: soltar puede permitirse 0.16s, pero la respuesta
@@ -529,7 +549,7 @@ body {
   padding: 10px 6px 2px 6px;
   background: none;
   cursor: default;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: bold;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -566,7 +586,7 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 -6L52 86M58 -6L84 86M96 -6L112 86M0 22L124 6M0 52L124 34M0 80L124 64'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fde7c0' stroke-width='1.5'%3E%3Cpath d='M36 -6L66 86M78 -6L98 86M0 38L124 20'/%3E%3C/g%3E%3C/svg%3E")
     right center / auto 100% no-repeat;
   cursor: default;
-  font-size: 13px;
+  font-size: var(--texto-s);
   line-height: 1.45;
   color: var(--texto);
 }
@@ -612,7 +632,7 @@ body {
   height: 18px;
   padding: 0 4px;
   border-radius: 5px;
-  font-size: 10px;
+  font-size: var(--texto-xs);
   font-weight: 700;
   background-color: #0178bc; /* azul EMT; los demás llegan en línea */
   color: #fff;
@@ -624,27 +644,27 @@ body {
   max-width: 38%;
   margin-inline-start: auto;
   text-align: end;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   line-height: 1.3;
   color: var(--texto-suave);
 }
 
 .tiempo-favorito b {
   display: block;
-  font-size: 17px;
+  font-size: var(--texto-l);
   font-weight: 700;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
 }
 
 .tiempo-favorito b.es-texto {
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--acento-texto);
 }
 
 .tiempo-favorito small {
   display: block;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -689,13 +709,13 @@ body {
 
 .codigo-en-ficha {
   margin-inline-end: 3px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
 .chips-mas {
   margin-inline-start: 2px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 600;
   color: var(--texto-suave);
 }
@@ -703,7 +723,7 @@ body {
 .resultado-linea .tarjeta-linea {
   width: 34px;
   height: 34px;
-  font-size: 12px;
+  font-size: var(--texto-s);
 }
 
 .resultado-linea .titulo {
@@ -714,7 +734,7 @@ body {
 }
 
 .resultado-linea .subtitulo {
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -732,7 +752,7 @@ body {
   background: none;
   border: none;
   color: var(--acento-texto);
-  font-size: 14px;
+  font-size: var(--texto-m);
   cursor: pointer;
   /* 44px de alto en todos los tamaños (Regla del Pulgar): con padding 0
      medía 17px, y en una tableta apaisada, que es táctil y usa el diseño de
@@ -811,13 +831,13 @@ body {
 
 #nombre-linea {
   font-weight: bold;
-  font-size: 14px;
+  font-size: var(--texto-m);
   color: var(--texto);
   line-height: 1.25;
 }
 
 #fuente-linea {
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
   margin-top: 1px;
 }
@@ -841,7 +861,7 @@ body {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  font-size: 12.5px;
+  font-size: var(--texto-s);
   font-family: inherit;
   border: none;
   border-radius: 11px; /* 14 de la bandeja menos sus 3 de relleno */
@@ -868,7 +888,7 @@ body {
 
 #titulo-recorrido {
   padding: 16px 16px 0 16px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: bold;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -891,7 +911,7 @@ body {
   padding: 9px 10px;
   border-radius: 12px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto);
 }
 
@@ -904,7 +924,7 @@ body {
   width: 22px;
   text-align: end;
   color: #9a9aa0;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -963,7 +983,7 @@ body {
   position: relative;
   border: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 700;
   cursor: pointer;
 }
@@ -981,7 +1001,7 @@ body {
 
 #nombre-parada-actual {
   font-weight: bold;
-  font-size: 15px;
+  font-size: var(--texto-m);
   color: var(--texto);
   line-height: 1.25;
 }
@@ -991,7 +1011,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   column-gap: 6px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -1017,7 +1037,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px 0 16px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -1080,7 +1100,7 @@ body {
   min-width: 24px;
   height: 24px;
   padding: 0 5px;
-  font-size: 12px;
+  font-size: var(--texto-s);
 }
 
 #lista-llegadas {
@@ -1190,7 +1210,7 @@ body {
 }
 
 #lista-recorrido.con-espina .nombre {
-  font-size: 14px;
+  font-size: var(--texto-m);
 }
 
 /* La forma la comparte con .chip-linea, arriba. Aquí solo el tamaño y el
@@ -1201,7 +1221,7 @@ body {
   height: 40px;
   background-color: #0178bc;
   color: white;
-  font-size: 14px;
+  font-size: var(--texto-m);
 }
 
 .tarjeta-info {
@@ -1220,7 +1240,7 @@ body {
    solo en 2px, así que leían como el mismo nivel y la tarjeta parecía tener
    dos títulos. Ahora se separan por tamaño, peso Y color a la vez. */
 .tarjeta-destino {
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-weight: 600;
   color: var(--texto);
   white-space: nowrap;
@@ -1234,7 +1254,7 @@ body {
   /* 22 y no 26: con 26 el número y «Llegando» se comían la tarjeta y el
      destino quedaba en segundo plano (revisado con la autora el
      2026-12-05). */
-  font-size: 22px;
+  font-size: var(--texto-xl);
   font-weight: 700;
   color: var(--texto);
   margin-top: 3px;
@@ -1248,7 +1268,7 @@ body {
 }
 
 .tiempo-proximo .unidad {
-  font-size: 13px;
+  font-size: var(--texto-s);
   margin-inline-start: 2px;
 }
 
@@ -1263,14 +1283,14 @@ body {
    no es urgente. */
 .tiempo-proximo.llegando {
   color: var(--acento-texto);
-  font-size: 18px;
+  font-size: var(--texto-l);
 }
 
 /* La etiqueta delante de las píldoras: sin ella, «Llegando» con «1 min»
    debajo se leía como una contradicción. */
 .tiempos-luego {
   margin-inline-end: 2px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -1289,7 +1309,7 @@ body {
 
 .nota-no-llegas {
   margin-inline-start: 8px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   letter-spacing: 0;
   font-weight: 600;
   color: var(--texto);
@@ -1329,7 +1349,7 @@ body {
 }
 
 .nota-cercanias {
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 600;
   color: var(--texto-suave);
 }
@@ -1344,7 +1364,7 @@ body {
 
 /* «C4b» son tres caracteres en un círculo de 28px. */
 .circulo-cercanias {
-  font-size: 9px;
+  font-size: var(--texto-xs);
   letter-spacing: -0.2px;
 }
 
@@ -1352,7 +1372,7 @@ body {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--gris-superficie);
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 600;
   color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
@@ -1375,7 +1395,7 @@ body {
   border-radius: var(--radio-pequeno);
   background: var(--acento-suave);
   color: var(--acento-texto);
-  font-size: 13px;
+  font-size: var(--texto-s);
   line-height: 1.35;
 }
 
@@ -1391,14 +1411,14 @@ body {
   list-style: none;
   padding: 14px 16px;
   color: var(--texto-suave);
-  font-size: 13px;
+  font-size: var(--texto-s);
   line-height: 1.45;
 }
 
 #mensaje-vacio {
   padding: 20px 16px;
   color: var(--texto-suave);
-  font-size: 13px;
+  font-size: var(--texto-s);
   text-align: center;
 }
 
@@ -1430,7 +1450,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: bold;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
@@ -1446,7 +1466,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: bold;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
@@ -1915,7 +1935,7 @@ body {
   /* 16px es el umbral por debajo del cual Safari en iOS hace zoom
      automático al enfocar un campo, descuadrando toda la página. */
   #input-buscar {
-    font-size: 16px;
+    font-size: var(--texto-campo);
   }
 
   /* --- EL NÚMERO, EN LA CALLE ---
@@ -1935,7 +1955,7 @@ body {
   }
 
   .tiempo-proximo .unidad {
-    font-size: 14px;
+    font-size: var(--texto-m);
   }
 
   .tiempo-proximo.llegando {
@@ -1991,7 +2011,7 @@ body {
 .distancia-andando {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
 }
@@ -2052,7 +2072,7 @@ body {
      su trazo: sin esto asomaban por encima del pie al desplazar la lista. */
   z-index: 2;
   padding: 10px 16px 12px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   /* Fondo opaco: si no, los resultados se leen por debajo al desplazarse. */
   background: var(--superficie);
   border-top: 1px solid var(--separador);
@@ -2123,7 +2143,7 @@ body {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--texto-s);
   cursor: pointer;
 }
 
@@ -2303,7 +2323,7 @@ body {
 #horarios-linea summary,
 #afluencia-linea summary {
   padding: 12px 14px;
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-weight: 600;
   cursor: pointer;
   /* El triángulo por defecto de Safari se sale del sistema visual; se quita
@@ -2345,7 +2365,7 @@ body {
   border-radius: var(--radio-pequeno);
   background: var(--acento-suave);
   color: var(--acento-texto);
-  font-size: 12px;
+  font-size: var(--texto-s);
   line-height: 1.45;
 }
 
@@ -2374,7 +2394,7 @@ body {
   border-radius: var(--radio-pequeno);
   background: var(--acento-suave);
   color: var(--acento-texto);
-  font-size: 13px;
+  font-size: var(--texto-s);
   line-height: 1.45;
 }
 
@@ -2397,7 +2417,7 @@ body {
 
 .afluencia-titular {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: var(--texto-m);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -2407,7 +2427,7 @@ body {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -2420,7 +2440,7 @@ body {
   color: var(--texto);
   /* 16px: por debajo, Safari en iOS hace zoom al enfocar. */
   font: inherit;
-  font-size: 16px;
+  font-size: var(--texto-campo);
 }
 
 .afluencia-barras {
@@ -2477,7 +2497,7 @@ body {
 .afluencia-barras .etiqueta {
   height: 16px;
   padding-top: 3px;
-  font-size: 10px;
+  font-size: var(--texto-xs);
   color: var(--texto-suave);
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -2487,7 +2507,7 @@ body {
   display: flex;
   gap: 12px;
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   color: var(--texto-suave);
 }
 
@@ -2505,12 +2525,12 @@ body {
 
 .afluencia-sugerencia {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--texto-s);
 }
 
 .afluencia-nota {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--texto-s);
   line-height: 1.45;
   color: var(--texto-suave);
 }
@@ -2518,18 +2538,18 @@ body {
 .horarios-vacio {
   margin: 0;
   color: var(--texto-suave);
-  font-size: 13px;
+  font-size: var(--texto-s);
 }
 
 .horario-destino {
   margin: 14px 0 8px;
-  font-size: 13px;
+  font-size: var(--texto-s);
   font-weight: 600;
 }
 
 .horario-dias {
   margin: 10px 0 6px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2553,7 +2573,7 @@ body {
   border-radius: 8px;
   background: var(--fondo);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--texto-s);
   /* Cifras de ancho fijo: en una rejilla de horas, si no, las columnas
      bailan y la tabla se lee peor. */
   font-variant-numeric: tabular-nums;
@@ -2573,7 +2593,7 @@ body {
   gap: 12px;
   padding: 7px 0;
   border-bottom: 1px solid var(--separador);
-  font-size: 13px;
+  font-size: var(--texto-s);
 }
 
 .horario-franjas li:last-child {
@@ -2608,7 +2628,7 @@ body {
   border-radius: 12px;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--texto-s);
   font-weight: 500;
   color: var(--texto-suave);
   cursor: pointer;
@@ -2643,7 +2663,7 @@ body {
 .enlace-horario {
   display: inline-block;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--acento-texto);
 }
 
@@ -2657,7 +2677,7 @@ body {
   margin-top: 4px;
   padding: 3px 9px 3px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -2735,7 +2755,7 @@ body {
   background: var(--gris-superficie);
   color: var(--texto-suave);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--texto-s);
   font-weight: 600;
   text-align: start;
   cursor: pointer;
@@ -2770,7 +2790,7 @@ body {
 #boton-incidencias::after {
   content: "›";
   margin-inline-start: auto;
-  font-size: 17px;
+  font-size: var(--texto-l);
   opacity: 0.6;
 }
 
@@ -2791,7 +2811,7 @@ body {
 
 #titulo-incidencias {
   margin: 8px 0 12px;
-  font-size: 15px;
+  font-size: var(--texto-m);
   font-weight: 600;
 }
 
@@ -2828,7 +2848,7 @@ body {
 .incidencia-estado {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--gris-superficie);
@@ -2848,21 +2868,21 @@ body {
 }
 
 .incidencia-fechas {
-  font-size: 11px;
+  font-size: var(--texto-xs);
   color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
 }
 
 .incidencia-titulo {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-weight: 600;
   line-height: 1.35;
 }
 
 .incidencia-descripcion {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--texto-s);
   line-height: 1.5;
   color: var(--texto-suave);
 }
@@ -2870,7 +2890,7 @@ body {
 .incidencia-enlace {
   display: inline-block;
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--acento-texto);
 }
 
@@ -2887,7 +2907,7 @@ body {
 
 .informacion-titulo {
   margin: 14px 0 2px;
-  font-size: 17px;
+  font-size: var(--texto-l);
   font-weight: 700;
   color: var(--texto);
 }
@@ -2896,7 +2916,7 @@ body {
    fecha delante es una mentira, y al pie no lo lee nadie. */
 .informacion-vigencia {
   margin: 2px 0 10px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -2933,7 +2953,7 @@ body {
 
 .ficha-titulo {
   display: block;
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-weight: 600;
   color: var(--texto);
 }
@@ -2941,7 +2961,7 @@ body {
 .ficha-detalle {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -2953,14 +2973,14 @@ body {
   border-radius: 999px;
   background: var(--gris-superficie);
   color: var(--texto-suave);
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .tarifa-grupo {
   margin: 16px 0 6px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2991,21 +3011,21 @@ body {
 .tarifa-que {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--texto-m);
   color: var(--texto);
 }
 
 .tarifa-nota {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
 /* Tabular para que las comas de los precios queden en columna. */
 .tarifa-precio {
   flex-shrink: 0;
-  font-size: 15px;
+  font-size: var(--texto-m);
   font-weight: 700;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
@@ -3056,7 +3076,7 @@ body {
 /* Con texto debajo, como los filtros de red: solo con el icono no se sabía
    qué hacía sin pasar el ratón por encima (crítica 2026-12-04). */
 .accesibles-etiqueta {
-  font-size: 12px;
+  font-size: var(--texto-s);
   line-height: 1.2;
 }
 
@@ -3084,7 +3104,7 @@ body {
   border-radius: var(--radio-pequeno);
   background: var(--gris-superficie);
   color: var(--texto-suave);
-  font-size: 12px;
+  font-size: var(--texto-s);
   line-height: 1.4;
 }
 
@@ -3108,7 +3128,7 @@ body {
   border-radius: var(--radio-pequeno);
   background: var(--superficie);
   box-shadow: var(--sombra-sutil);
-  font-size: 13px;
+  font-size: var(--texto-s);
   line-height: 1.5;
   color: var(--texto-suave);
 }
@@ -3147,7 +3167,7 @@ body {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--texto-m);
   color: var(--acento-texto);
   cursor: pointer;
   text-align: start;
@@ -3181,7 +3201,7 @@ body {
 .ruta-campo {
   grid-column: 1;
   display: block;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -3194,7 +3214,7 @@ body {
   margin-top: 4px;
   padding: 11px 12px;
   /* 16px: por debajo, Safari en iOS hace zoom al enfocar. */
-  font-size: 16px;
+  font-size: var(--texto-campo);
   border: 0;
   border-radius: var(--radio-pequeno);
   background: var(--gris-superficie);
@@ -3216,7 +3236,7 @@ body {
   border: 0;
   border-radius: var(--radio-pequeno);
   background: var(--gris-superficie);
-  font-size: 18px;
+  font-size: var(--texto-l);
   color: var(--texto);
   cursor: pointer;
 }
@@ -3239,7 +3259,7 @@ body {
 
 .ruta-sugerencias .grupo-sugerencias {
   padding: 10px 8px 2px;
-  font-size: 11px;
+  font-size: var(--texto-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -3257,7 +3277,7 @@ body {
   border-radius: 10px;
   background: none;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--texto-m);
   color: var(--texto);
   text-align: start;
   cursor: pointer;
@@ -3271,7 +3291,7 @@ body {
 
 .ruta-sugerencias button small {
   color: var(--texto-suave);
-  font-size: 13px;
+  font-size: var(--texto-s);
   /* El barrio se corta antes que el nombre. */
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3281,7 +3301,7 @@ body {
 
 #ruta-ajustes {
   margin-top: 12px;
-  font-size: 14px;
+  font-size: var(--texto-m);
 }
 
 #ruta-ajustes summary {
@@ -3294,7 +3314,7 @@ body {
 
 .ruta-ajuste-titulo {
   margin: 12px 0 6px;
-  font-size: 12px;
+  font-size: var(--texto-s);
   font-weight: 600;
   color: var(--texto-suave);
 }
@@ -3309,7 +3329,7 @@ body {
 .chip-linea.chip-cerrable {
   min-width: 40px;
   height: 40px;
-  font-size: 14px;
+  font-size: var(--texto-m);
   font-family: inherit;
   cursor: pointer;
 }
@@ -3364,7 +3384,7 @@ body {
   border-radius: 18px;
   background: var(--superficie);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto);
   cursor: pointer;
 }
@@ -3374,7 +3394,7 @@ body {
   gap: 8px;
   align-items: flex-start;
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto);
 }
 
@@ -3392,7 +3412,7 @@ body {
 
 .ruta-mensaje {
   margin: 16px 0;
-  font-size: 14px;
+  font-size: var(--texto-m);
   color: var(--texto-suave);
 }
 
@@ -3441,14 +3461,14 @@ body {
 }
 
 .ruta-llegada {
-  font-size: 28px;
+  font-size: var(--texto-xxl);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .ruta-duracion {
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -3463,7 +3483,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--texto-s);
 }
 
 /* Hora en vivo. Siempre con la palabra al lado: el color solo no basta. */
@@ -3492,7 +3512,7 @@ body {
 }
 
 .ruta-hora {
-  font-size: 13px;
+  font-size: var(--texto-s);
   font-weight: 600;
   text-align: end;
   white-space: nowrap;
@@ -3558,11 +3578,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 15px;
+  font-size: var(--texto-m);
 }
 
 .ruta-paso-texto small {
-  font-size: 13px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
@@ -3570,7 +3590,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--texto-m);
 }
 
 .ruta-sal-a-la-calle {
@@ -3590,17 +3610,17 @@ body {
   padding: 12px 14px;
   border: 1px dashed var(--borde-fuerte);
   border-radius: 18px;
-  font-size: 14px;
+  font-size: var(--texto-m);
 }
 
 .ruta-afinando small {
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
 .ruta-nota {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--texto-s);
   color: var(--texto-suave);
 }
 
