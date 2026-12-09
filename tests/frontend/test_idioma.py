@@ -389,6 +389,56 @@ def test_en_neerlandes_se_traducen_la_interfaz_y_los_formatos(render):
     assert resultado["privacidad"] == "privacy-nl.html"
 
 
+def test_en_coreano_la_interfaz_usa_noto_y_conserva_los_nombres(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        const detectados = ["ko", "ko-KR"].map((preferido) => {
+          Object.defineProperty(navigator, "languages", { configurable: true, value: [preferido] });
+          return idiomaInicial();
+        });
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "ko");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+        const fuentes = await document.fonts.load('400 16px "Noto Sans KR"', "곧 도착");
+        responder({
+          detectados,
+          lang: document.documentElement.lang,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          boton: document.getElementById("idioma-actual").textContent,
+          opcion: document.getElementById("boton-idioma").value,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+                    .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          duracion: duracionLegible(67),
+          fuente: fuentes.some((fuente) => fuente.status === "loaded"),
+          familia: getComputedStyle(document.body).fontFamily,
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """)
+
+    assert resultado["detectados"] == ["ko", "ko"]
+    assert resultado["lang"] == resultado["opcion"] == "ko"
+    assert resultado["boton"] == "KO"
+    assert resultado["placeholder"] == "정류장 또는 노선 검색…"
+    assert "정류장" in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == "금, 토"
+    assert resultado["precio"] == "1.50 € ~ 2.00 €"
+    assert resultado["duracion"] == "1시간 7분"
+    assert resultado["fuente"]
+    assert resultado["familia"].index("Inter") < resultado["familia"].index("Noto Sans KR")
+    assert resultado["privacidad"] == "privacy-ko.html"
+
+
 def test_en_espanol_por_defecto_en_los_tests(render):
     resultado = render("""responder({ idioma: IDIOMA, placeholder: document.getElementById("input-buscar").placeholder });""")
     assert resultado == {"idioma": "es", "placeholder": "Buscar parada o línea..."}
