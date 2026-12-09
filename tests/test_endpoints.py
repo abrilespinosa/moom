@@ -527,3 +527,40 @@ def test_la_forma_de_una_linea_sigue_las_calles_en_los_dos_sentidos():
 def test_una_linea_sin_forma_o_inexistente():
     assert cliente.get("/linea/METRO-4__2___/forma").json() == {"sentidos": {}}
     assert cliente.get("/linea/no-existe/forma").status_code == 404
+
+
+def test_el_enlace_de_un_aviso_solo_pasa_si_es_de_la_emt():
+    """Va a un href: un «javascript:» o un dominio ajeno no deben llegar."""
+    real = "http://feeds.emtmadrid.es:8082/docs/aviso.pdf"
+    assert bus._enlace_seguro(real) == real
+    assert bus._enlace_seguro("https://www.emtmadrid.es/x.pdf")
+    for malo in (
+        "javascript:alert(1)",
+        # Con host de la EMT: solo lo para la comprobación del esquema.
+        "javascript://www.emtmadrid.es/%0Aalert(1)",
+        "data:text/html,<script>",
+        "https://ejemplo.com/x.pdf",
+        "https://evilemtmadrid.es/x.pdf",
+        "https://emtmadrid.es.ejemplo.com/x.pdf",
+        "http://[::1",
+        None,
+        "",
+    ):
+        assert bus._enlace_seguro(malo) is None, malo
+
+
+def test_una_redireccion_de_emt_es_un_fallo_y_no_se_sigue():
+    """Las credenciales van en cabeceras propias, que requests no quita al
+    cambiar de host: un 3xx tiene que cortarse, no seguirse."""
+    import requests
+    from backend import emt_client
+
+    redireccion = requests.Response()
+    redireccion.status_code = 302
+    redireccion.headers["location"] = "https://ejemplo.com/"
+    with pytest.raises(requests.RequestException):
+        emt_client._sin_redirecciones(redireccion)
+
+    normal = requests.Response()
+    normal.status_code = 200
+    emt_client._sin_redirecciones(normal)

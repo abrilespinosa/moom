@@ -623,7 +623,7 @@ async function actualizarAutobuses() {
 
       const iconoLinea = L.divIcon({
         className: "icono-bus",
-        html: `<div class="circulo-bus">${bus.line}</div>`,
+        html: `<div class="circulo-bus">${escaparHTML(bus.line)}</div>`,
         iconSize: [30, 30],
       });
 
@@ -846,7 +846,7 @@ async function actualizarTrenesMetro() {
 
         const iconoTren = L.divIcon({
           className: "icono-bus", // misma clase "neutralizadora" que ya usas en buses (quita el fondo blanco por defecto de Leaflet)
-          html: `<div class="circulo-tren" style="background-color:#${color}; color:#${colorTexto};">${numeroLinea}</div>`,
+          html: `<div class="circulo-tren" style="background-color:#${color}; color:#${colorTexto};">${escaparHTML(numeroLinea)}</div>`,
           iconSize: [28, 28],
         });
 
@@ -854,7 +854,7 @@ async function actualizarTrenesMetro() {
           icon: iconoTren,
           zIndexOffset: Z_INDEX_VEHICULOS,
         }).addTo(mapa);
-        marcador.bindTooltip(t("tren.sentido", { destino }));
+        marcador.bindTooltip(escaparHTML(t("tren.sentido", { destino })));
 
         marcadoresTrenesActuales.push(marcador);
       });

@@ -113,6 +113,22 @@ def _guardar_en_cache(cache, clave, valor):
 
     cache[clave] = valor
 
+def _sin_redirecciones(respuesta):
+    """Un 3xx de EMT es un fallo, no un sitio al que ir.
+
+    requests quita Authorization al saltar de host, pero NO las cabeceras
+    propias: email, password y accessToken viajarían al destino de la
+    redirección. Por eso las dos llamadas van con allow_redirects=False, y
+    esto convierte el 3xx en error (raise_for_status solo salta con 4xx/5xx).
+    Al ser RequestException, el manejador de main.py lo vuelve un 503.
+    """
+    if respuesta.is_redirect:
+        raise requests.HTTPError(
+            f"EMT respondió {respuesta.status_code} con redirección; no se sigue",
+            response=respuesta,
+        )
+
+
 def _token_sigue_siendo_valido():
     """
     Comprueba si el token que tenemos guardado todavía se puede usar,
@@ -149,7 +165,10 @@ def obtener_token():
         "password": PASSWORD,
     }
 
-    respuesta = _sesion.get(LOGIN_URL, headers=headers, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(
+        LOGIN_URL, headers=headers, timeout=TIMEOUT_SEGUNDOS, allow_redirects=False
+    )
+    _sin_redirecciones(respuesta)
     respuesta.raise_for_status()
 
     datos = respuesta.json()
@@ -157,8 +176,14 @@ def obtener_token():
     try:
         token = datos["data"][0]["accessToken"]
     except (KeyError, IndexError):
-        print("Respuesta inesperada de la API, revisa el JSON completo:")
-        print(datos)
+        # Solo el código y la descripción: el cuerpo entero puede llevar el
+        # token o datos de la cuenta, y acabaría en los registros de Vercel.
+        print(
+            "Respuesta inesperada del login de EMT:",
+            datos.get("code") if isinstance(datos, dict) else type(datos).__name__,
+            datos.get("description") if isinstance(datos, dict) else "",
+            flush=True,
+        )
         raise
 
     # Guardamos el nuevo token y el momento en que lo conseguimos,
@@ -213,8 +238,10 @@ def obtener_llegadas_parada(stop_id):
     }
 
     respuesta = _sesion.post(
-        url, headers=headers, json=cuerpo, timeout=TIMEOUT_SEGUNDOS
+        url, headers=headers, json=cuerpo, timeout=TIMEOUT_SEGUNDOS,
+        allow_redirects=False,
     )
+    _sin_redirecciones(respuesta)
     respuesta.raise_for_status()
     
     datos = respuesta.json()

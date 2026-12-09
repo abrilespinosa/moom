@@ -14,6 +14,8 @@ Luego puedes visitar en el navegador, por ejemplo:
     http://127.0.0.1:8000/parada/72
 """
 
+import os
+
 import requests
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,7 +26,16 @@ from backend.endpoints import bicimad, bus, cercanias, direcciones, metro, parad
 # Esta variable "app" es el corazón de FastAPI: representa nuestro servidor.
 # Uvicorn (el programa que lo ejecuta) busca específicamente una variable
 # llamada "app" en este archivo.
-app = FastAPI(title="Moom API")
+# Swagger y ReDoc cargan JavaScript de jsDelivr, sin integridad, y se
+# ejecutaría en el origen de Moom con acceso a su localStorage. Fuera en
+# producción (Vercel define VERCEL=1 al ejecutar); en local siguen en /docs.
+# openapi.json se queda: es solo JSON.
+EN_VERCEL = bool(os.environ.get("VERCEL"))
+app = FastAPI(
+    title="Moom API",
+    docs_url=None if EN_VERCEL else "/docs",
+    redoc_url=None if EN_VERCEL else "/redoc",
+)
 
 # CORS solo para desarrollo. En el despliegue el frontend y la API comparten
 # dominio (la API cuelga de /api, ver vercel.json), así que el navegador ni

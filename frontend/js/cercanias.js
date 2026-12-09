@@ -102,7 +102,8 @@ function pintarTrenesCercanias(trenes) {
       icon: icono,
       zIndexOffset: Z_INDEX_VEHICULOS,
     }).addTo(mapa);
-    marcador.bindTooltip(t("tren.sentido", { destino: tren.destino ?? "" }));
+    // Leaflet mete la cadena como HTML; el destino viene de fuera.
+    marcador.bindTooltip(escaparHTML(t("tren.sentido", { destino: tren.destino ?? "" })));
     marcadoresTrenesActuales.push(marcador);
   });
 }
