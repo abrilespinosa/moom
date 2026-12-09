@@ -40,7 +40,8 @@
 // v13: la versión en japonés añade privacy-ja.html.
 // v14: los subconjuntos de Noto chino y japonés ganan glifos (lugares del
 //      planificador) sin cambiar de nombre, y las .woff2 van con caché primero.
-const VERSION = "moom-v14";
+// v15: la versión en neerlandés añade privacy-nl.html.
+const VERSION = "moom-v15";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -60,6 +61,7 @@ const CONCHA = [
   "/privacy-zh.html",
   "/privacy-pl.html",
   "/privacy-ja.html",
+  "/privacy-nl.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
