@@ -415,3 +415,11 @@ def test_la_bici_va_entre_las_demas_pero_nunca_la_primera(render):
     assert "parada" not in resultado["filas"][0].lower(), "en bici no hay paradas"
     assert resultado["puntos"] == [[40.409, -3.701], [40.426, -3.701]]
     assert resultado["color"].upper() == "#006CE0"
+
+
+def test_la_tarjeta_cuenta_transbordos_y_no_trenes(render):
+    """Con autobús y bici, «1 tren» era falso: se cuentan los transbordos."""
+    resultado = render("""
+        responder([1, 2, 3].map((n) => t("ruta.duracion", { tiempo: "9 min", n })));
+    """)
+    assert resultado == ["9 min · directo", "9 min · 1 transbordo", "9 min · 2 transbordos"]
