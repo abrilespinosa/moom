@@ -81,3 +81,23 @@ def test_colon_y_recoletos_van_por_la_calle():
     from backend.endpoints.ruta import POR_LA_CALLE
     assert POR_LA_CALLE[frozenset(("est_4_58", "cer_18001"))] is True
     assert POR_LA_CALLE[frozenset(("est_4_11", "cer_18101"))] is False
+
+
+def test_la_rejilla_encuentra_lo_mismo_que_todas_contra_todas(red):
+    """
+    pasillos() solo compara cada estación con las de las celdas vecinas. Si la
+    celda saliera más estrecha que RADIO_PASILLO, se perderían parejas sin que
+    nada fallase: se comprueba contra la comparación de todas con todas.
+    """
+    from backend.planificador import RADIO_PASILLO, distancia_metros
+
+    candidatas = [e for e in ESTACIONES if red_de(e)]
+    esperadas = {
+        frozenset((a["id"], b["id"]))
+        for i, a in enumerate(candidatas)
+        for b in candidatas[i + 1:]
+        if red_de(a) != red_de(b) and distancia_metros(a, b) <= RADIO_PASILLO
+    }
+    sin_ajustes = pasillos(ESTACIONES, {})
+    halladas = {frozenset((a, b)) for a, otras in sin_ajustes.items() for b, _ in otras}
+    assert halladas == esperadas and len(esperadas) > 20

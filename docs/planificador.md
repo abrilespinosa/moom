@@ -342,8 +342,11 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
   normal en una vía.
 - Origen y destino son estaciones; «desde donde estoy» vendrá con la
   interfaz (RAPTOR ya admite varios orígenes con su paseo sumado).
-- Los pasillos se calculan todos contra todos (~80.000 parejas, 20 ms). Si
-  entran los autobuses (13.000 paradas) habrá que usar una rejilla.
+- Los pasillos ya usan una **rejilla** (2026-12-09): cada estación solo se
+  compara con las de su celda de 300 m y las 8 de alrededor. Medido con las
+  13.729 paradas de todas las redes, autobuses incluidos: 23 ms. Un test
+  comprueba que encuentra exactamente las mismas parejas que comparar todas
+  con todas.
 
 ---
 
@@ -498,3 +501,9 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   `moom-v14`. El mismo día, a petición de Abril: números de portal con
   CartoCiudad (`/direcciones`), el orden de resultados por cercanía,
   encaje, tipo y Wikidata, y el nodo final de la espina redondo.
+- **Autobuses, paso 1** (2026-12-09, rama `feat/bus-route-planner`): la
+  rejilla de los pasillos. Antes se comparaban todas las estaciones con
+  todas (~80.000 parejas con 400 estaciones); con las 13.000 paradas de
+  autobús habrían sido 85 millones. Ahora se reparten en celdas de 300 m y
+  cada una solo mira sus vecinas. Aún no cambia ninguna ruta: los autobuses
+  todavía no entran en el planificador.

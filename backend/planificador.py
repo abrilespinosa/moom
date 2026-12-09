@@ -140,16 +140,34 @@ def pasillos(estaciones, ajustes):
     candidatas = [e for e in estaciones if red_de(e)]
     parejas = {}
 
-    # ponytail: todas contra todas, ~80.000 parejas para ~400 estaciones, unos
-    # milisegundos al arrancar. Si entran los autobuses (13.000 paradas),
-    # cambiar por una rejilla de celdas como la de /paradas/cerca.
-    for i, a in enumerate(candidatas):
-        for b in candidatas[i + 1:]:
-            if red_de(a) == red_de(b):
-                continue
-            metros = distancia_metros(a, b)
-            if metros <= RADIO_PASILLO:
-                parejas[frozenset((a["id"], b["id"]))] = segundos_andando(metros)
+    # Rejilla de celdas de RADIO_PASILLO de lado: cada estación solo se compara
+    # con las de su celda y las 8 de alrededor, en vez de todas contra todas
+    # (~80.000 parejas hoy; con las 13.000 paradas de autobús serían 85
+    # millones). El ancho en longitud se calcula con la latitud más al norte,
+    # donde un grado mide menos: así ninguna celda baja de 300 m y no se
+    # escapa ninguna pareja cercana.
+    if not candidatas:
+        return {}
+    alto = RADIO_PASILLO / METROS_POR_GRADO
+    ancho = alto / math.cos(math.radians(max(abs(e["lat"]) for e in candidatas)))
+    celdas = {}
+    for e in candidatas:
+        celdas.setdefault((math.floor(e["lat"] / alto), math.floor(e["lon"] / ancho)), []).append(e)
+
+    for (fila, columna), suyas in celdas.items():
+        vecinas = [
+            b
+            for df in (-1, 0, 1)
+            for dc in (-1, 0, 1)
+            for b in celdas.get((fila + df, columna + dc), ())
+        ]
+        for a in suyas:
+            for b in vecinas:
+                if a["id"] >= b["id"] or red_de(a) == red_de(b):
+                    continue  # cada pareja una vez, y solo entre redes
+                metros = distancia_metros(a, b)
+                if metros <= RADIO_PASILLO:
+                    parejas[frozenset((a["id"], b["id"]))] = segundos_andando(metros)
 
     for pareja, segundos in ajustes.items():
         if segundos is None:
