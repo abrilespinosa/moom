@@ -46,7 +46,7 @@ def sin_red(monkeypatch):
     return llamadas
 
 
-@pytest.mark.parametrize("origen", ["no_existe", "par_8_09568"])  # inventada e interurbana (aún fuera)
+@pytest.mark.parametrize("origen", ["no_existe", "par_8_no_existe"])  # inventadas
 def test_solo_estaciones_de_las_tres_redes(origen, sin_red):
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": origen, "destino": "est_90_58", "fecha": fecha, "segundos": segundos})
@@ -187,7 +187,7 @@ def test_los_cortes_se_validan(sin_red):
     fecha, segundos = _ahora_en_madrid()
     base = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
     assert cliente.get("/ruta", params={**base, "modo_tachadas": "otro"}).status_code == 422
-    assert cliente.get("/ruta", params={**base, "tachadas": "par_8_09568"}).status_code == 404
+    assert cliente.get("/ruta", params={**base, "tachadas": "par_8_no_existe"}).status_code == 404
     assert cliente.get("/ruta", params={**base, "cerradas": ",".join(["x"] * 101)}).status_code == 422
 
 
@@ -231,7 +231,7 @@ def test_la_llegada_cuenta_el_paseo_final(sin_red):
     ("est_90_58:-5", 422),
     ("est_90_58:99999", 422),
     (",".join(f"est_90_58:{i}" for i in range(21)), 422),
-    ("est_90_58:60,par_8_09568:60", 404),  # una parada interurbana (aún fuera)
+    ("est_90_58:60,par_8_no_existe:60", 404),  # una parada inventada
 ])
 def test_las_estaciones_con_paseo_se_validan(sin_red, origen, codigo):
     fecha, segundos = _ahora_en_madrid()
@@ -294,3 +294,88 @@ def test_el_999999_de_la_emt_no_es_una_hora(sin_red, monkeypatch):
     r = cliente.get("/ruta", params={"origen": "1", "destino": "est_90_71", "fecha": fecha, "segundos": segundos})
     pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-161"]
     assert pasos and all(p["aproximado"] and not p["enVivo"] for p in pasos)
+
+
+def test_a_un_pueblo_en_interurbano_con_su_horario(sin_red, monkeypatch):
+    """
+    De Moncloa a Majadahonda (Ctra. Majadahonda-Universidad), un jueves a
+    mediodía: va en interurbano, y ese paso sale a la hora del horario, ni
+    aproximada (eso es por frecuencia) ni en vivo.
+    """
+    import types
+
+    from backend.planificador import cargar_crtm
+
+    # /ruta sale del reloj del servidor; fecha y segundos solo le dicen dónde
+    # cae la medianoche de Madrid. Jueves 10-12-2026, 00:00 en Madrid (UTC+1).
+    medianoche = int(datetime.datetime(2026, 12, 9, 23, tzinfo=datetime.timezone.utc).timestamp())
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: medianoche + 12 * 3600))
+
+    r = cliente.get("/ruta", params={
+        "origen": "est_90_14", "destino": "par_8_08721", "fecha": "2026-12-10", "segundos": 12 * 3600,
+    })
+    assert r.status_code == 200
+    pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren"]
+    interurbanos = [p for p in pasos if p["linea"]["fuente"] == "CRTM"]
+    assert interurbanos and not any(p["aproximado"] or p["enVivo"] for p in interurbanos)
+    # La hora del horario: alguno de sus viajes sale de esa parada justo a esa hora.
+    paso = interurbanos[0]
+    horas = {
+        salida + patron["perfiles"][perfil][patron["paradas"].index(paso["desde"]["id"])]
+        for patron in cargar_crtm()["patrones"]
+        if patron["linea"] == paso["linea"]["id"] and paso["desde"]["id"] in patron["paradas"]
+        for salida, perfil, _ in patron["viajes"]
+    }
+    assert paso["salida"] - medianoche in horas
+
+
+def test_las_paradas_y_lineas_de_los_interurbanos_existen():
+    """Si el GTFS del CRTM trae una parada que /paradas no tiene, /ruta revienta al presentarla."""
+    from backend.comun import LINEAS_POR_ID, PARADAS_POR_ID
+    from backend.planificador import cargar_crtm
+
+    for patron in cargar_crtm()["patrones"]:
+        assert patron["linea"] in LINEAS_POR_ID
+        assert all(p in PARADAS_POR_ID for p in patron["paradas"])
+
+
+def test_la_hora_del_crtm_manda_sobre_el_volcado(sin_red, monkeypatch):
+    """
+    Si el CRTM da una llegada del mismo interurbano y sentido en la parada de
+    subida, se sale a esa hora y no a la del volcado de julio. No se marca en
+    vivo: no se sabe si lo es. La de otro sentido no cuenta.
+    """
+    import types
+
+    from backend.planificador import cargar_crtm
+
+    medianoche = int(datetime.datetime(2026, 12, 9, 23, tzinfo=datetime.timezone.utc).timestamp())
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: medianoche + 12 * 3600))
+    params = {"origen": "est_90_14", "destino": "par_8_08721", "fecha": "2026-12-10", "segundos": 12 * 3600, "completa": "true"}
+
+    def primer_interurbano():
+        r = cliente.get("/ruta", params=params)
+        return next(p for p in r.json()["rutas"][0]["pasos"] if p["tipo"] == "tren" and p["linea"]["fuente"] == "CRTM")
+
+    antes = primer_interurbano()
+    ultima = next(
+        p["paradas"][-1] for p in cargar_crtm()["patrones"]
+        if p["linea"] == antes["linea"]["id"] and antes["desde"]["id"] in p["paradas"][:-1]
+        and antes["hasta"]["id"] in p["paradas"]
+    )
+    # Un minuto y 13 s después de la del volcado: ninguna salida del horario cae ahí.
+    hora = antes["salida"] + 73
+    codigo = antes["linea"]["id"].removeprefix("CRTM-")
+
+    def llegada(destino):
+        return {
+            "line": {"codLine": codigo}, "destinationStop": {"codStop": destino.removeprefix("par_")},
+            "time": datetime.datetime.fromtimestamp(hora, datetime.timezone.utc).isoformat(),
+        }
+
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [llegada(ultima)] if f"par_{cod}" == antes["desde"]["id"] else [])
+    despues = primer_interurbano()
+    assert despues["salida"] == hora and not despues["enVivo"] and not despues["aproximado"]
+
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [llegada("par_8_no_es_su_sentido")])
+    assert primer_interurbano()["salida"] == antes["salida"]

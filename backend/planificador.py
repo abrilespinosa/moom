@@ -26,7 +26,7 @@ En cada ronda se recorren solo los PATRONES (una línea con una secuencia
 fija de estaciones) que pasan por alguna estación que mejoró en la anterior,
 y cada patrón de una pasada, de principio a fin. Hay dos clases:
 
-- "horario" (Metro Ligero, Cercanías): una lista de viajes con la hora de
+- "horario" (Metro Ligero, Cercanías, interurbanos): una lista de viajes con la hora de
   cada parada. Se sube al primero que salga después de estar listo.
 - "frecuencia" (Metro): no hay horas, solo cada cuánto pasa un tren y lo que
   tarda entre estaciones. Se supone que acabas de perderlo y se espera el
@@ -79,11 +79,13 @@ ARCHIVO_AJUSTES = os.path.join(
 
 
 def red_de(estacion):
-    """'cercanias', 'ligero', 'metro' o 'emt'. None si no entra en el planificador."""
+    """'cercanias', 'ligero', 'metro', 'emt' o 'crtm'. None si no entra en el planificador."""
     if estacion["fuente"] == "CERCANIAS":
         return "cercanias"
     if estacion["fuente"] == "EMT":
         return "emt"
+    if estacion["fuente"] == "CRTM":
+        return "crtm"
     if estacion["fuente"] == "METRO":
         return "ligero" if estacion.get("ligero") else "metro"
     return None
@@ -522,6 +524,44 @@ def patrones_emt(datos, fecha, medianoche):
     return patrones
 
 
+def patrones_crtm(datos, fecha, medianoche):
+    """
+    Los autobuses interurbanos, con su horario real (decisión de Abril,
+    2026-12-09; ver scripts/precalcular_bus_crtm.py). Los de ayer y los de
+    hoy, por los que salen pasada la medianoche.
+    """
+    patrones = {}
+    for dias_atras in (1, 0):
+        dia = fecha.fromordinal(fecha.toordinal() - dias_atras)
+        base = medianoche - dias_atras * UN_DIA
+        activos = servicios_del_dia(datos, dia)
+        indices = {i for i, s in enumerate(datos["nombres_servicio"]) if s in activos}
+        for n, patron in enumerate(datos["patrones"]):
+            viajes = [
+                [base + salida + o for o in patron["perfiles"][perfil]]
+                for salida, perfil, servicio in patron["viajes"]
+                if servicio in indices
+            ]
+            if viajes:
+                destino = patrones.setdefault(f"{patron['linea']}~{n}", {
+                    "tipo": "horario",
+                    "linea": patron["linea"],
+                    "paradas": patron["paradas"],
+                    "viajes": [],
+                })
+                destino["viajes"].extend(viajes)
+    for patron in patrones.values():
+        patron["viajes"].sort()
+    return patrones
+
+
+@lru_cache(maxsize=1)
+def cargar_crtm():
+    """El de scripts/precalcular_bus_crtm.py. 2,5 MB, se lee una vez."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "planificador_crtm.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
 @lru_cache(maxsize=1)
 def cargar_emt():
     """El de scripts/precalcular_bus_emt.py. 233 KB, se lee una vez."""
@@ -723,10 +763,19 @@ def afinar(ruta, patrones, salida, en_vivo, retrasos):
             llega = sale + patron["acumulado"][j] - patron["acumulado"][i]
             aproximado = not en_vivo_aqui
         else:
-            subida = _subida_con_retrasos(patron, i, j, listo, retrasos)
-            if subida is None:
-                return None
-            sale, llega, en_vivo_aqui = subida
+            # Interurbano: la hora que da el CRTM, si trae uno de esta línea
+            # y sentido, en vez de la del volcado. Sin «en vivo», porque no
+            # se sabe si lo es (ver _salidas_crtm en endpoints/ruta.py). Lo
+            # que tarda hasta la bajada, del viaje del horario más parecido.
+            crtm = _tren_en_vivo(patron, i, listo, en_vivo) if patron["linea"].startswith("CRTM-") else None
+            if crtm is not None:
+                parecido = min(patron["viajes"], key=lambda v: abs(v[i] - crtm))
+                sale, llega, en_vivo_aqui = crtm, crtm + parecido[j] - parecido[i], False
+            else:
+                subida = _subida_con_retrasos(patron, i, j, listo, retrasos)
+                if subida is None:
+                    return None
+                sale, llega, en_vivo_aqui = subida
             aproximado = False
 
         pasos.append(dict(paso, salida=sale, llegada=llega, enVivo=en_vivo_aqui, aproximado=aproximado))

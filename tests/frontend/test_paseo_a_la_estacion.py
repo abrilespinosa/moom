@@ -131,3 +131,15 @@ def test_el_paseo_va_a_la_boca_abierta_mas_cercana(render):
     assert resultado["cerradoA5"] is False
     assert resultado["sinDatos"] is True
     assert resultado["cargados"] > 200, "accesos_metro.json se sirve y se lee"
+
+
+def test_tambien_se_anda_hasta_las_paradas_de_autobus(render):
+    """Desde un sitio, a /ruta van también las paradas de autobús más cercanas (opción B)."""
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        cargarCeldaPeatonal = () => Promise.resolve({ v: [] });
+        const cerca = await estacionesConPaseo({ tipo: "lugar", lat: 40.4195, lon: -3.6935 });
+        responder({ ids: cerca.map((c) => c.parada.id), fuentes: cerca.map((c) => c.parada.fuente) });
+    """)
+    assert "72" in resultado["ids"], "la 72 de la EMT (Cibeles) está a unos 30 m"
+    assert sum(f in ("EMT", "CRTM") for f in resultado["fuentes"]) <= 4

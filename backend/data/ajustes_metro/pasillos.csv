@@ -138,3 +138,59 @@ est_90_18,604,,calle
 est_90_18,1562,,calle
 est_90_18,605,,calle
 est_90_18,607,,calle
+#
+# Las paradas INTERURBANAS de los mismos intercambiadores (2026-12-09). El
+# GTFS del CRTM no tiene una parada por dársena como la EMT: tiene UNA para
+# todo el intercambiador («Intercambiador de Moncloa»…), o dos o tres por
+# islas. Se clasifican por las líneas que paran en cada una, comparadas con
+# los libros del CRTM:
+# - Moncloa: 17480 (611-691 y 651-659, islas 2 y 3) y 06002 (621-664, isla 1),
+#   todas en el nivel -1. Las de Princesa, Moret y Ruperto Chapí, en la calle.
+# - Plaza de Castilla: 18074, 17472 y 17470 (151-197, 712-726), islas 1 a 3,
+#   niveles -1 y -3.
+# - Avenida de América: 12477 (las 2xx), nivel -1. 1279 y 1280 (261, 282 y
+#   N202), en la avenida.
+# - Plaza Elíptica: 17041 (480, planta -1) y 17042 (441-469, planta -2). La
+#   17041 también la usan la 541-548, que el libro no pone ahí: en el volcado
+#   de julio las de Príncipe Pío salen de otros sitios, parece que desviadas
+#   por obras. Vía Lusitana y Santa María de la Cabeza, en la calle.
+# - Príncipe Pío: las de la calle, sí. La 4070 (la 521, «Glorieta San
+#   Vicente») sin fila: el libro la pone bajo tierra y la parada del volcado
+#   tiene dirección de calle, así que no se sabe.
+# - Méndez Álvaro (06165, Estación Sur) y Aluche (08380, la terminal) sin
+#   fila: las dársenas están a ras de suelo, al aire libre, y se llega por
+#   una boca de Metro que da a ellas; ni «por dentro» ni «sal a la calle» es
+#   claramente verdad.
+est_90_14,par_8_17480,,dentro,6:00-24:00
+est_90_14,par_8_06002,,dentro,6:00-24:00
+est_90_14,par_8_740,,calle
+est_90_14,par_8_11980,,calle
+est_90_14,par_8_2419,,calle
+est_90_14,par_8_06003,,calle
+est_90_14,par_8_11278,,calle
+est_90_14,par_8_15525,,calle
+est_90_21,par_8_18074,,dentro,6:00-24:00
+est_90_21,par_8_17472,,dentro,6:00-24:00
+est_90_21,par_8_17470,,dentro,6:00-24:00
+est_90_4,par_8_12477,,dentro,6:00-24:00
+est_90_4,par_8_1280,,calle
+est_90_4,par_8_1279,,calle
+est_90_36,par_8_17041,,dentro,6:00-24:00
+est_90_36,par_8_17042,,dentro,6:00-24:00
+est_90_36,par_8_19224,,calle
+est_90_36,par_8_3929,,calle
+est_90_36,par_8_2543,,calle
+est_90_36,par_8_07622,,calle
+est_90_18,par_8_16342,,calle
+est_90_18,par_8_857,,calle
+est_90_18,par_8_08372,,calle
+est_90_18,par_8_607,,calle
+est_90_13,par_8_50056,,calle
+est_90_13,par_8_50057,,calle
+est_90_13,par_8_50058,,calle
+est_90_13,par_8_50059,,calle
+est_90_13,par_8_50060,,calle
+est_90_1,par_8_15782,,calle
+est_90_1,par_8_15557,,calle
+est_90_1,par_8_10866,,calle
+est_90_1,par_8_08381,,calle

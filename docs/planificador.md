@@ -20,8 +20,8 @@ llega antes que las que usan menos.**
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
-| 7 | Autobuses de la EMT | Fases 1 y 2 hechas en el backend (rama `feat/bus-route-planner`); falta la interfaz |
-| 8 | Interurbanos | Sin empezar (esperando un volcado sano del CRTM) |
+| 7 | Autobuses de la EMT | Hecho (rama `feat/bus-route-planner`); falta B2, «cruza a la de enfrente» |
+| 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM; faltan los urbanos de otros pueblos |
 | 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
@@ -687,3 +687,53 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
     forma. Si ningún sentido pasa a menos de 100 m de las dos paradas, se
     queda de parada a parada. Test con una circular; comprobado rompiendo
     el orden y el número de parada.
+- **Interurbanos** (2026-12-09). Con su **horario real**, como Metro Ligero y
+  Cercanías, no por frecuencia (decisión de Abril): muchos pasan cada 30 o
+  60 min, y suponer que se acaba de ir inventaba esperas de una hora.
+  - `python -m scripts.precalcular_bus_crtm` lee `backend/data/crtm/` y
+    escribe `precalculado/planificador_crtm.json`: 1.629 patrones de 340
+    líneas, 49.398 viajes, 2,5 MB (520 KB comprimido). Cada viaje es
+    `[salida, perfil, servicio]`; 4.326 perfiles de tiempos compartidos.
+  - Volcado del **29-07-2026** (vigente hasta agosto de 2027): el del 17-11
+    trae 11 líneas sin viajes. Los horarios pueden haber cambiado desde
+    julio; sin comprobar cuántos.
+  - `patrones_crtm()` monta los de ayer y hoy: 57.778 viajes en 0,07 s, una
+    vez al día (`_patrones_fijos`). Pasillos entre paradas interurbanas
+    también (42.672 en total). Moncloa → Majadahonda: 0,13 s.
+  - **Fase 2** (hecha): si el CRTM da una llegada de la misma línea y
+    sentido (su `destinationStop` está más adelante en el patrón) en la
+    parada de subida, se sale a esa hora; lo que se tarda hasta la bajada,
+    del viaje del horario más parecido. **No se marca «en vivo»**: no se sabe
+    si lo es (ver `metro_client.py`). Medido el 2026-12-09 a las 17:05 en 7
+    paradas: solo 3 de 24 llegadas coincidían al segundo con el volcado de
+    julio, de −30 min a +6 min; la 152C iba 13 min por delante en tres
+    viajes seguidos, que parece un horario cambiado y no tráfico. Por eso se
+    prefiere la del CRTM. Moncloa → Majadahonda con el CRTM real: 6,4 s en
+    la respuesta completa (su latencia de siempre).
+  - **Los urbanos de otros pueblos no están** (las líneas 1, 2, 3, 4 y 7 de
+    Aranjuez, la 1B…): el CRTM las publica en otro GTFS («autobús urbano»,
+    `357e63c2…`). Salían en la API en esas mismas paradas.
+  - **Dársenas interurbanas** en `pasillos.csv` (hecho): el GTFS del CRTM
+    tiene una parada por isla, no por dársena, y se clasifica por las líneas
+    que paran en cada una frente a los libros del CRTM. Dentro (6:00–24:00):
+    Moncloa (2), Plaza de Castilla (3), Avenida de América (1) y Plaza
+    Elíptica (2). Sin fila, porque ni «por dentro» ni «sal a la calle» es
+    claramente cierto: la Estación Sur de Méndez Álvaro y la terminal de
+    Aluche (al aire libre, con boca de Metro a la dársena) y la 4070 de
+    Príncipe Pío. El resto, en la calle.
+  - **Príncipe Pío desviado en el volcado de julio**: la 511, la 522 y otras
+    salen de Cuatro Vientos y la 541-548 de Plaza Elíptica, no del
+    intercambiador. Parece un desvío por obras; sin comprobar si sigue.
+  - **Andar hasta una parada de autobús** (hecho, opción B de Abril): desde
+    «aquí» o desde un lugar, a `/ruta` van también las 4 paradas de autobús
+    (EMT o interurbano) más cercanas, a menos de 1,5 km, además de las
+    estaciones. Cuatro bastan: desde cada una RAPTOR alcanza las de
+    alrededor por los pasillos de 300 m. **Privacidad**: las paradas están
+    mucho más juntas que las estaciones, así que el servidor sabe mejor
+    dónde estás; las 13 páginas de privacidad lo dicen («con un margen de
+    unos cientos de metros»; en chino, japonés y coreano, «hasta las calles
+    de alrededor», con los caracteres que ya tenían sus fuentes).
+  - D1 también para ellos: `formas.json` trae 331 líneas interurbanas.
+  - Tests: Moncloa → Majadahonda sale en interurbano a una hora exacta del
+    horario (con el reloj fijado a un jueves; comprobado sumando 10 min a los
+    viajes), y todas sus paradas y líneas existen en `/paradas` y `/lineas`.

@@ -18,6 +18,7 @@ from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
     afinar,
     aplicar_cortes,
+    cargar_crtm,
     cargar_emt,
     cargar_grafo,
     cargar_horario_ligero,
@@ -29,6 +30,7 @@ from backend.planificador import (
     pasillo_abierto,
     pasillos_sin,
     patrones_cercanias,
+    patrones_crtm,
     patrones_emt,
     patrones_ligero,
     patrones_metro,
@@ -99,10 +101,11 @@ def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
 
 @lru_cache(maxsize=4)
 def _patrones_fijos(dia, medianoche):
-    """Metro, Metro Ligero y la EMT solo cambian con el día: se rehacen una vez por día."""
+    """Metro, Metro Ligero y los autobuses solo cambian con el día: se rehacen una vez por día."""
     return {
         **patrones_metro(cargar_grafo(), medianoche),
         **patrones_emt(cargar_emt(), dia, medianoche),
+        **patrones_crtm(cargar_crtm(), dia, medianoche),
         **patrones_ligero(cargar_horario_ligero(), dia, medianoche),
     }
 
@@ -137,6 +140,34 @@ def _salidas_metro_en_vivo(estacion):
                 destinos.add(anden)
             hora = int(datetime.datetime.fromisoformat(tren["time"]).timestamp())
             salidas.append((tren["line"]["codLine"], destinos, hora))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return salidas
+
+
+def _salidas_crtm(parada):
+    """
+    [(línea, {parada de destino}, hora epoch)] de una parada interurbana,
+    de la API del CRTM. Si falla, lista vacía: la ruta se queda con el horario.
+
+    No se sabe si estas horas son en vivo (ver metro_client.py), pero son más
+    recientes que nuestro volcado de julio. Medido el 2026-12-09 a las 17:05
+    en 7 paradas: solo 3 de 24 llegadas coincidían al segundo con él; la 152C
+    iba 13 min por delante en tres viajes seguidos, que parece un cambio de
+    horario y no tráfico. Por eso se usan, pero el paso no dice «en vivo».
+    """
+    try:
+        llegadas = obtener_tiempos_espera(parada.removeprefix("par_"))
+    except requests.RequestException:
+        return []
+    salidas = []
+    for llegada in llegadas:
+        try:
+            salidas.append((
+                f"CRTM-{llegada['line']['codLine']}",
+                {f"par_{llegada['destinationStop']['codStop']}"},
+                int(datetime.datetime.fromisoformat(llegada["time"]).timestamp()),
+            ))
         except (KeyError, TypeError, ValueError):
             continue
     return salidas
@@ -386,6 +417,7 @@ def ruta(
 
     consultas = [(e, _salidas_metro_en_vivo) for e in subidas("METRO-")]
     consultas += [(e, _salidas_emt_en_vivo) for e in subidas("EMT-")]
+    consultas += [(e, _salidas_crtm) for e in subidas("CRTM-")]
     hay_cercanias = any(patrones[p["patron"]]["linea"].startswith("CERCANIAS-") for p in trenes)
     tareas = [lambda e=e, f=f: f(e) for e, f in consultas]
     if hay_cercanias:
