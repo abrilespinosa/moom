@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Privacy en gebruiksvoorwaarden — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← Terug naar de kaart</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a> · <a href="privacy-zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="privacy-pl.html" lang="pl" hreflang="pl">Czytaj po polsku</a> · <a href="privacy-ja.html" lang="ja" hreflang="ja">日本語</a></p>
+    <h1>Privacy en gebruiksvoorwaarden</h1>
+    <p class="actualizado">Laatst bijgewerkt op 4 december 2026</p>
+    <p>Bij verschillen is de <a href="privacidad.html" lang="es" hreflang="es">Spaanse versie</a> leidend.</p>
+
+    <p>Moom is een persoonlijk project zonder winstoogmerk dat het openbaar vervoer in Madrid in realtime op een kaart toont. Er zijn geen gebruikersaccounts, er wordt niets verkocht en het project draait zonder reclame.</p>
+
+    <h2>Privacy</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moom verzamelt, bewaart of verstuurt geen persoonsgegevens van je.</strong>
+        Er zijn geen accounts, geen database en geen analyse van je gebruik. Als je je locatie deelt,
+        <strong>blijft je exacte positie op je apparaat</strong>.
+      </p>
+    </div>
+
+    <h3>Je locatie</h3>
+    <p>
+      Als je op de locatieknop drukt, vraagt je browser om toestemming en geeft die je coördinaten door aan de pagina.
+      Je browser gebruikt ze om de kaart te centreren en de afstand tot de haltes te berekenen.
+      <strong>Je exacte positie gaat niet naar de server van Moom of naar een derde partij</strong>.
+      De positie wordt niet bewaard en verdwijnt zodra je het tabblad sluit. Zonder toestemming werkt de rest gewoon.
+    </p>
+    <p>
+      Eén uitzondering gebruikt alleen een benadering. Als je toestemming geeft terwijl de volledige lijst met haltes nog wordt geladen,
+      vraagt je browser de server van Moom om haltes in <strong>je omgeving</strong>, zodat je eerder kunt beginnen.
+      Je coördinaten worden afgerond op twee decimalen. Dat levert een rastervak van ongeveer 1 km bij 1 km op,
+      waaruit je straat of huisnummer niet is af te leiden. Moom bewaart het vak niet, maar zoals bij elk opgevraagd webadres kan het
+      in de technische logboeken van de hostingprovider terechtkomen. Je browser berekent daarna de exacte volgorde van de haltes.
+    </p>
+    <p>
+      Dat geldt ook als je vanaf je locatie een route met Metro opvraagt. <strong>Je browser berekent de looproute naar het station</strong>
+      met kaartdelen uit hetzelfde raster van ongeveer 1 km. De server krijgt alleen te zien welke kaartdelen worden opgevraagd,
+      nooit je exacte positie. Daarom gebruiken we geen externe routeplanner die je vertrekpunt zou moeten kennen.
+    </p>
+    <p>
+      Wat je bij vertrekpunt en bestemming invoert, <strong>wordt in je browser opgezocht</strong>.
+      De eerste keer wordt de volledige lijst met plaatsen en straten uit OpenStreetMap gedownload, en je invoer blijft op je apparaat.
+      De uitzondering is een <strong>huisnummer</strong> (‘alcalá 120’). Alleen die tekst gaat naar de server van Moom,
+      die de opzoeking bij CartoCiudad doet, het adressenbestand van het Instituto Geográfico Nacional (CartoCiudad CC BY 4.0 ign.es).
+      CartoCiudad krijgt het IP-adres van de server te zien en ontvangt jouw IP-adres of positie niet.
+      Om de route te berekenen krijgt de server de stations rond je vertrekpunt of bestemming en de looptijd naar elk station.
+      De server ontvangt je positie en de naam van de plek niet. Samen geven die looptijden een globaal beeld van het gebied.
+      Ze worden op hele minuten afgerond en Moom bewaart ze niet. Zoals bij elk bezocht webadres kunnen ze wel in de technische logboeken van de hostingprovider terechtkomen.
+    </p>
+
+    <h3>Wat je browser bewaart</h3>
+    <p>Moom <strong>gebruikt geen cookies</strong>. Je browser bewaart vier dingen lokaal in <code>localStorage</code>. Ze worden niet naar een server verstuurd:</p>
+    <ul>
+      <li><strong>Je favorieten</strong> (<code>moom:favoritos</code>): alleen de identificatoren van haltes en lijnen die je met een ster markeert, ook van lijnen die je bij een halte markeert.</li>
+      <li><strong>De drie laatst bekeken haltes</strong> (<code>moom:recientes</code>): alleen hun identificatoren, zodat je ze bij een volgend bezoek terugziet.</li>
+      <li><strong>De breedte van het paneel</strong> (<code>moom:ancho-panel</code>): de breedte die je instelt door de scheidingsbalk te slepen.</li>
+      <li><strong>De taal</strong> (<code>moom:idioma</code>): Spaans, Engels, Frans, Italiaans, Portugees, Duits, vereenvoudigd Chinees, Pools, Japans of Nederlands. Je keuze wordt alleen opgeslagen als je de taal bovenaan wijzigt.</li>
+    </ul>
+    <p>Deze instellingen blijven op je apparaat en worden niet gebruikt om je te identificeren of te volgen. Je kunt ze altijd wissen door de websitegegevens in je browser te verwijderen.</p>
+
+    <h3>Derde partijen waar je browser gegevens opvraagt</h3>
+    <p>Moom verzamelt geen persoonsgegevens, maar om de kaart te tekenen vraagt je browser bestanden bij andere servers op. Net als bij andere internetverzoeken wordt daarbij je IP-adres meegestuurd. Dit is de volledige lijst:</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Wie</th>
+            <th>Waarvoor</th>
+            <th>Welke gegevens</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>De kaartafbeeldingen</td>
+            <td>Je IP-adres en het deel van de kaart dat je bekijkt</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>De dienstregeling van een lijn, alleen als je die uitklapt</td>
+            <td>Je IP-adres en de lijn die je bekijkt</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>Hosting van de website</td>
+            <td>Je IP-adres in de toegangslogboeken</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>De lettertypen en <strong>Leaflet</strong>, de bibliotheek die de kaart tekent, worden <strong>vanaf hetzelfde domein geladen</strong>. Zo ontvangen Google of een CDN je IP-adres niet voor het laden van deze bestanden.</p>
+    <p>De <strong>aankomsttijden</strong> worden door <strong>de server van Moom</strong> opgevraagd bij EMT, CRTM en Renfe. Zij zien dus het IP-adres van de server. De <strong>dienstregelingsbladen</strong> zijn een uitzondering. Je browser laadt de afbeeldingen rechtstreeks bij Consorcio, alleen als je de dienstregeling van een lijn uitklapt.</p>
+
+    <h3>Je rechten</h3>
+    <p>De Algemene verordening gegevensbescherming geeft je het recht je gegevens in te zien, te corrigeren en te wissen. Moom bewaart geen gegevens van je. Met vragen kun je een issue openen in de <a href="https://github.com/abrilespinosa/moom">projectrepository</a>.</p>
+
+    <h2>Gebruiksvoorwaarden</h2>
+
+    <h3>De tijden zijn schattingen</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Vertrouw niet alleen op Moom om je bus of trein te halen.</strong>
+        De tijden komen uit de openbare API’s van EMT, CRTM en Renfe. Ze kunnen onjuist zijn, te laat binnenkomen of ontbreken.
+        Bij streekbussen is bovendien niet te zien of een tijd van de bus onderweg komt of alleen uit de geplande dienstregeling.
+      </p>
+    </div>
+    <p>
+      De afstand en looptijd zijn <strong>schattingen</strong>. Bij ‘In de buurt’ wordt hemelsbreed gerekend, met extra afstand om woonblokken heen.
+      Voor Metroroutes worden de straten van OpenStreetMap gebruikt. Wegwerkzaamheden of afgesloten doorgangen staan daar mogelijk niet in.
+      Raadpleeg bij twijfel de officiële informatie van
+      <a href="https://www.emtmadrid.es">EMT Madrid</a>,
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>,
+      <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid">Renfe Cercanías</a> en
+      <a href="https://www.crtm.es">CRTM</a>.
+    </p>
+
+    <h3>Geen garantie</h3>
+    <p>Moom wordt gratis aangeboden zoals het is, zonder garantie op werking, beschikbaarheid of juistheid. Het kan op elk moment zonder waarschuwing stoppen, vooral als de onderliggende API’s wijzigen. De maker is niet aansprakelijk voor schade door het gebruik.</p>
+
+    <h3>Redelijk gebruik</h3>
+    <p>Je mag Moom vrij gebruiken. Stuur geen grote aantallen geautomatiseerde verzoeken. Moom gebruikt API’s van derden, waarvan één een daglimiet heeft. Overmatig gebruik belast een openbare dienst buiten dit project.</p>
+
+    <h2>Intellectueel eigendom</h2>
+    <p>De <strong>code</strong> van Moom is vrij beschikbaar onder de <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MIT-licentie</a>.</p>
+    <p>
+      Voor de <strong>gegevens</strong> gelden aparte voorwaarden. De dienstregelingen, haltes en voertuigposities zijn van
+      <strong>EMT de Madrid (Mobility Labs)</strong> en <strong>Consorcio Regional de Transportes de Madrid</strong>, onder de voorwaarden van hun open-dataportalen.
+      Overeenkomstig de voorwaarden van EMT wordt <strong>EMT Madrid MobilityLabs</strong> uitdrukkelijk als gegevensbron vermeld.
+      Dienstregelingen, vertragingen en posities van Cercanías komen van <strong>Renfe</strong> en worden op
+      <a href="https://data.renfe.com">data.renfe.com</a> gepubliceerd onder
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. Moom combineert die gegevens en verwijdert het voorvoegsel ‘Madrid-’ uit stationsnamen in de hoofdstad.
+      De fietsen en vrije plekken van <strong>BiciMAD</strong> komen uit de GBFS-feed van <strong>EMT de Madrid</strong>, onder een niet-commerciële Creative Commons-licentie.
+      Het kaartmateriaal is van <strong>OpenStreetMap</strong> en <strong>CARTO</strong>. De straten voor looproutes zijn © OpenStreetMap-bijdragers onder de ODbL.
+      De lettertypen <strong>Inter</strong> van Rasmus Andersson, <strong>Noto Sans SC</strong> en <strong>Noto Sans JP</strong> vallen onder de SIL Open Font License 1.1.
+    </p>
+    <p>
+      De CRTM-API die Moom gebruikt (<code>crtm.es/widgets/api</code>) levert de gegevens voor de widgets op de site van CRTM.
+      De API is openbaar en vereist geen authenticatie, maar <strong>heeft geen openbare documentatie of gepubliceerde gebruiksvoorwaarden</strong>.
+      Moom gebruikt caching en stemt het aantal verzoeken af op de snelheid waarmee gegevens wijzigen.
+      Er is geen garantie op stabiliteit en er is geen uitdrukkelijke toestemming.
+    </p>
+    <p>Moom is niet verbonden aan EMT, Metro de Madrid, Renfe of CRTM en wordt door hen niet ondersteund.</p>
+
+    <footer>
+      <p>Moom is een persoonlijk project van Abril Espinosa. De code en technische details staan op <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
+    </footer>
+  </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
+</body>
+</html>
