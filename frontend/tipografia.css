@@ -68,3 +68,19 @@ html:lang(zh-Hans) body,
 html:lang(zh-Hans) .leaflet-container {
   font-family: "Inter", "Noto Sans SC", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
+
+/* Los kanji se dibujan con sus formas japonesas. Noto Sans SC y JP pueden
+   tener glifos diferentes para el mismo punto de código. */
+@font-face {
+  font-family: "Noto Sans JP";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fuentes/noto-sans-jp.woff2") format("woff2");
+  unicode-range: U+3000-30FF, U+31F0-31FF, U+3400-9FFF, U+FF00-FFEF;
+}
+
+html:lang(ja) body,
+html:lang(ja) .leaflet-container {
+  font-family: "Inter", "Noto Sans JP", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}

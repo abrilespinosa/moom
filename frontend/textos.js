@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO Y POLACO ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO Y JAPONÉS ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -2041,6 +2041,246 @@ const TEXTOS = {
     "ubicacion": "Moja lokalizacja",
     "comoLlegar": "Jak dojechać",
   },
+
+  ja: {
+    "pagina.titulo": "Moom — マドリードの公共交通をリアルタイムで",
+    "idioma.elegir": "言語",
+    "subtitulo.buscar": "停留所や路線を探す",
+    "subtitulo.llegadas": "まもなく到着する便",
+    "subtitulo.linea": "路線の経路",
+    "subtitulo.avisos": "EMTの運行情報",
+    "subtitulo.planos": "路線図・運賃",
+    "subtitulo.ruta": "経路検索",
+    "buscador.etiqueta": "停留所や路線を検索",
+    "buscador.placeholder": "停留所や路線を検索…",
+    "filtros.grupo": "交通機関で絞り込む",
+    "filtros.todos": "すべて",
+    "filtros.todos.titulo": "すべての交通機関",
+    "filtros.urbano": "市内バス",
+    "filtros.urbano.titulo": "市内バス（EMT）",
+    "filtros.interurbano": "郊外バス",
+    "filtros.interurbano.titulo": "郊外バス（CRTM）",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "MetroとMetro Ligero",
+    "filtros.cercanias": "Cercanías",
+    "filtros.cercanias.titulo": "RenfeのCercanías",
+    "filtros.bicimad": "BiciMAD",
+    "filtros.bicimad.titulo": "BiciMADのステーション",
+    "accesibles.etiqueta": "バリアフリー",
+    "accesibles.aria": "MetroとCercaníasのバリアフリー駅のみ表示",
+    "accesibles.titulo": "MetroとCercaníasのバリアフリー駅のみ",
+    "accesibles.nota": "駅ごとのバリアフリー情報を公開しているのは、MetroとCercaníasのみです。<strong>EMTと郊外バスは全車両がバリアフリー対応</strong>ですが、停留所ごとの歩道や縁石に関する情報はありません。",
+    "grupo.favoritos": "お気に入り",
+    "grupo.cerca": "近くの停留所",
+    "grupo.recientes": "最近見た項目",
+    "grupo.sinResultados": "検索結果なし",
+    "grupo.lineas": "路線",
+    "grupo.paradas": "停留所",
+    "favoritos.pista": "星を押して登録した停留所や路線がここに表示されます。",
+    "favoritos.quitar": "お気に入りから削除",
+    "favoritos.guardar": "お気に入りに追加",
+    "favoritos.sinLlegadas": "到着情報なし",
+    "red.EMT": "市内バス",
+    "red.CRTM": "郊外バス",
+    "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
+    "red.CERCANIAS": "Cercanías",
+    "ficha.linea": ({ numero, nombre, red }) => `${red}の${numero}番、${nombre}。経路を見る。`,
+    "ficha.parada": ({ partes }) => `${partes}。到着予定を見る。`,
+    "ficha.codigo": ({ codigo }) => `停留所 ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `停留所 ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `路線 ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `距離 ${distancia}`,
+    "ficha.comoLlegar": ({ nombre }) => `${nombre}への行き方`,
+    "distancia.alLado": "すぐ近く",
+    "distancia.titulo": "直線距離に迂回分を加えて算出した徒歩時間の目安",
+    "error.sinServidor": "サーバーに接続できず、地図に停留所を表示できません。接続を確認してページを再読み込みしてください。",
+    "error.llegadas": "到着情報を更新できませんでした。表示中の時刻は古い可能性があります。",
+    "error.tiemposMetro": "時刻を更新できませんでした。表示中の時刻は古い可能性があります。",
+    "error.trenes": "列車の位置を更新できませんでした。",
+    "error.cercanias": "Cercaníasの列車情報を更新できませんでした。",
+    "cercanias.horaPrevista": "到着予定時刻",
+    "cercanias.retraso": ({ n }) => `${n}分遅れ`,
+    "cercanias.programado": "時刻表の予定・未確認",
+    "cercanias.cancelado": "運休",
+    "cercanias.noPara": "この駅には停車しません",
+    "cercanias.sinHorario": "Cercaníasの最新の時刻表を利用できません。しばらくしてからお試しください。",
+    "error.recorrido": "この路線の経路を読み込めませんでした。",
+    "error.sinGeolocalizacion": "お使いのブラウザーは位置情報の取得に対応していません。",
+    "error.ubicacion": "現在地を取得できませんでした。ブラウザーの位置情報の許可設定を確認してください。",
+    "llegadas.buscandoTrenes": "次の列車を検索中…",
+    "llegadas.buscandoBuses": "到着予定を検索中…",
+    "llegadas.sinBuses": "現在、この停留所に向かっているバスはありません。",
+    "llegadas.sinTrenes": "現在、この駅に向かっている列車はありません。",
+    "llegadas.errorParada": "この停留所の到着予定を取得できませんでした。",
+    "llegadas.errorEstacion": "この駅の時刻を取得できませんでした。",
+    "llegadas.llegando": "まもなく",
+    "llegadas.estaLlegando": "まもなく到着",
+    "llegadas.min": "分",
+    "llegadas.luego": "次の便",
+    "llegadas.perderAutobus": "このバスに間に合わない可能性があります",
+    "llegadas.perderTren": "この列車に間に合わない可能性があります",
+    "llegadas.ahoraMismo": "たった今",
+    "llegadas.haceSegundos": ({ n }) => `${n}秒前`,
+    "llegadas.haceMinutos": ({ n }) => `${n}分前`,
+    "llegadas.actualizado": ({ hace }) => `${hace}に更新`,
+    "llegadas.tuTardas": ({ tiempo }) => `徒歩 ${tiempo}`,
+    "llegadas.verRuta": "このバスの経路を地図で見る",
+    "llegadas.quitarRuta": "地図から経路を消す",
+    "llegadas.verRecorridoLinea": ({ numero }) => `${numero}番の経路を見る`,
+    "llegadas.linea": ({ numero }) => `${numero}番`,
+    "globo.llegaEn": ({ tiempo }) => `${tiempo}後に到着`,
+    "globo.llegaA": ({ hora }) => `${hora}に到着`,
+    "globo.linea": ({ linea, destino }) => `${linea}番 → ${destino}`,
+    "bicimad.disponibles": ({ bicis, anclajes }) => `自転車 ${bicis}台・返却枠 ${anclajes}台分`,
+    "bicimad.fueraDeServicio": "利用停止中",
+    "bicimad.desconocida": "空き状況不明",
+    "bicimad.noAlquila": "貸出不可",
+    "bicimad.noDevuelve": "返却不可",
+    "bicimad.cargando": "ステーションを読み込み中…",
+    "bicimad.sinDatos": "現在BiciMADに接続できません",
+    "bicimad.cercaDelMapa": "地図の中心付近",
+    "bicimad.estacionAria": ({ partes }) => `${partes}。地図で見る。`,
+    "tren.sentido": ({ destino }) => `${destino}方面`,
+    "volver": "戻る",
+    "volver.corto": "戻る",
+    "volver.aBuscar": "検索に戻る",
+    "comoLlegarDesdeAqui": "ここからの行き方",
+    "acc.universal": "バリアフリー対応",
+    "acc.universal.detalle": "エレベーターまたはスロープと、その他の設備があります",
+    "acc.ascensor": "エレベーターまたはスロープあり",
+    "acc.ascensor.detalle": "その他のバリアフリー設備はありません",
+    "acc.medidas": "エレベーター・スロープなし",
+    "acc.medidas.detalle": "その他の設備はありますが、エレベーターやスロープはありません",
+    "acc.cercaniasTrenes": "駅も列車もバリアフリー対応",
+    "acc.cercaniasTrenes.detalle": "Renfeの路線図より",
+    "acc.cercaniasEstacion": "バリアフリー対応駅",
+    "acc.cercaniasEstacion.detalle": "一部の列車は対応していません。Renfeでご確認ください",
+    "linea.paradas": ({ n }) => `${n}停留所`,
+    "linea.hacia": ({ destino }) => `${destino}方面`,
+    "linea.sentido": ({ n }) => `方面 ${n}`,
+    "linea.sinRecorrido": "経路情報なし",
+    "linea.sinRecorrido.texto": "公開データにこの路線の停留所一覧がありません。各停留所は地図で確認でき、到着予定も通常どおり表示されます。",
+    "linea.paradaAria": ({ n, nombre }) => `${n}番目の停留所、${nombre}。到着予定を見る。`,
+    "linea.paradaFueraDelMapa": "この停留所は地図にありません",
+    "horarios.titulo": "時刻表",
+    "horarios.sinDatos": "公開データにこの路線の時刻表がありません。",
+    "horarios.sinTiposDeDia": "この路線の公開データには平日・土曜・日曜の区別がないため、すべての出発時刻をまとめて表示します。",
+    "horarios.hacia": ({ destino }) => `${destino}方面`,
+    "horarios.otroExtremo": "反対側の終点",
+    "horarios.cada": ({ n }) => `${n}分間隔`,
+    "horarios.abrirHoja": "時刻表を原寸で開く ↗",
+    "horarios.hojaAlt": ({ sentido }) => `Consorcioが公開している、この路線の方面${sentido}の公式時刻表。`,
+    "horarios.hojaError": "この方面の時刻表を読み込めませんでした。新しいタブで開いてみてください。",
+    "horarios.buscando": "時刻表を検索中…",
+    "horarios.error": "時刻表を読み込めませんでした。",
+    "afluencia.titulo": "混雑状況 · ベータ版",
+    "afluencia.verEnParada": ({ linea }) => `${linea}番の混雑状況（ベータ版）`,
+    "afluencia.titular": ({ hora, nivel }) => `${hora}時台は通常${nivel}`,
+    "afluencia.sinServicio": ({ hora }) => `${hora}時台は通常運行がありません`,
+    "afluencia.nivel.tranquila": "空いています",
+    "afluencia.nivel.normal": "標準的です",
+    "afluencia.nivel.concurrida": "混み合います",
+    "afluencia.dia": "日付",
+    "afluencia.barrasEtiqueta": "時間帯別の混雑状況。時間帯を選択",
+    "afluencia.barra": ({ hora, nivel }) => `${hora}時台、${nivel}`,
+    "afluencia.sugerencia": ({ hora }) => `${hora}時台は比較的空いています。`,
+    "afluencia.hayAvisos": "本日、この路線にEMTの運行情報があります。迂回する可能性があります。",
+    "afluencia.verAviso": "運行情報を見る",
+    "afluencia.cortes": ({ evento }) => `${evento}：中心部では例年、通行止めが発生します。一部の便が迂回したり、お使いの停留所に停車しなかったりすることがあります。当日の混雑予測は参考程度にご覧ください。`,
+    "afluencia.evento.nochebuena": "クリスマスイブ",
+    "afluencia.evento.nochevieja": "大みそか",
+    "afluencia.evento.vispera-reyes": "1月5日、三賢王のパレード",
+    "afluencia.evento.semana-santa": "聖週間",
+    "afluencia.evento.lunes-de-pascua": "復活祭翌日の月曜日",
+    "afluencia.evento.puente": "連休",
+    "afluencia.evento.orgullo": "プライドパレード当日",
+    "afluencia.evento.maraton": "マドリードマラソン",
+    "afluencia.perfil.evento": ({ evento }) => `過去の同じ行事の日（${evento}）`,
+    "afluencia.perfil.LA": "同じ時期の平日",
+    "afluencia.perfil.SA": "同じ時期の土曜日",
+    "afluencia.perfil.FE": "同じ時期の日曜・祝日",
+    "afluencia.nota": ({ perfil, desde, hasta }) => `${desde}年から${hasta}年までのEMTの公開データから、${perfil}をもとに推定しています。路線全体の乗車人数と運行台数の比較であり、個々の車両の混雑状況は示していません。`,
+    "afluencia.sinDatos": "EMTはこの路線の利用者数を公開していません。",
+    "afluencia.buscando": "計算中…",
+    "afluencia.error": "混雑状況を読み込めませんでした。",
+    "avisos.enCurso": "実施中",
+    "avisos.programada": "予定",
+    "avisos.terminada": "終了",
+    "avisos.sinFechas": "日付なし",
+    "avisos.nEnCurso": ({ n }) => `実施中 ${n}件`,
+    "avisos.nProgramados": ({ n }) => `予定 ${n}件`,
+    "avisos.nAvisosProgramados": ({ n }) => `予定の運行情報 ${n}件`,
+    "avisos.ninguno": "現在、実施中の運行情報はありません",
+    "avisos.verPdf": "公式の運行情報を見る（PDF） ↗",
+    "avisos.enTusLineas": ({ n }) => `お気に入り路線の運行情報 ${n}件`,
+    "avisos.deServicio": ({ n }) => `運行情報 ${n}件`,
+    "avisos.enEspanol": "EMTの運行情報はスペイン語で提供されています。",
+    "info.planos": "路線図",
+    "info.tarifas": "きっぷ・運賃",
+    "info.accesibilidad": "バリアフリー",
+    "info.pestanaNueva": "（新しいタブで開きます）",
+    "info.vigencia": "2026年1月1日からの運賃",
+    "info.web": "ウェブ",
+    "info.accesibilidad.html": `
+      <p><strong>Metro</strong>の駅ではエレベーターやスロープの有無を確認でき、絞り込みも可能です。242駅中166駅が該当し、残りは公式リストに掲載されていません。</p>
+      <p><strong>Cercanías</strong>の95駅のうち、Renfeの公式路線図と公開データの両方でバリアフリーとされているのは41駅です。駅が対応していても一部の列車が対応していない場合は、駅の詳細に記載しています。</p>
+      <p><strong>バスは停留所ごとの情報がありません</strong>。EMTは公開しておらず、CRTMはほとんどの停留所に既定値を設定しています。そのため、縁石や歩道については案内していません。</p>
+      <p>EMTの<strong>すべて</strong>の停留所について：</p>
+      <ul>
+        <li>全車両が<strong>低床でスロープ付き</strong>です。</li>
+        <li>2023年5月からすべての停留所（上屋4,499か所と標識柱1,041本）に<strong>NaviLensコード</strong>があります。ONCEとCERMIが検証済みです。スマートフォンのカメラで移動中でも最長15メートル離れた場所から読み取れ、路線と待ち時間を音声で案内します。</li>
+      </ul>
+      <p>マドリード州によると、<strong>郊外バス</strong>も全車両がバリアフリー対応です。各停留所の歩道や縁石に関するデータはありません。</p>`,
+    "ruta.origen": "出発地",
+    "ruta.origenAuto": "・現在地に最も近い駅",
+    "ruta.destino": "目的地",
+    "ruta.origen.placeholder": "出発駅",
+    "ruta.destino.placeholder": "到着駅",
+    "ruta.intercambiar": "出発地と目的地を入れ替える",
+    "ruta.intercambiar.titulo": "入れ替え",
+    "ruta.eligeEstaciones": "Metro、Metro Ligero、Cercaníasの駅から出発駅と到着駅を選んでください。",
+    "ruta.mismaEstacion": "出発駅と到着駅が同じです。",
+    "ruta.error": "経路を検索できませんでした。接続を確認して、もう一度お試しください。",
+    "ruta.sinCamino": "現在、この2駅間を結ぶ鉄道の経路がありません。",
+    "ruta.nParadas": ({ n }) => `${n}駅`,
+    "ruta.estimado": "所要時間の目安",
+    "ruta.andandoHasta": ({ estacion }) => `${estacion}まで徒歩`,
+    "ruta.aproximada": " ・おおよその距離",
+    "ruta.ajustes": "運休・設定",
+    "ruta.ajustesActivos": ({ n }) => `運休・設定（適用中 ${n}件）`,
+    "ruta.lineasCerradas": "運休路線（押すと運休に設定）",
+    "ruta.estacionesTachadas": "利用しない駅",
+    "ruta.tachar": "除外",
+    "ruta.tachar.placeholder": "駅",
+    "ruta.tachar.aria": "除外する駅",
+    "ruta.pasoSinParar": "除外した駅は停車せずに通過します。この設定をオフにすると区間を通過できません。",
+    "ruta.reabrirLinea": ({ numero }) => `${numero}番の運休設定を解除`,
+    "ruta.cerrarLinea": ({ numero }) => `${numero}番を運休に設定`,
+    "ruta.reabrirEstacion": "この駅の除外を解除",
+    "ruta.sinCaminoConCortes": "現在の設定では鉄道の経路がありません。路線の運休設定または駅の除外を解除してください。",
+    "ruta.duracion": ({ tiempo, n }) => `${tiempo} · 列車${n}本`,
+    "ruta.saleDe": ({ estacion, hora }) => `${hora}に${estacion}を出発`,
+    "ruta.hacia": ({ destino }) => `${destino}方面`,
+    "ruta.enVivo": "リアルタイム",
+    "ruta.horaAproximada": "おおよその時刻",
+    "ruta.segunHorario": "時刻表どおり",
+    "ruta.cambiaDeAnden": "ホームを移動",
+    "ruta.salALaCalle": ({ tiempo, estacion }) => `駅の外に出て${estacion}へ · 徒歩${tiempo}`,
+    "ruta.porDentro": ({ tiempo, estacion }) => `駅構内を通って${estacion}へ · 徒歩${tiempo}`,
+    "ruta.andandoA": ({ tiempo, estacion }) => `${estacion}へ · 徒歩${tiempo}`,
+    "ruta.tuUbicacion": "現在地",
+    "ruta.afinando": "リアルタイムの運行情報で経路を更新中…",
+    "ruta.afinandoDetalle": "より早く着く経路が見つかると、一覧の先頭に表示されます。",
+    "ruta.sinCercanias": "Cercaníasの時刻表を利用できないため、経路に含めていません。",
+    "pie.planos": "路線図・運賃",
+    "pie.privacidad": "プライバシー",
+    "pie.privacidad.titulo": "プライバシーと利用規約",
+    "divisor": "パネルの幅を調整",
+    "divisor.titulo": "ドラッグで幅を変更（ダブルクリックで元に戻す）",
+    "ubicacion": "現在地",
+    "comoLlegar": "行き方",
+  },
 };
 
 // El polaco distingue «2 przystanki» de «5 przystanków» y «12 przystanków».
@@ -2052,7 +2292,7 @@ function cantidadEnPolaco(cantidad, singular, pocos, muchos) {
   return `${cantidad} ${nombre}`;
 }
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl"];
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // Español para quien tenga el navegador en español o en otra lengua de
@@ -2074,6 +2314,7 @@ function idiomaInicial() {
   if (/^de\b/.test(preferido)) return "de";
   if (/^zh(?:-hans\b|(?:-(?:cn|sg))?$)/.test(preferido)) return "zh-Hans";
   if (/^pl\b/.test(preferido)) return "pl";
+  if (/^ja\b/.test(preferido)) return "ja";
   return "en";
 }
 
@@ -2185,6 +2426,19 @@ const DIAS_EN_POLACO = {
 };
 const INICIALES_EN_POLACO = { L: "Pon.", M: "Wt.", X: "Śr.", J: "Czw.", V: "Pt.", S: "Sob.", D: "Niedz." };
 
+const DIAS_EN_JAPONES = {
+  "Laborables": "平日",
+  "Lunes a jueves": "月曜〜木曜",
+  "Viernes": "金曜",
+  "Lunes a sábado": "月曜〜土曜",
+  "Sábados": "土曜",
+  "Fines de semana": "週末",
+  "Domingos y festivos": "日曜・祝日",
+  "Todos los días": "毎日",
+  "Sin servicio": "運行なし",
+};
+const INICIALES_EN_JAPONES = { L: "月", M: "火", X: "水", J: "木", V: "金", S: "土", D: "日" };
+
 const DIAS_POR_IDIOMA = {
   en: [DIAS_EN_INGLES, INICIALES_EN_INGLES],
   fr: [DIAS_EN_FRANCES, INICIALES_EN_FRANCES],
@@ -2192,6 +2446,7 @@ const DIAS_POR_IDIOMA = {
   pt: [DIAS_EN_PORTUGUES, INICIALES_EN_PORTUGUES],
   de: [DIAS_EN_ALEMAN, INICIALES_EN_ALEMAN],
   pl: [DIAS_EN_POLACO, INICIALES_EN_POLACO],
+  ja: [DIAS_EN_JAPONES, INICIALES_EN_JAPONES],
   "zh-Hans": [DIAS_EN_CHINO, INICIALES_EN_CHINO],
 };
 
@@ -2203,12 +2458,18 @@ function diasEnIdioma(dias) {
   return dias
     .split(", ")
     .map((inicial) => iniciales[inicial] ?? inicial)
-    .join(IDIOMA === "zh-Hans" ? "、" : ", ");
+    .join(IDIOMA === "zh-Hans" || IDIOMA === "ja" ? "、" : ", ");
 }
 
 // «452 min» no se lee de un vistazo: pasada la hora va en horas y minutos.
 // Las abreviaturas latinas se conservan; en chino se usan las unidades locales.
 function duracionLegible(minutos) {
+  if (IDIOMA === "ja") {
+    const horas = Math.floor(minutos / 60);
+    const resto = minutos % 60;
+    if (horas === 0) return `${resto}分`;
+    return resto === 0 ? `${horas}時間` : `${horas}時間${resto}分`;
+  }
   const chino = IDIOMA === "zh-Hans";
   const unidadMinutos = chino ? "分钟" : "min";
   if (minutos < 60) return `${minutos} ${unidadMinutos}`;
