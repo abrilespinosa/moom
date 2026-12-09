@@ -677,7 +677,8 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
     lo que dice. En Cibeles, la 74 y la 5442 están a 6 m, en la misma acera;
     las dársenas de Plaza de Castilla, a 15–60 m dentro del intercambiador.
     El GTFS de la EMT no trae direcciones para saber la acera. Mientras, el
-    número de parada de A2.
+    número de parada de A2. Abril (2026-12-09): se queda así; investigarlo más
+    adelante (apuntado en `docs/pendientes.md`).
   - **C1**: las paradas de autobús no salen en la lista de origen y destino.
     Nada que cambiar.
   - **D1, hecho**: el autobús se dibuja por sus calles (`/linea/{id}/forma`),
