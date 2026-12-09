@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS Y NEERLANDÉS ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS, NEERLANDÉS Y COREANO ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -2591,6 +2591,253 @@ const TEXTOS = {
     "ubicacion": "Mijn locatie",
     "comoLlegar": "Route plannen",
   },
+
+  ko: {
+    "pagina.titulo": "Moom — 마드리드 실시간 대중교통",
+    "idioma.elegir": "언어",
+    "subtitulo.buscar": "정류장 또는 노선 찾기",
+    "subtitulo.llegadas": "다음 도착",
+    "subtitulo.linea": "노선 경로",
+    "subtitulo.avisos": "운행 알림",
+    "subtitulo.planos": "노선도 및 요금",
+    "subtitulo.ruta": "길찾기",
+    "buscador.etiqueta": "정류장 또는 노선 검색",
+    "buscador.placeholder": "정류장 또는 노선 검색…",
+    "filtros.grupo": "교통수단별로 보기",
+    "filtros.todos": "전체",
+    "filtros.todos.titulo": "모든 교통수단",
+    "filtros.urbano": "시내버스",
+    "filtros.urbano.titulo": "시내버스 (EMT)",
+    "filtros.interurbano": "광역버스",
+    "filtros.interurbano.titulo": "광역버스 (CRTM)",
+    "filtros.metro": "Metro",
+    "filtros.metro.titulo": "Metro 및 Metro Ligero",
+    "filtros.cercanias": "Cercanías",
+    "filtros.cercanias.titulo": "Renfe Cercanías",
+    "filtros.bicimad": "BiciMAD",
+    "filtros.bicimad.titulo": "BiciMAD 대여소",
+    "accesibles.etiqueta": "교통약자 편의",
+    "accesibles.aria": "교통약자가 이용할 수 있는 Metro 및 Cercanías 역만 표시",
+    "accesibles.titulo": "교통약자가 이용할 수 있는 Metro 및 Cercanías 역만 표시",
+    "accesibles.nota": "Metro와 Cercanías만 역별 교통약자 편의 정보를 공개합니다. <strong>EMT 시내버스와 광역버스는 모든 차량이 교통약자 이용을 지원</strong>하지만, 정류장별 보도와 연석에 관한 정보는 없습니다.",
+    "grupo.favoritos": "즐겨찾기",
+    "grupo.cerca": "내 주변",
+    "grupo.recientes": "최근 본 항목",
+    "grupo.sinResultados": "검색 결과 없음",
+    "grupo.lineas": "노선",
+    "grupo.paradas": "정류장",
+    "favoritos.pista": "별표를 눌러 추가한 정류장과 노선이 여기에 표시됩니다.",
+    "favoritos.quitar": "즐겨찾기에서 삭제",
+    "favoritos.guardar": "즐겨찾기에 추가",
+    "favoritos.sinLlegadas": "도착 정보 없음",
+    "red.EMT": "시내버스",
+    "red.CRTM": "광역버스",
+    "red.METRO": "Metro",
+    "red.METRO_LIGERO": "Metro Ligero",
+    "red.CERCANIAS": "Cercanías",
+    "ficha.linea": ({ numero, nombre, red }) => `${red} ${numero}번, ${nombre}. 노선 경로 보기.`,
+    "ficha.parada": ({ partes }) => `${partes}. 다음 도착 정보 보기.`,
+    "ficha.codigo": ({ codigo }) => `정류장 ${codigo}`,
+    "ficha.codigoAria": ({ codigo }) => `정류장 ${codigo}`,
+    "ficha.lineasAria": ({ lineas }) => `노선 ${lineas}`,
+    "ficha.distanciaAria": ({ distancia }) => `${distancia} 거리`,
+    "ficha.comoLlegar": ({ nombre }) => `${nombre}까지 길찾기`,
+    "distancia.alLado": "바로 근처",
+    "distancia.titulo": "직선거리에 우회 거리를 더해 추정한 도보 시간",
+    "error.sinServidor": "서버에 연결할 수 없어 지도에 정류장을 표시하지 못했습니다. 연결 상태를 확인하고 페이지를 새로고침하세요.",
+    "error.llegadas": "도착 정보를 갱신하지 못했습니다. 표시된 시간이 최신 정보가 아닐 수 있습니다.",
+    "error.tiemposMetro": "시간을 갱신하지 못했습니다. 표시된 시간이 최신 정보가 아닐 수 있습니다.",
+    "error.trenes": "열차 위치를 갱신하지 못했습니다.",
+    "error.cercanias": "Cercanías 열차 정보를 갱신하지 못했습니다.",
+    "cercanias.horaPrevista": "도착 예정 시각",
+    "cercanias.retraso": ({ n }) => `${n}분 지연`,
+    "cercanias.programado": "시간표 기준 · 미확인",
+    "cercanias.cancelado": "운행 취소",
+    "cercanias.noPara": "이 역에 정차하지 않음",
+    "cercanias.sinHorario": "Cercanías 시간표가 최신 상태가 아닙니다. 잠시 후 다시 시도하세요.",
+    "error.recorrido": "이 노선의 경로를 불러오지 못했습니다.",
+    "error.sinGeolocalizacion": "브라우저가 위치 확인을 지원하지 않습니다.",
+    "error.ubicacion": "현재 위치를 확인하지 못했습니다. 브라우저의 위치 권한을 확인하세요.",
+    "llegadas.buscandoTrenes": "다음 열차를 찾는 중…",
+    "llegadas.buscandoBuses": "도착 정보를 찾는 중…",
+    "llegadas.sinBuses": "현재 이 정류장으로 오는 버스가 없습니다.",
+    "llegadas.sinTrenes": "현재 이 역으로 오는 열차가 없습니다.",
+    "llegadas.errorParada": "이 정류장의 도착 정보를 가져오지 못했습니다.",
+    "llegadas.errorEstacion": "이 역의 도착 시간을 가져오지 못했습니다.",
+    "llegadas.llegando": "곧 도착",
+    "llegadas.estaLlegando": "곧 도착합니다",
+    "llegadas.min": "분",
+    "llegadas.luego": "이후",
+    "llegadas.perderAutobus": "이 버스를 놓칠 수 있습니다",
+    "llegadas.perderTren": "이 열차를 놓칠 수 있습니다",
+    "llegadas.ahoraMismo": "방금",
+    "llegadas.haceSegundos": ({ n }) => `${n}초 전`,
+    "llegadas.haceMinutos": ({ n }) => `${n}분 전`,
+    "llegadas.actualizado": ({ hace }) => `${hace} 업데이트`,
+    "llegadas.tuTardas": ({ tiempo }) => `도보 ${tiempo}`,
+    "llegadas.verRuta": "이 버스의 경로를 지도에서 보기",
+    "llegadas.quitarRuta": "지도에서 경로 숨기기",
+    "llegadas.verRecorridoLinea": ({ numero }) => `${numero}번 노선 경로 보기`,
+    "llegadas.linea": ({ numero }) => `${numero}번 노선`,
+    "globo.llegaEn": ({ tiempo }) => `${tiempo} 후 도착`,
+    "globo.llegaA": ({ hora }) => `${hora} 도착`,
+    "globo.linea": ({ linea, destino }) => `${linea}번 → ${destino}`,
+    "bicimad.disponibles": ({ bicis, anclajes }) => `자전거 ${bicis}대 · 빈 거치대 ${anclajes}개`,
+    "bicimad.fueraDeServicio": "운영 중단",
+    "bicimad.desconocida": "이용 가능 여부를 알 수 없음",
+    "bicimad.noAlquila": "대여 불가",
+    "bicimad.noDevuelve": "반납 불가",
+    "bicimad.virtual": "가상 대여소 · 거치대 없음",
+    "bicimad.llena": "거치대 만차: 대여소 옆에 자전거를 반납할 수 있습니다",
+    "bicimad.sinDatoPropio": ({ n }) => `${n}시간 동안 대여소 정보가 갱신되지 않음`,
+    "bicimad.cargando": "대여소를 불러오는 중…",
+    "bicimad.sinDatos": "현재 BiciMAD에 연결할 수 없습니다",
+    "bicimad.cercaDelMapa": "지도 중심 주변",
+    "bicimad.estacionAria": ({ partes }) => `${partes}. 지도에서 보기.`,
+    "tren.sentido": ({ destino }) => `${destino} 방면`,
+    "volver": "뒤로",
+    "volver.corto": "뒤로",
+    "volver.aBuscar": "검색으로 돌아가기",
+    "comoLlegarDesdeAqui": "여기서 출발",
+    "acc.universal": "교통약자 편의시설 완비",
+    "acc.universal.detalle": "엘리베이터 또는 경사로와 추가 편의시설이 있습니다",
+    "acc.ascensor": "엘리베이터 또는 경사로 있음",
+    "acc.ascensor.detalle": "추가 교통약자 편의시설 없음",
+    "acc.medidas": "엘리베이터와 경사로 없음",
+    "acc.medidas.detalle": "추가 편의시설은 있으나 엘리베이터나 경사로는 없습니다",
+    "acc.cercaniasTrenes": "역과 열차 모두 교통약자 이용 가능",
+    "acc.cercaniasTrenes.detalle": "Renfe 노선도 기준",
+    "acc.cercaniasEstacion": "교통약자 이용 가능 역",
+    "acc.cercaniasEstacion.detalle": "일부 열차는 이용이 어려울 수 있습니다. Renfe에서 확인하세요",
+    "linea.paradas": ({ n }) => `정류장 ${n}개`,
+    "linea.hacia": ({ destino }) => `${destino} 방면`,
+    "linea.sentido": ({ n }) => `${n}번 방향`,
+    "linea.sinRecorrido": "노선 경로 정보 없음",
+    "linea.sinRecorrido.texto": "공개 데이터에 이 노선의 정류장 목록이 없습니다. 지도에서 정류장을 볼 수 있으며 도착 시간은 평소대로 표시됩니다.",
+    "linea.paradaAria": ({ n, nombre }) => `${n}번째 정류장, ${nombre}. 다음 도착 정보 보기.`,
+    "linea.paradaFueraDelMapa": "이 정류장은 지도에 없습니다",
+    "horarios.titulo": "시간표",
+    "horarios.sinDatos": "공개 데이터에 이 노선의 시간표가 없습니다.",
+    "horarios.sinTiposDeDia": "공개 데이터에서 평일, 토요일, 일요일을 구분하지 않아 모든 출발 시각을 함께 표시합니다.",
+    "horarios.hacia": ({ destino }) => `${destino} 방면`,
+    "horarios.otroExtremo": "반대편 종점",
+    "horarios.cada": ({ n }) => `${n}분 간격`,
+    "horarios.abrirHoja": "시간표를 원래 크기로 열기 ↗",
+    "horarios.hojaAlt": ({ sentido }) => `Consorcio에서 제공하는 이 노선의 ${sentido}번 방향 공식 시간표.`,
+    "horarios.hojaError": "이 방향의 시간표를 불러오지 못했습니다. 새 탭에서 열어 보세요.",
+    "horarios.buscando": "시간표를 찾는 중…",
+    "horarios.error": "시간표를 불러오지 못했습니다.",
+    "afluencia.titulo": "혼잡도 · 베타",
+    "afluencia.verEnParada": ({ linea }) => `${linea}번 노선 혼잡도 (베타)`,
+    "afluencia.titular": ({ hora, nivel }) => `보통 ${hora}시에는 ${nivel}`,
+    "afluencia.sinServicio": ({ hora }) => `${hora}시에는 대개 운행하지 않음`,
+    "afluencia.nivel.tranquila": "여유로움",
+    "afluencia.nivel.normal": "보통",
+    "afluencia.nivel.concurrida": "혼잡함",
+    "afluencia.dia": "요일",
+    "afluencia.barrasEtiqueta": "시간대별 혼잡도. 시간대를 선택하세요",
+    "afluencia.barra": ({ hora, nivel }) => `${hora}시, ${nivel}`,
+    "afluencia.sugerencia": ({ hora }) => `${hora}시에는 대체로 덜 붐빕니다.`,
+    "afluencia.hayAvisos": "오늘 이 노선에 대한 EMT 알림이 있습니다. 버스가 우회할 수 있습니다.",
+    "afluencia.verAviso": "알림 보기",
+    "afluencia.cortes": ({ evento }) => `${evento}: 도심에 통제되는 도로가 많아 버스가 우회하거나 정류장을 건너뛸 수 있습니다. 이날의 예상 혼잡도는 실제와 다를 수 있습니다.`,
+    "afluencia.evento.nochebuena": "크리스마스이브",
+    "afluencia.evento.nochevieja": "새해 전날",
+    "afluencia.evento.vispera-reyes": "1월 5일, 동방박사 퍼레이드",
+    "afluencia.evento.semana-santa": "성주간",
+    "afluencia.evento.lunes-de-pascua": "부활절 다음 월요일",
+    "afluencia.evento.puente": "연휴",
+    "afluencia.evento.orgullo": "프라이드 행진 당일",
+    "afluencia.evento.maraton": "마드리드 마라톤",
+    "afluencia.perfil.evento": ({ evento }) => `다른 해의 같은 행사일 (${evento})`,
+    "afluencia.perfil.LA": "같은 시기의 평일",
+    "afluencia.perfil.SA": "같은 시기의 토요일",
+    "afluencia.perfil.FE": "같은 시기의 일요일과 공휴일",
+    "afluencia.nota": ({ perfil, desde, hasta }) => `EMT의 ${desde}년부터 ${hasta}년까지의 공개 데이터를 바탕으로 ${perfil}의 혼잡도를 추정합니다. 노선 전체의 승차 인원과 운행 버스 수를 비교한 값으로, 개별 차량의 혼잡도는 아닙니다.`,
+    "afluencia.sinDatos": "EMT에서 이 노선의 승객 수를 공개하지 않습니다.",
+    "afluencia.buscando": "계산 중…",
+    "afluencia.error": "혼잡도 정보를 불러오지 못했습니다.",
+    "avisos.enCurso": "적용 중",
+    "avisos.programada": "예정",
+    "avisos.terminada": "종료",
+    "avisos.sinFechas": "날짜 없음",
+    "avisos.nEnCurso": ({ n }) => `적용 중인 알림 ${n}건`,
+    "avisos.nProgramados": ({ n }) => `예정 ${n}건`,
+    "avisos.nAvisosProgramados": ({ n }) => `예정된 알림 ${n}건`,
+    "avisos.ninguno": "현재 적용 중인 알림 없음",
+    "avisos.verPdf": "공식 알림 보기 (PDF) ↗",
+    "avisos.enTusLineas": ({ n }) => `즐겨찾는 노선의 알림 ${n}건`,
+    "avisos.deServicio": ({ n }) => `운행 알림 ${n}건`,
+    "avisos.enEspanol": "EMT와 Renfe의 알림은 스페인어로 제공됩니다.",
+    "info.planos": "노선도",
+    "info.tarifas": "승차권 및 요금",
+    "info.accesibilidad": "교통약자 편의",
+    "info.pestanaNueva": " (새 탭에서 열림)",
+    "info.vigencia": "2026년 1월 1일부터 적용되는 요금",
+    "info.web": "웹사이트",
+    "info.accesibilidad.html": `
+      <p><strong>Metro</strong>는 역별 엘리베이터 또는 경사로 유무를 확인하고 이를 기준으로 검색할 수 있습니다. 전체 242개 역 중 166개 역이 해당하며 나머지는 공식 목록에 없습니다.</p>
+      <p><strong>Cercanías</strong>의 전체 95개 역 중 41개 역이 Renfe 공식 노선도와 공개 데이터 모두에서 교통약자 이용 가능 역으로 표시됩니다. 역은 이용할 수 있어도 일부 열차는 이용하기 어려울 수 있으며, 이 경우 역 상세 정보에 표시됩니다.</p>
+      <p><strong>버스는 정류장별 정보가 없습니다</strong>. EMT는 이 정보를 공개하지 않으며, CRTM 데이터는 대부분의 정류장에 기본값을 사용합니다. 따라서 정류장별 보도나 연석에 관한 안내는 제공하지 않습니다.</p>
+      <p>EMT의 <strong>모든</strong> 정류장에 다음이 적용됩니다.</p>
+      <ul>
+        <li>모든 버스는 <strong>저상 차량이며 경사판을 갖추고 있습니다</strong>.</li>
+        <li>2023년 5월부터 모든 정류장(쉘터 4,499곳, 정류장 표지 기둥 1,041곳)에 <strong>NaviLens 코드</strong>가 있습니다. ONCE와 CERMI가 검증했으며, 휴대전화 카메라로 움직이는 중에도 최대 15미터 거리에서 인식해 노선과 대기 시간을 음성으로 안내합니다.</li>
+      </ul>
+      <p>마드리드 지방정부에 따르면 <strong>모든 광역버스 차량</strong>도 교통약자가 이용할 수 있습니다. 정류장의 보도나 연석은 별도 정보가 없습니다.</p>`,
+    "ruta.origen": "출발지",
+    "ruta.destino": "목적지",
+    "ruta.origen.placeholder": "역, 장소 또는 거리",
+    "ruta.destino.placeholder": "역, 장소 또는 거리",
+    "ruta.intercambiar": "출발지와 목적지 바꾸기",
+    "ruta.intercambiar.titulo": "바꾸기",
+    "ruta.eligeEstaciones": "출발지와 목적지를 선택하세요. 역, 장소 또는 거리를 선택할 수 있습니다.",
+    "ruta.mismaEstacion": "출발지와 목적지가 같은 역입니다.",
+    "ruta.error": "경로를 찾지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.",
+    "ruta.sinCamino": "현재 두 역 사이에 이용할 수 있는 철도 경로가 없습니다.",
+    "ruta.nParadas": ({ n }) => `${n}개 정차`,
+    "ruta.estimado": "예상 소요 시간",
+    "ruta.andandoHasta": ({ estacion }) => `${estacion}까지 도보`,
+    "ruta.aproximada": " · 대략적인 거리",
+    "ruta.ajustes": "운행 중단 및 설정",
+    "ruta.ajustesActivos": ({ n }) => `운행 중단 및 설정 (${n}개 적용 중)`,
+    "ruta.lineasCerradas": "중단된 노선 (눌러서 중단 설정)",
+    "ruta.estacionesTachadas": "건너뛸 역",
+    "ruta.tachar": "건너뛰기",
+    "ruta.tachar.placeholder": "역",
+    "ruta.tachar.aria": "건너뛸 역",
+    "ruta.pasoSinParar": "열차는 선택한 역을 정차하지 않고 통과합니다. 이 설정을 끄면 해당 구간을 이용할 수 없습니다.",
+    "ruta.reabrirLinea": ({ numero }) => `${numero}번 노선 중단 해제`,
+    "ruta.cerrarLinea": ({ numero }) => `${numero}번 노선 중단`,
+    "ruta.reabrirEstacion": "이 역의 제외 설정 해제",
+    "ruta.sinCaminoConCortes": "현재 중단 설정에서는 철도 경로가 없습니다. 노선의 중단이나 역의 제외를 해제하세요.",
+    "ruta.duracion": ({ tiempo, n }) => `${tiempo} · 열차 ${n}편`,
+    "ruta.saleDe": ({ estacion, hora }) => `${hora}에 ${estacion} 출발`,
+    "ruta.hacia": ({ destino }) => `${destino} 방면`,
+    "ruta.enVivo": "실시간",
+    "ruta.horaAproximada": "예상 시각",
+    "ruta.segunHorario": "시간표 기준",
+    "ruta.cambiaDeAnden": "승강장 이동",
+    "ruta.salALaCalle": ({ tiempo, estacion }) => `역 밖으로 나가 ${estacion}까지 도보 · ${tiempo}`,
+    "ruta.porDentro": ({ tiempo, estacion }) => `역 안에서 ${estacion}까지 도보 · ${tiempo}`,
+    "ruta.andandoA": ({ tiempo, estacion }) => `${estacion}까지 도보 · ${tiempo}`,
+    "ruta.tuUbicacion": "현재 위치",
+    "ruta.grupo.estaciones": "역",
+    "ruta.grupo.lugares": "장소",
+    "ruta.grupo.calles": "거리",
+    "ruta.grupo.direcciones": "주소",
+    "ruta.sinUbicacion": "현재 위치를 확인할 수 없습니다. 위치를 켜거나 역을 선택하세요.",
+    "ruta.afinando": "실시간 열차 정보로 경로를 갱신하는 중…",
+    "ruta.afinandoDetalle": "더 빨리 도착하는 경로가 있으면 목록의 맨 위에 표시됩니다.",
+    "ruta.sinCercanias": "Cercanías 시간표를 현재 이용할 수 없어 경로에서 제외했습니다.",
+    "pie.planos": "노선도 및 요금",
+    "pie.privacidad": "개인정보",
+    "pie.privacidad.titulo": "개인정보 및 이용약관",
+    "divisor": "패널 너비 조절",
+    "divisor.titulo": "드래그하여 너비 조절 (두 번 클릭하면 초기화)",
+    "ubicacion": "내 위치",
+    "comoLlegar": "길찾기",
+  },
 };
 
 // El polaco distingue «2 przystanki» de «5 przystanków» y «12 przystanków».
@@ -2602,7 +2849,7 @@ function cantidadEnPolaco(cantidad, singular, pocos, muchos) {
   return `${cantidad} ${nombre}`;
 }
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl"];
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl", "ko"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // Español para quien tenga el navegador en español o en otra lengua de
@@ -2626,6 +2873,7 @@ function idiomaInicial() {
   if (/^pl\b/.test(preferido)) return "pl";
   if (/^ja\b/.test(preferido)) return "ja";
   if (/^nl\b/.test(preferido)) return "nl";
+  if (/^ko\b/.test(preferido)) return "ko";
   return "en";
 }
 
@@ -2763,6 +3011,19 @@ const DIAS_EN_NEERLANDES = {
 };
 const INICIALES_EN_NEERLANDES = { L: "ma", M: "di", X: "wo", J: "do", V: "vr", S: "za", D: "zo" };
 
+const DIAS_EN_COREANO = {
+  "Laborables": "평일",
+  "Lunes a jueves": "월요일~목요일",
+  "Viernes": "금요일",
+  "Lunes a sábado": "월요일~토요일",
+  "Sábados": "토요일",
+  "Fines de semana": "주말",
+  "Domingos y festivos": "일요일 및 공휴일",
+  "Todos los días": "매일",
+  "Sin servicio": "운행 없음",
+};
+const INICIALES_EN_COREANO = { L: "월", M: "화", X: "수", J: "목", V: "금", S: "토", D: "일" };
+
 const DIAS_POR_IDIOMA = {
   en: [DIAS_EN_INGLES, INICIALES_EN_INGLES],
   fr: [DIAS_EN_FRANCES, INICIALES_EN_FRANCES],
@@ -2772,6 +3033,7 @@ const DIAS_POR_IDIOMA = {
   pl: [DIAS_EN_POLACO, INICIALES_EN_POLACO],
   ja: [DIAS_EN_JAPONES, INICIALES_EN_JAPONES],
   nl: [DIAS_EN_NEERLANDES, INICIALES_EN_NEERLANDES],
+  ko: [DIAS_EN_COREANO, INICIALES_EN_COREANO],
   "zh-Hans": [DIAS_EN_CHINO, INICIALES_EN_CHINO],
 };
 
@@ -2794,6 +3056,12 @@ function duracionLegible(minutos) {
     const resto = minutos % 60;
     if (horas === 0) return `${resto}分`;
     return resto === 0 ? `${horas}時間` : `${horas}時間${resto}分`;
+  }
+  if (IDIOMA === "ko") {
+    const horas = Math.floor(minutos / 60);
+    const resto = minutos % 60;
+    if (horas === 0) return `${resto}분`;
+    return resto === 0 ? `${horas}시간` : `${horas}시간 ${resto}분`;
   }
   const chino = IDIOMA === "zh-Hans";
   const unidadMinutos = chino ? "分钟" : "min";
