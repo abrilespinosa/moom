@@ -20,8 +20,8 @@ llega antes que las que usan menos.**
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
-| 7 | Autobuses de la EMT | Fases 1 y 2 hechas en el backend (rama `feat/bus-route-planner`); falta la interfaz |
-| 8 | Interurbanos | Fase 1 hecha, con horario real (volcado del 29-07-2026); falta el en vivo |
+| 7 | Autobuses de la EMT | Hecho (rama `feat/bus-route-planner`); falta B2, «cruza a la de enfrente» |
+| 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM; faltan los urbanos de otros pueblos |
 | 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
