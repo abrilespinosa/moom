@@ -17,6 +17,7 @@ from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
     afinar,
     aplicar_cortes,
+    cargar_emt,
     cargar_grafo,
     cargar_horario_ligero,
     frente_de_pareto,
@@ -25,6 +26,7 @@ from backend.planificador import (
     pasillos,
     pasillos_sin,
     patrones_cercanias,
+    patrones_emt,
     patrones_ligero,
     patrones_metro,
     raptor,
@@ -92,9 +94,10 @@ def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
 
 @lru_cache(maxsize=4)
 def _patrones_fijos(dia, medianoche):
-    """Metro y Metro Ligero solo cambian con el día: se rehacen una vez por día."""
+    """Metro, Metro Ligero y la EMT solo cambian con el día: se rehacen una vez por día."""
     return {
         **patrones_metro(cargar_grafo(), medianoche),
+        **patrones_emt(cargar_emt(), dia, medianoche),
         **patrones_ligero(cargar_horario_ligero(), dia, medianoche),
     }
 
@@ -327,7 +330,11 @@ def ruta(
     rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino)
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
-    estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["tipo"] == "frecuencia"})
+    # Solo Metro: la EMT también va por frecuencia, pero sus paradas no
+    # tienen codAnden ni están en el CRTM (sus tiempos en vivo, más adelante).
+    # Preguntar por ellas no rompía nada (_en_vivo_con_plazo se traga el
+    # KeyError), pero era un hilo para nada.
+    estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["linea"].startswith("METRO-")})
     hay_cercanias = any(patrones[p["patron"]]["linea"].startswith("CERCANIAS-") for p in trenes)
     tareas = [lambda e=e: _salidas_metro_en_vivo(e) for e in estaciones_metro]
     if hay_cercanias:

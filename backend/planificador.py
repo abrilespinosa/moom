@@ -67,15 +67,23 @@ CAMBIO_DE_RED = 240
 
 METROS_POR_GRADO = 111_195
 
+# En tren, dos estaciones de la misma red no se unen con un pasillo: el
+# transbordo se hace dentro de la estación, que ya es un solo punto. En
+# autobús, cada acera es una parada distinta y cambiar de línea es cruzar la
+# calle: ahí sí hacen falta pasillos dentro de la misma red.
+REDES_CON_ESTACIONES = {"metro", "ligero", "cercanias"}
+
 ARCHIVO_AJUSTES = os.path.join(
     os.path.dirname(__file__), "data", "ajustes_metro", "pasillos.csv"
 )
 
 
 def red_de(estacion):
-    """'cercanias', 'ligero' o 'metro'. None si no entra en el planificador."""
+    """'cercanias', 'ligero', 'metro' o 'emt'. None si no entra en el planificador."""
     if estacion["fuente"] == "CERCANIAS":
         return "cercanias"
+    if estacion["fuente"] == "EMT":
+        return "emt"
     if estacion["fuente"] == "METRO":
         return "ligero" if estacion.get("ligero") else "metro"
     return None
@@ -163,8 +171,8 @@ def pasillos(estaciones, ajustes):
         ]
         for a in suyas:
             for b in vecinas:
-                if a["id"] >= b["id"] or red_de(a) == red_de(b):
-                    continue  # cada pareja una vez, y solo entre redes
+                if a["id"] >= b["id"] or red_de(a) == red_de(b) in REDES_CON_ESTACIONES:
+                    continue  # cada pareja una vez; en tren, solo entre redes
                 metros = distancia_metros(a, b)
                 if metros <= RADIO_PASILLO:
                     parejas[frozenset((a["id"], b["id"]))] = segundos_andando(metros)
@@ -213,12 +221,16 @@ def _primera_subida(patron, i, listo):
     """
     if patron["tipo"] == "frecuencia":
         # Fuera de horario (Metro cierra de 1:30 a 6:00) se espera a que
-        # abra. Las ventanas son las horas en que SALE algún tren de esta
-        # parada; sin ventanas, abierto siempre (la red de juguete).
+        # abra. Las ventanas son las horas en que sale algún tren DE LA
+        # CABECERA; a la parada i llega acumulado[i] después. Sin correrlas,
+        # a las 5:00 el primer autobús parecía pasar a 30 min de la cabecera
+        # a la vez que salía de ella. Sin ventanas, abierto siempre (la red
+        # de juguete).
+        desfase = patron["acumulado"][i]
         for abre, cierra in patron.get("abierto", [(-INFINITO, INFINITO)]):
-            salida = max(listo, abre) + patron["intervalo"]
-            if salida <= cierra:
-                return salida - patron["acumulado"][i], None
+            salida = max(listo, abre + desfase) + patron["intervalo"]
+            if salida - desfase <= cierra:
+                return salida - desfase, None
         return None
     viajes = patron["viajes"]
     j = bisect.bisect_left(viajes, listo, key=lambda viaje: viaje[i])
@@ -442,6 +454,43 @@ def patrones_metro(grafo, medianoche):
                 "estimada": servicio.get("estimada", False),
             }
     return patrones
+
+
+def patrones_emt(datos, fecha, medianoche):
+    """
+    Los autobuses de la EMT, por frecuencia como Metro (decisión de Abril,
+    2026-12-09; ver scripts/precalcular_bus_emt.py). Los de ayer y los de
+    hoy, por los búhos que salen pasada la medianoche (las 25:00 del día
+    anterior), con el intervalo de su día: un domingo por la noche no pasa
+    lo mismo que un lunes.
+    """
+    patrones = {}
+    for dias_atras in (1, 0):
+        dia = fecha.fromordinal(fecha.toordinal() - dias_atras)
+        base = medianoche - dias_atras * UN_DIA
+        activos = servicios_del_dia(datos, dia)
+        for n, patron in enumerate(datos["patrones"]):
+            servicios = [s for id_, s in patron["servicios"].items() if id_ in activos]
+            if not servicios:
+                continue
+            patrones[f"{patron['linea']}>{n}@{dias_atras}"] = {
+                "tipo": "frecuencia",
+                "linea": patron["linea"],
+                "paradas": patron["paradas"],
+                "acumulado": patron["acumulado"],
+                # ponytail: si el mismo día circulan dos servicios en un
+                # patrón (LA y un especial), el intervalo del más frecuente.
+                "intervalo": min(s["intervalo"] for s in servicios),
+                "abierto": sorted((base + s["abre"], base + s["cierra"]) for s in servicios),
+            }
+    return patrones
+
+
+@lru_cache(maxsize=1)
+def cargar_emt():
+    """El de scripts/precalcular_bus_emt.py. 233 KB, se lee una vez."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "planificador_emt.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
 
 
 @lru_cache(maxsize=1)

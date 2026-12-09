@@ -20,6 +20,9 @@ llega antes que las que usan menos.**
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
+| 7 | Autobuses de la EMT | Fase 1 hecha en el backend (rama `feat/bus-route-planner`); faltan tiempos en vivo e interfaz |
+| 8 | Interurbanos | Sin empezar (esperando un volcado sano del CRTM) |
+| 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
@@ -189,6 +192,34 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   (`route_id` que empieza por `10T`): 95 estaciones.
 - Un patrón por línea y secuencia exacta de estaciones.
 
+### EMT: frecuencia, como Metro (`patrones_emt`)
+
+- Sale de `planificador_emt.json` (233 KB), que genera
+  `python -m scripts.precalcular_bus_emt` desde el GTFS crudo de
+  `backend/data/emt/` (vigente hasta el 31-12-2027).
+- **La EMT sí publica la hora teórica de cada autobús.** Lo creí al revés y
+  se lo dije así a Abril; mirando los datos (2026-12-09), cada viaje de
+  `trips.txt` es un autobús real: la 27 sale de cabecera a las 5:25, 5:31,
+  5:37… `frequencies.txt` solo repite el intervalo de cada hora en cada viaje
+  de esa hora. Contar sus franjas multiplicaba los autobuses: salía la 27
+  cada 4 segundos.
+- **Aun así va como Metro** (decisión de Abril, 2026-12-09): esperar el
+  intervalo entero y llegada «≈». Un autobús va con el tráfico y su hora
+  teórica promete más de lo que cumple. Si algún día se quiere usar el
+  horario, ya está en los datos.
+- Un patrón por línea y sentido: el volcado trae **una sola secuencia de
+  paradas por sentido** en las 238 líneas (476 patrones). Los tiempos entre
+  paradas son la mediana de todos los viajes del día.
+- **Intervalo por tipo de día**: laborable (LA), sábado (SA), festivo (FE),
+  y los de los búhos (LJ lunes a jueves, VV viernes). La 27: cada 5,4 min
+  en laborable, 11 en sábado, 12,5 en festivo. Los festivos ya vienen bien
+  en `calendar_dates.txt` (el 25-12 quita LA y pone FE).
+- Se cargan los de **ayer y hoy**, por los búhos de pasada la medianoche.
+- **Pasillos entre paradas de la propia EMT**: en tren dos estaciones de la
+  misma red no se unen (el cambio es dentro de la estación), pero en
+  autobús cambiar de línea es cruzar a la parada de enfrente. Con eso los
+  pasillos pasan de 32 a **22.366**.
+
 ### Pasillos (`pasillos`)
 
 - Cada red tiene sus ids: Sol es `est_90_58` en Metro y `cer_18101` en
@@ -266,7 +297,8 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 ```
 
 - `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
-  Cualquier otra cosa (una parada de autobús) da 404. **Desde el
+  Desde el 2026-12-09 también paradas de la EMT. Una parada interurbana
+  (`par_8_…`) da 404. **Desde el
   2026-12-09** también varias, con los segundos andando hasta cada una:
   `origen=est_4_323:240,est_4_324:540` (como mucho 20). Es lo que permite
   salir de donde estás y llegar a un sitio: el navegador calcula el paseo a
@@ -331,6 +363,16 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 
 - **Metro**: un solo intervalo por línea (el de laborable de día). De noche
   y en festivo la espera real es mayor.
+- **EMT**: un intervalo por tipo de día (de 8:00 a 20:00). En hora punta
+  pasan más y de noche menos. Sin tiempos en vivo todavía: todos sus pasos
+  salen aproximados.
+- Con la EMT, una búsqueda tarda **7–22 ms** (antes 1–3 ms): 976 patrones y
+  22.366 pasillos.
+- **Las ventanas de apertura cuentan desde la cabecera** (corregido el
+  2026-12-09, también para Metro): a una parada a 30 min de la cabecera el
+  primer autobús llega 30 min después de salir. Antes se suponía que pasaba
+  por todas a la vez, y de madrugada daba llegadas 25 min demasiado
+  optimistas.
 - **Metro Ligero**: el desfase de +1 h puede ser +2 h en verano (sin
   comprobar).
 - **La fase 2 solo rehace las rutas que encontró la fase 1.** Como la fase 1
@@ -507,3 +549,17 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   autobús habrían sido 85 millones. Ahora se reparten en celdas de 300 m y
   cada una solo mira sus vecinas. Aún no cambia ninguna ruta: los autobuses
   todavía no entran en el planificador.
+- **Autobuses, paso 2** (2026-12-09): la EMT entra en el planificador
+  (fase 1). `scripts/precalcular_bus_emt.py`, `patrones_emt()`, pasillos
+  entre paradas de la EMT y ventanas de apertura corridas por parada. A
+  la fase 2 solo se le pregunta por Metro: las paradas de la EMT no tienen
+  `codAnden`. Rutas probadas con los datos reales, jueves 9:00:
+  - Avenida Valdemarín → Nuevos Ministerios: 161 hasta Moncloa + 6, 10:03.
+  - Alsacia → Plaza de Castilla (parada de la EMT): la 70 directa (10:01) o
+    2 + 9 (9:44).
+  - Cibeles → Sol: andando a Banco de España y la 2 (9:14). El autobús no
+    sale porque, esperando el intervalo entero, llega más tarde.
+
+  Falta: tiempos en vivo de la EMT en la fase 2, la interfaz (pasos de
+  autobús en la espina y paradas de la EMT como origen o destino),
+  intercambiadores «por dentro» en `pasillos.csv`, e interurbanos.

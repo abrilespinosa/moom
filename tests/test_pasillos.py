@@ -38,10 +38,16 @@ def test_los_grandes_intercambiadores_estan_unidos(red, a, b):
     assert _une(red, a, b) and _une(red, b, a)
 
 
-def test_nunca_une_dos_estaciones_de_la_misma_red(red):
+def test_en_tren_nunca_une_dos_estaciones_de_la_misma_red(red):
+    """En autobús sí: cambiar de línea es cruzar a la parada de enfrente."""
     for a, otros in red.items():
         for b, _ in otros:
-            assert RED[a] != RED[b], (a, b)
+            assert RED[a] != RED[b] or RED[a] == "emt", (a, b)
+
+
+def test_une_las_dos_aceras_de_un_autobus(red):
+    emt = [(a, b) for a, otros in red.items() for b, _ in otros if RED[a] == RED[b] == "emt"]
+    assert len(emt) > 1000
 
 
 def test_es_simetrico_y_con_el_mismo_tiempo(red):
@@ -83,21 +89,25 @@ def test_colon_y_recoletos_van_por_la_calle():
     assert POR_LA_CALLE[frozenset(("est_4_11", "cer_18101"))] is False
 
 
-def test_la_rejilla_encuentra_lo_mismo_que_todas_contra_todas(red):
+def test_la_rejilla_encuentra_lo_mismo_que_todas_contra_todas():
     """
     pasillos() solo compara cada estación con las de las celdas vecinas. Si la
     celda saliera más estrecha que RADIO_PASILLO, se perderían parejas sin que
     nada fallase: se comprueba contra la comparación de todas con todas.
     """
-    from backend.planificador import RADIO_PASILLO, distancia_metros
+    from backend.planificador import RADIO_PASILLO, REDES_CON_ESTACIONES, distancia_metros
 
-    candidatas = [e for e in ESTACIONES if red_de(e)]
+    # Solo el centro (~1.000 paradas): con las 13.000, la comparación de
+    # todas con todas tardaba 3 s y esta suite tiene que ir en décimas.
+    centro = [e for e in ESTACIONES if 40.40 < e["lat"] < 40.44 and -3.72 < e["lon"] < -3.68]
+    candidatas = [e for e in centro if red_de(e)]
     esperadas = {
         frozenset((a["id"], b["id"]))
         for i, a in enumerate(candidatas)
         for b in candidatas[i + 1:]
-        if red_de(a) != red_de(b) and distancia_metros(a, b) <= RADIO_PASILLO
+        if (red_de(a) != red_de(b) or red_de(a) not in REDES_CON_ESTACIONES)
+        and distancia_metros(a, b) <= RADIO_PASILLO
     }
-    sin_ajustes = pasillos(ESTACIONES, {})
+    sin_ajustes = pasillos(centro, {})
     halladas = {frozenset((a, b)) for a, otras in sin_ajustes.items() for b, _ in otras}
     assert halladas == esperadas and len(esperadas) > 20
