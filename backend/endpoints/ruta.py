@@ -267,7 +267,11 @@ def _trayectos_bici_ahora():
 
 
 def _presentar_paso(paso, patrones):
-    estacion = lambda id_: {"id": id_, "nombre": PARADA_O_BICI[id_]["nombre"]}
+    def estacion(id_):
+        sitio = PARADA_O_BICI[id_]
+        # Las de BiciMAD con su posición: el navegador no las tiene en /paradas.
+        extra = {"lat": sitio["lat"], "lon": sitio["lon"]} if sitio.get("fuente") == "BICIMAD" else {}
+        return {"id": id_, "nombre": sitio["nombre"], **extra}
     if paso["tipo"] == "pasillo":
         return {
             "tipo": "pasillo",

@@ -22,7 +22,7 @@ llega antes que las que usan menos.**
 | 6 | La interfaz | Hecha y publicada (#49) |
 | 7 | Autobuses de la EMT | Hecho (rama `feat/bus-route-planner`); falta B2, «cruza a la de enfrente» |
 | 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM; faltan los urbanos de otros pueblos |
-| 9 | BiciMAD | Backend hecho (rama `feat/bicimad-route-option`): rutas con bici aparte, en `rutasBici`. Falta la interfaz |
+| 9 | BiciMAD | Hecho (rama `feat/bicimad-route-option`): combinada con el transporte, entre las demás rutas pero nunca la primera |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
@@ -433,6 +433,7 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 | 2026-12-08 | Estados: punto verde = en vivo, «≈» = aproximado, aviso discontinuo = cargando | Los de la maqueta 4 |
 | 2026-12-09 | BiciMAD combinada con el transporte, no solo bici de punta a punta | Abril |
 | 2026-12-09 | El tiempo en bici por la red ciclista de OSM y, si no, por la calzada | Abril: «busca red ciclista y si no por carretera» |
+| 2026-12-09 | Rutas en bici mezcladas con las demás por hora, tramo en azul BiciMAD, nunca la primera (opción B) | Abril |
 | 2026-12-08 | «Sal a la calle» solo si no se puede hacer el transbordo por la estación | Columna `por` de `pasillos.csv` |
 
 ---
@@ -780,5 +781,12 @@ por la calzada**.
 - Ejemplos (2026-12-09, ~20:50): Lavapiés → Tribunal, Metro 20:52 con
   transbordo o bici 20:58 sin transbordos; Plaza de España → Retiro, bici 21:02
   frente a Metro 20:56.
-- **Pendiente**: la interfaz; no se sabe si el GBFS refleja bicis averiadas
+- **Interfaz** (opción B): `rutasConBici()` en `js/a-pie.js` mezcla
+  `rutasBici` con `rutas` por hora de llegada y, si la primera es en bici,
+  sube la primera sin bici. El tramo se dibuja recto entre las dos
+  estaciones (`/ruta` manda su `lat`/`lon`: no están en `/paradas`) y en la
+  espina dice los minutos pedaleando en vez de «N paradas». Sin textos nuevos:
+  el chip dice «BiciMAD» en todos los idiomas.
+- **Pendiente**: la tarjeta dice «1 tren» también para la bici (y para el
+  autobús, de antes); no se sabe si el GBFS refleja bicis averiadas
   como disponibles; las cuestas; `CERRAR` BiciMAD como un chip.

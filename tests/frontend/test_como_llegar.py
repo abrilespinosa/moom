@@ -381,3 +381,37 @@ def test_un_paso_en_autobus_dice_su_parada_y_va_por_sus_calles(render):
     assert resultado["puntos"] == [
         [40.41926, -3.69333], [40.41926, -3.69333], [40.413, -3.6925], [40.40736, -3.69175], [40.40736, -3.69175],
     ]
+
+
+def test_la_bici_va_entre_las_demas_pero_nunca_la_primera(render):
+    """
+    Opción B de Abril: las rutas en BiciMAD se mezclan por hora de llegada,
+    pero aunque llegue antes que todas no va arriba. Su tramo, en azul
+    BiciMAD y recto entre las dos estaciones, que no están en /paradas.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const metro = (llegada) => ({ llegada, trenes: 1, aproximada: false, paseoInicial: 0, paseoFinal: 0, pasos: [
+          { tipo: "tren", linea: { id: "METRO-1", numero: "1", color: "38A3DC" },
+            desde: { id: "est_4_1", nombre: "A" }, hasta: { id: "est_4_2", nombre: "B" },
+            hacia: "B", paradas: 1, recorrido: ["est_4_1", "est_4_2"], salida: 100, llegada, enVivo: false, aproximado: true }] });
+        const bici = { llegada: 500, trenes: 1, aproximada: true, paseoInicial: 0, paseoFinal: 0, pasos: [
+          { tipo: "tren", linea: { id: "BICIMAD", numero: "BiciMAD", color: "006CE0", colorTexto: "FFFFFF" },
+            desde: { id: "bici_1", nombre: "53 - Metro Lavapiés", lat: 40.409, lon: -3.701 },
+            hasta: { id: "bici_2", nombre: "54 - Metro Tribunal", lat: 40.426, lon: -3.701 },
+            hacia: "54 - Metro Tribunal", paradas: 1, recorrido: ["bici_1", "bici_2"],
+            salida: 0, llegada: 500, enVivo: false, aproximado: true }] };
+        estadoRuta.ahora = 0;
+        const orden = rutasConBici([metro(900), metro(700)], [bici]).map((r) => r.llegada);
+        const sola = rutasConBici([metro(900)], [bici]).map((r) => r.llegada);
+        const filas = [...espinaDeRuta(bici).querySelectorAll("li")].map((li) => li.textContent);
+        dibujarRutaEnMapa(bici);
+        const trazo = capasRutaMetro.find((c) => c._opciones?.weight === 7);
+        responder({ orden, sola, filas, puntos: trazo._puntos, color: trazo._opciones.color });
+    """)
+
+    assert resultado["orden"] == [700, 500, 900]
+    assert resultado["sola"] == [900, 500]
+    assert "parada" not in resultado["filas"][0].lower(), "en bici no hay paradas"
+    assert resultado["puntos"] == [[40.409, -3.701], [40.426, -3.701]]
+    assert resultado["color"].upper() == "#006CE0"
