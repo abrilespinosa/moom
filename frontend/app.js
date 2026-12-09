@@ -5911,8 +5911,13 @@ function espinaDeRuta(ruta) {
     const anterior = ruta.pasos[i - 1];
 
     if (paso.tipo === "tren") {
-      const titulo =
-        anterior?.tipo === "tren" ? `${paso.desde.nombre} · ${t("ruta.cambiaDeAnden")}` : paso.desde.nombre;
+      // En autobús, el número de la marquesina (decisión de Abril, A2): en
+      // Plaza de Castilla hay veinte paradas con el mismo nombre. Y sin
+      // «cambia de andén», que en una parada de autobús no hay.
+      const subida = PARADAS_POR_ID.get(paso.desde.id);
+      const enBus = subida && llevaCodigo(subida);
+      const nombre = enBus ? `${t("ficha.codigo", { codigo: codigoDeParada(subida) })} · ${paso.desde.nombre}` : paso.desde.nombre;
+      const titulo = anterior?.tipo === "tren" && !enBus ? `${nombre} · ${t("ruta.cambiaDeAnden")}` : nombre;
       const texto = fila(horaDePaso(paso), "ruta-tren", titulo, paso.linea.color);
 
       const linea = elemento("span", "ruta-linea");
@@ -5936,7 +5941,15 @@ function espinaDeRuta(ruta) {
     // Con su red detrás: de Colonia Jardín (Metro) se va a Colonia Jardín
     // (Metro Ligero), y sin ella el paso decía «andando hasta» donde ya estás.
     const llegada = PARADAS_POR_ID.get(paso.hasta.id);
-    const datos = { tiempo, estacion: llegada ? nombreEnRuta(llegada) : paso.hasta.nombre };
+    // A una parada de autobús, con su número: «Cibeles» son nueve postes.
+    // ponytail: «cruza a la de enfrente» (B2) necesita saber qué acera es
+    // cada parada, y el GTFS de la EMT no trae direcciones.
+    const destinoPasillo = !llegada
+      ? paso.hasta.nombre
+      : llevaCodigo(llegada)
+        ? `${t("ficha.codigo", { codigo: codigoDeParada(llegada) })} · ${paso.hasta.nombre}`
+        : nombreEnRuta(llegada);
+    const datos = { tiempo, estacion: destinoPasillo };
     const calle = paso.porLaCalle === true;
     const texto = fila(
       horaDeMadrid(paso.llegada - paso.segundos),
@@ -5966,6 +5979,32 @@ function espinaDeRuta(ruta) {
   }
 
   return pasos;
+}
+
+// El tramo de la forma de la línea (/linea/{id}/forma) entre la primera y la
+// última parada de `camino`, en el sentido que pasa por las dos en ese orden.
+// null si no tiene forma o ninguna pasa a menos de 100 m de las dos.
+async function tramoPorLasCalles(idLinea, camino) {
+  const { sentidos } = await pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(idLinea)}/forma`);
+  const [desde, hasta] = [camino[0], camino[camino.length - 1]].map(([lat, lon]) => ({ lat, lon }));
+  const metros = (punto, parada) => distanciaEnMetros({ lat: punto[0], lon: punto[1] }, parada);
+  const masCerca = (puntos, parada, desdeIndice) => {
+    let mejor = desdeIndice;
+    for (let i = desdeIndice; i < puntos.length; i++) {
+      if (metros(puntos[i], parada) < metros(puntos[mejor], parada)) mejor = i;
+    }
+    return mejor;
+  };
+  let elegido = null;
+  Object.values(sentidos).forEach((puntos) => {
+    const i = masCerca(puntos, desde, 0);
+    const j = masCerca(puntos, hasta, i);
+    const error = Math.max(metros(puntos[i], desde), metros(puntos[j], hasta));
+    if (j > i && error < 100 && (!elegido || error < elegido.error)) {
+      elegido = { error, tramo: [camino[0], ...puntos.slice(i, j + 1), camino[camino.length - 1]] };
+    }
+  });
+  return elegido?.tramo ?? null;
 }
 
 function dibujarRutaEnMapa(ruta) {
@@ -5999,10 +6038,17 @@ function dibujarRutaEnMapa(ruta) {
   ruta.pasos.forEach((paso) => {
     if (paso.tipo === "tren") {
       const camino = coordenadas(paso.recorrido);
-      capasRutaMetro.push(
-        L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa)
-      );
+      const trazo = L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa);
+      capasRutaMetro.push(trazo);
       puntos.push(...camino);
+      // El autobús, por sus calles (decisión de Abril, D1). Primero de parada
+      // a parada, y se cambia cuando llega la forma, si sigue siendo esta ruta.
+      if (paso.linea.id.startsWith("EMT-") && camino.length > 1) {
+        const capas = capasRutaMetro;
+        tramoPorLasCalles(paso.linea.id, camino)
+          .then((tramo) => tramo && capas === capasRutaMetro && trazo.setLatLngs(tramo))
+          .catch((error) => console.error("Sin la forma del autobús:", error));
+      }
     } else {
       const camino = coordenadas([paso.desde.id, paso.hasta.id]);
       punteado(camino);

@@ -342,3 +342,42 @@ def test_en_safari_tocar_una_sugerencia_no_cierra_la_lista_antes(render):
     """)
 
     assert resultado == {"visibleAlSoltar": True, "campo": "Museo del Prado"}
+
+
+def test_un_paso_en_autobus_dice_su_parada_y_va_por_sus_calles(render):
+    """
+    A2: el paso de autobús lleva el número de la marquesina («Parada 72»), y
+    un pasillo hasta una parada de autobús, también. D1: el trazo se cambia a
+    la forma de la línea, recortada entre la subida y la bajada, en el sentido
+    que pasa por las dos en ese orden (el sentido «1» no pasa).
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const forma = { sentidos: {
+          "1": [[40.40736, -3.69175], [40.41926, -3.69333]],
+          // Como una circular: pasa por Atocha también ANTES de Cibeles.
+          "0": [[40.40736, -3.69175], [40.43, -3.69], [40.41926, -3.69333], [40.4130, -3.6925], [40.40736, -3.69175], [40.40, -3.69]],
+        } };
+        pedirJson = async (url) => (url.endsWith("/linea/EMT-027/forma") ? forma : { sentidos: {} });
+
+        const ruta = { llegada: 2000, pasos: [
+          { tipo: "tren", linea: { id: "EMT-027", numero: "27", color: "0178BC" },
+            desde: { id: "72", nombre: "Cibeles" }, hasta: { id: "270", nombre: "Atocha" },
+            hacia: "Embajadores", paradas: 3, recorrido: ["72", "270"],
+            salida: 1000, llegada: 1500, enVivo: false, aproximado: true },
+          { tipo: "pasillo", desde: { id: "270", nombre: "Atocha" }, hasta: { id: "72", nombre: "Cibeles" },
+            segundos: 120, llegada: 1620, porLaCalle: null },
+        ] };
+        const filas = [...espinaDeRuta(ruta).querySelectorAll("li")].map((li) => li.textContent);
+
+        dibujarRutaEnMapa(ruta);
+        const trazo = capasRutaMetro.find((c) => c._opciones?.weight === 7);
+        await esperarA(() => trazo._puntos.length > 2);
+        responder({ filas, puntos: trazo._puntos });
+    """)
+
+    assert resultado["filas"][0].startswith("≈ ") and "Parada 72 · Cibeles" in resultado["filas"][0]
+    assert "Parada 72 · Cibeles" in resultado["filas"][1], "el pasillo dice a qué poste se va"
+    assert resultado["puntos"] == [
+        [40.41926, -3.69333], [40.41926, -3.69333], [40.413, -3.6925], [40.40736, -3.69175], [40.40736, -3.69175],
+    ]

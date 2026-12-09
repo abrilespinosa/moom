@@ -668,3 +668,21 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   ruta. Manda `cerradas=EMT` y `aplicar_cortes()` lo entiende como la red
   entera (238 líneas no caben en chips). Textos en los 13 idiomas, con los
   caracteres CJK que ya tenían las fuentes.
+- **Interfaz de los autobuses** (2026-12-09). Decisiones de Abril:
+  - **A2, hecho**: el paso de autobús lleva el número de la marquesina
+    («Parada 72 · Cibeles»), y sin «cambia de andén». Un pasillo hasta una
+    parada de autobús, también («Andando hasta Parada 5442 · Cibeles»).
+  - **B2, sin hacer**: «Cruza a la parada de enfrente» con mismo nombre y
+    menos de 60 m. Medido: 1.868 parejas de la EMT cumplen la regla, y no son
+    lo que dice. En Cibeles, la 74 y la 5442 están a 6 m, en la misma acera;
+    las dársenas de Plaza de Castilla, a 15–60 m dentro del intercambiador.
+    El GTFS de la EMT no trae direcciones para saber la acera. Mientras, el
+    número de parada de A2.
+  - **C1**: las paradas de autobús no salen en la lista de origen y destino.
+    Nada que cambiar.
+  - **D1, hecho**: el autobús se dibuja por sus calles (`/linea/{id}/forma`),
+    recortado entre la subida y la bajada, en el sentido que pasa por las dos
+    en ese orden. Primero sale de parada a parada y se cambia al llegar la
+    forma. Si ningún sentido pasa a menos de 100 m de las dos paradas, se
+    queda de parada a parada. Test con una circular; comprobado rompiendo
+    el orden y el número de parada.
