@@ -586,6 +586,8 @@ def patrones_cercanias(horario):
 # - Metro: a qué hora pasa de verdad el próximo tren de esa línea y sentido
 #   en la estación donde subes (la API del CRTM da de 1 a 4 por sentido; si
 #   el que te sirve no sale, se queda la espera supuesta de la fase 1).
+# - EMT: lo mismo, con la llegada estimada de la API de la EMT en la parada
+#   donde subes.
 # - Cercanías: el retraso de cada tren, o si está cancelado.
 #
 # Al rehacer las horas, una ruta puede dejar de compensar (o dejar de ser
@@ -611,14 +613,15 @@ def _tren_en_vivo(patron, i, listo, en_vivo):
     en_vivo: {estación: [(línea, {estaciones posibles del destino}, hora)]}.
     El sentido se sabe porque el destino del tren aparece más adelante en el
     patrón. El destino puede casar con varias estaciones (mismo nombre en
-    Metro y Metro Ligero), por eso es un conjunto.
+    Metro y Metro Ligero), por eso es un conjunto. None en vez de conjunto:
+    la línea pasa por esa parada en un solo sentido (la EMT), y vale.
     """
     linea = patron["linea"].removeprefix("METRO-")
     por_delante = set(patron["paradas"][i + 1:])
     horas = [
         hora
         for codigo, destinos, hora in en_vivo.get(patron["paradas"][i], [])
-        if codigo == linea and destinos & por_delante and hora >= listo
+        if codigo == linea and (destinos is None or destinos & por_delante) and hora >= listo
     ]
     return min(horas, default=None)
 

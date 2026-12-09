@@ -11,7 +11,8 @@ from functools import lru_cache
 import requests
 from fastapi import APIRouter, HTTPException
 
-from backend.comun import LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
+from backend import emt_client
+from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
 from backend.endpoints.cercanias import retraso_de
 from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
@@ -134,6 +135,45 @@ def _salidas_metro_en_vivo(estacion):
             salidas.append((tren["line"]["codLine"], destinos, hora))
         except (KeyError, TypeError, ValueError):
             continue
+    return salidas
+
+
+# El número que da la API de la EMT ("27", "N1", "C03") es el
+# route_short_name del GTFS, y no se repite entre líneas de la EMT.
+_EMT_POR_NUMERO = {l["numero"]: l["id"] for l in LINEAS if l["fuente"] == "EMT"}
+
+# La EMT pone 999999 en estimateArrive cuando el autobús está a más de 20 min
+# (o no sabe cuándo llega). Eso no es una hora: se descarta.
+MAXIMO_ESTIMACION_EMT = 3600
+
+
+def _salidas_emt_en_vivo(parada):
+    """
+    [(id de línea, None, hora epoch)] de una parada de la EMT. Sin destinos
+    (None): en una parada de la EMT cada línea pasa en un solo sentido
+    (medido el 2026-12-09: 0 de 11.517 parejas línea-parada tienen los dos),
+    así que la línea basta. Si la EMT falla, lista vacía.
+    """
+    try:
+        datos = emt_client.obtener_llegadas_parada(parada)
+    except requests.RequestException:
+        return []
+    # estimateArrive cuenta desde que se consultó, y la respuesta puede venir
+    # de la caché de 30 s del cliente: se suma a esa hora, no a la de ahora.
+    consultada = emt_client._cache_paradas.get(parada, (None, time.time()))[1]
+    salidas = []
+    try:
+        llegadas = datos["data"][0].get("Arrive") or []
+    except (KeyError, IndexError, TypeError):
+        return []
+    for llegada in llegadas:
+        try:
+            linea = _EMT_POR_NUMERO.get(llegada["line"])
+            segundos = int(llegada["estimateArrive"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if linea and 0 <= segundos < MAXIMO_ESTIMACION_EMT:
+            salidas.append((linea, None, int(consultada) + segundos))
     return salidas
 
 
@@ -330,17 +370,19 @@ def ruta(
     rutas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino)
 
     trenes = [p for r in rutas for p in r["pasos"] if p["tipo"] == "tren"]
-    # Solo Metro: la EMT también va por frecuencia, pero sus paradas no
-    # tienen codAnden ni están en el CRTM (sus tiempos en vivo, más adelante).
-    # Preguntar por ellas no rompía nada (_en_vivo_con_plazo se traga el
-    # KeyError), pero era un hilo para nada.
-    estaciones_metro = sorted({p["desde"] for p in trenes if patrones[p["patron"]]["linea"].startswith("METRO-")})
+    # Dónde se sube a algo por frecuencia: a Metro se le pregunta al CRTM y a
+    # la EMT, a la EMT (sus paradas no tienen codAnden).
+    def subidas(prefijo):
+        return sorted({p["desde"] for p in trenes if patrones[p["patron"]]["linea"].startswith(prefijo)})
+
+    consultas = [(e, _salidas_metro_en_vivo) for e in subidas("METRO-")]
+    consultas += [(e, _salidas_emt_en_vivo) for e in subidas("EMT-")]
     hay_cercanias = any(patrones[p["patron"]]["linea"].startswith("CERCANIAS-") for p in trenes)
-    tareas = [lambda e=e: _salidas_metro_en_vivo(e) for e in estaciones_metro]
+    tareas = [lambda e=e, f=f: f(e) for e, f in consultas]
     if hay_cercanias:
         tareas.append(_retrasos_cercanias)
     resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO) if tareas else ([], False)
-    en_vivo = {e: r for e, r in zip(estaciones_metro, resultados) if r}
+    en_vivo = {e: r for (e, _), r in zip(consultas, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
     afinadas = []

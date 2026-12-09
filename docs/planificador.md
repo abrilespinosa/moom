@@ -20,7 +20,7 @@ llega antes que las que usan menos.**
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
-| 7 | Autobuses de la EMT | Fase 1 hecha en el backend (rama `feat/bus-route-planner`); faltan tiempos en vivo e interfaz |
+| 7 | Autobuses de la EMT | Fases 1 y 2 hechas en el backend (rama `feat/bus-route-planner`); falta la interfaz |
 | 8 | Interurbanos | Sin empezar (esperando un volcado sano del CRTM) |
 | 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
@@ -238,6 +238,12 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   la estación (decisión de Abril). Con `null` no afirma nada: decir «por
   dentro» donde no hay pasillo deja a alguien buscándolo. Hoy marcados: Gran
   Vía ↔ Sol (`dentro`) y Colón ↔ Recoletos (`calle`); los otros 31, sin saber.
+- **Intercambiadores de autobús** (Moncloa, Plaza de Castilla, Avenida de
+  América, Príncipe Pío, Plaza Elíptica…): muchos tienen paradas
+  **subterráneas y también de superficie** (Abril, 2026-12-09). Por eso
+  «por dentro» se apunta **por pareja de paradas** en `pasillos.csv`, nunca
+  por intercambiador entero: la misma estación de Metro puede ir por dentro
+  a una dársena del intercambiador y por la calle a la parada de fuera.
 
 ---
 
@@ -259,6 +265,23 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
 
 Por qué no todo en vivo desde el principio: RAPTOR explora cientos de
 estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
+
+### Los autobuses de la EMT en vivo (`_salidas_emt_en_vivo`)
+
+- En la parada donde subes se pregunta a la EMT (la misma llamada que el
+  panel de llegadas, con su caché de 30 s y su cuota). Cada llegada trae la
+  línea (`"27"`, `"N1"`, `"C03"`, que es el número del GTFS) y
+  `estimateArrive`, los segundos que faltan.
+- **El sentido no hace falta**: en una parada de la EMT cada línea pasa en
+  un solo sentido. Medido el 2026-12-09: 0 de 11.517 parejas línea-parada
+  tienen los dos. Basta con la línea.
+- Los segundos cuentan desde que **se consultó**, y la respuesta puede
+  venir de la caché: se suman a la hora de la consulta, no a la de ahora.
+- **999999** quiere decir que la EMT no sabe cuándo llega (o que falta más
+  de 20 min). No es una hora: se descarta y el paso sigue aproximado.
+- Probado en real el 2026-12-09 a las 15:53: Avenida Valdemarín → Nuevos
+  Ministerios sale con la 161 **en vivo** (15:58), y Alsacia → Plaza de
+  Castilla con la 70 en vivo (16:11).
 
 ### Cómo se sabe el sentido de un tren en vivo
 
@@ -560,6 +583,13 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   - Cibeles → Sol: andando a Banco de España y la 2 (9:14). El autobús no
     sale porque, esperando el intervalo entero, llega más tarde.
 
-  Falta: tiempos en vivo de la EMT en la fase 2, la interfaz (pasos de
-  autobús en la espina y paradas de la EMT como origen o destino),
-  intercambiadores «por dentro» en `pasillos.csv`, e interurbanos.
+- **Autobuses, paso 3** (2026-12-09): tiempos en vivo de la EMT en la fase
+  2 (ver sección 5). Tres tests nuevos, cada uno comprobado rompiendo lo
+  que vigila: la llegada en vivo cuenta, la de otra línea no, el 999999 no,
+  y los segundos se suman a la hora de la consulta. Los tests sustituyen la
+  EMT para no salir a la red.
+
+  Falta: la interfaz (pasos de autobús en la espina y paradas de la EMT
+  como origen o destino), intercambiadores «por dentro» en `pasillos.csv`
+  (por pareja de paradas: los hay con dársenas subterráneas y de
+  superficie), e interurbanos.

@@ -37,6 +37,12 @@ def sin_red(monkeypatch):
         return []
 
     monkeypatch.setattr(ruta, "obtener_tiempos_espera", tiempos)
+
+    def llegadas_emt(parada):
+        llamadas.append(parada)
+        return {"data": [{"Arrive": []}]}
+
+    monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", llegadas_emt)
     return llamadas
 
 
@@ -244,3 +250,47 @@ def test_desde_una_parada_de_la_emt_sale_en_autobus(sin_red):
     assert r.status_code == 200
     pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren"]
     assert any(p["linea"]["fuente"] == "EMT" and p["aproximado"] for p in pasos)
+
+
+def test_el_autobus_en_vivo_de_la_emt_cuenta(sin_red, monkeypatch):
+    """
+    Con una llegada en vivo de su línea en la parada de subida, el paso deja
+    de ser aproximado y sale a esa hora. La de otra línea y el 999999 (la EMT
+    no sabe cuándo llega) no cuentan.
+    """
+    import time
+
+    from backend.planificador import cargar_emt
+
+    # La 161 pasa por Avenida Valdemarín (EMT 1) hacia Moncloa: la ruta va por ella.
+    assert any(p["linea"] == "EMT-161" and "1" in p["paradas"][:-1] for p in cargar_emt()["patrones"])
+    # La subida puede ser en la parada de enfrente (la 8): responde en todas.
+    momento = time.time()
+    cache = {}
+    monkeypatch.setattr(ruta.emt_client, "_cache_paradas", cache)
+
+    def llegadas(parada):
+        cache[parada] = (None, momento)
+        return {"data": [{"Arrive": [
+            {"line": "161", "estimateArrive": 999999},
+            {"line": "99", "estimateArrive": 30},
+            {"line": "161", "estimateArrive": 900},  # 15 min: da tiempo a cruzar
+        ]}]}
+
+    monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", llegadas)
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "1", "destino": "est_90_71", "fecha": fecha, "segundos": segundos})
+    pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-161"]
+    assert pasos and all(p["enVivo"] and not p["aproximado"] for p in pasos)
+    assert {p["salida"] for p in pasos} == {int(momento) + 900}
+
+
+def test_el_999999_de_la_emt_no_es_una_hora(sin_red, monkeypatch):
+    """La EMT lo pone cuando no sabe cuándo llega: el paso sigue aproximado."""
+    monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", lambda parada: {"data": [{"Arrive": [
+        {"line": "161", "estimateArrive": 999999},
+    ]}]})
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "1", "destino": "est_90_71", "fecha": fecha, "segundos": segundos})
+    pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-161"]
+    assert pasos and all(p["aproximado"] and not p["enVivo"] for p in pasos)
