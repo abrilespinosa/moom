@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Privadesa i condicions d’ús — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← Torna al mapa</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a> · <a href="privacy-zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="privacy-pl.html" lang="pl" hreflang="pl">Czytaj po polsku</a> · <a href="privacy-ja.html" lang="ja" hreflang="ja">日本語</a> · <a href="privacy-nl.html" lang="nl" hreflang="nl">Lees in het Nederlands</a> · <a href="privacy-ko.html" lang="ko" hreflang="ko">한국어</a> · <a href="privacy-ro.html" lang="ro" hreflang="ro">Citește în română</a> · <a href="privacy-ar.html" lang="ar" hreflang="ar" dir="rtl">العربية</a> · <a href="privacy-gl.html" lang="gl" hreflang="gl">Ler en galego</a></p>
+    <h1>Privadesa i condicions d’ús</h1>
+    <p class="actualizado">Darrera actualització: 4 de desembre de 2026</p>
+    <p>En cas de discrepància, preval la <a href="privacidad.html" lang="es" hreflang="es">versió en castellà</a>.</p>
+
+    <p>Moom és un projecte personal sense ànim de lucre que mostra en un mapa el transport públic de Madrid en temps real. No té comptes d’usuari, no ven res i no es finança amb publicitat.</p>
+
+    <h2>Privadesa</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moom no recull, desa ni envia enlloc les teves dades personals.</strong>
+        No hi ha comptes, base de dades ni analítica. Si comparteixes la ubicació, <strong>la posició exacta no surt del teu dispositiu</strong>.
+      </p>
+    </div>
+
+    <h3>La teva ubicació</h3>
+    <p>
+      Quan prems el botó d’ubicació, el navegador et demana permís i passa les coordenades a la pàgina.
+      El navegador les fa servir per centrar el mapa i calcular la distància fins a cada parada.
+      <strong>La posició exacta no s’envia al servidor de Moom ni a tercers</strong>. No es desa i desapareix quan tanques la pestanya.
+      Si no hi dones permís, la resta funciona igual.
+    </p>
+    <p>
+      Hi ha una excepció que fa servir una ubicació aproximada. Si dones permís mentre encara es descarrega la llista completa de parades,
+      el navegador demana al servidor de Moom les parades de <strong>la teva zona aproximada</strong> perquè puguis començar abans.
+      Les coordenades s’arrodoneixen a dos decimals, que corresponen a un quadrat d’aproximadament 1 km de costat.
+      Això no permet determinar ni el carrer ni el número. Moom no desa la zona, però, com qualsevol adreça web sol·licitada,
+      pot quedar als registres tècnics del proveïdor d’allotjament. El navegador calcula després l’ordre exacte de les parades.
+    </p>
+    <p>
+      Passa el mateix quan demanes una ruta en Metro des d’on ets. <strong>El camí a peu fins a l’estació es calcula al navegador</strong>
+      amb fragments del mapa de carrers de la mateixa quadrícula d’1 km aproximadament. Al servidor només li arriba quins fragments
+      es demanen, mai la teva posició exacta. Per això no es fa servir cap servei extern de rutes que necessiti saber d’on surts.
+    </p>
+    <p>
+      <strong>El navegador cerca</strong> el que escrius als camps d’origen i destinació. La primera vegada es descarrega
+      la llista completa de llocs i carrers d’OpenStreetMap, i el text es queda al dispositiu. L’excepció és un
+      <strong>número de portal</strong> («alcalá 120»): només aquest text va al servidor de Moom, que consulta CartoCiudad,
+      el nomenclàtor de vies i adreces de l’Instituto Geográfico Nacional (CartoCiudad CC BY 4.0 ign.es).
+      CartoCiudad veu la IP del servidor, no la teva IP ni posició. Per calcular la ruta, el servidor rep les estacions de l’entorn
+      de l’origen o la destinació i les quatre parades d’autobús més properes, amb els minuts a peu fins a cadascuna.
+      No rep la teva posició ni el nom del lloc. En conjunt, aquests temps situen la zona amb un marge d’uns centenars de metres,
+      perquè les parades són molt properes entre si. Els temps s’arrodoneixen al minut i Moom no els desa,
+      però poden quedar als registres tècnics de l’allotjament, com qualsevol adreça web visitada.
+    </p>
+
+    <h3>Què desa el navegador</h3>
+    <p>Moom <strong>no fa servir galetes</strong>. El navegador desa quatre coses localment a <code>localStorage</code> i no les envia a cap servidor:</p>
+    <ul>
+      <li><strong>Els teus preferits</strong> (<code>moom:favoritos</code>): només els identificadors de les parades i línies que marques amb l’estrella, també les línies marcades dins d’una parada.</li>
+      <li><strong>Les tres darreres parades consultades</strong> (<code>moom:recientes</code>): només els identificadors, per poder-te-les mostrar quan tornis.</li>
+      <li><strong>L’amplada del tauler</strong> (<code>moom:ancho-panel</code>): l’amplada que tries arrossegant el separador.</li>
+      <li><strong>L’idioma</strong> (<code>moom:idioma</code>): castellà, anglès, francès, italià, portuguès, alemany, xinès simplificat, polonès, japonès, neerlandès, coreà, romanès, àrab, català o gallec. L’elecció només es desa si canvies l’idioma al menú de la capçalera.</li>
+    </ul>
+    <p>Aquests paràmetres es queden al teu dispositiu i no serveixen per identificar-te ni seguir-te. Pots esborrar-los quan vulguis eliminant les dades del lloc al navegador.</p>
+
+    <h3>Tercers a qui el navegador fa peticions</h3>
+    <p>Tot i que Moom no recull dades personals, el navegador demana fitxers a altres servidors per dibuixar el mapa. Com en qualsevol petició a internet, s’hi transmet la teva adreça IP. Aquesta és la llista completa:</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Qui</th>
+            <th>Per a què</th>
+            <th>Què rep</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>Les imatges del mapa</td>
+            <td>La teva IP i la zona del mapa que mires</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>Els fulls d’horaris d’una línia, només quan els desplegues</td>
+            <td>La teva IP i la línia consultada</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>Allotjament del lloc web</td>
+            <td>La teva IP als registres d’accés</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>La tipografia i <strong>Leaflet</strong>, la biblioteca que dibuixa el mapa, <strong>se serveixen des d’aquest mateix domini</strong>. Així no s’envia la teva IP a Google ni a un CDN per carregar aquests fitxers.</p>
+    <p>El <strong>servidor de Moom</strong> demana els <strong>temps d’arribada</strong> a l’EMT, al CRTM i a Renfe. Aquests operadors veuen la IP del servidor. Els <strong>fulls d’horaris</strong> són l’excepció: només si desplegues l’horari d’una línia, el navegador descarrega les imatges directament del Consorcio.</p>
+
+    <h3>Els teus drets</h3>
+    <p>El Reglament general de protecció de dades reconeix el teu dret d’accés, rectificació i supressió. Moom no conserva dades personals teves. Si tens cap dubte, pots obrir una incidència al <a href="https://github.com/abrilespinosa/moom">repositori del projecte</a>.</p>
+
+    <h2>Condicions d’ús</h2>
+
+    <h3>Els temps són estimacions</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>No et refiïs només de Moom per no perdre l’autobús o el tren.</strong> Els temps provenen de les API públiques de l’EMT,
+        del CRTM i de Renfe. Poden ser erronis, arribar amb retard o no arribar. En els autobusos interurbans, tampoc es pot
+        saber si el temps prové del vehicle en ruta o només de l’horari teòric.
+      </p>
+    </div>
+    <p>
+      La distància i el temps a peu són <strong>estimacions</strong>. A «A prop teu» es calculen en línia recta amb un marge per vorejar les illes.
+      A les rutes de Metro, es fan servir els carrers d’OpenStreetMap, que poden no reflectir obres o passos tancats.
+      En cas de dubte, consulta la informació oficial d’<a href="https://www.emtmadrid.es">EMT Madrid</a>,
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>,
+      <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid">Renfe Cercanías</a> i el
+      <a href="https://www.crtm.es">CRTM</a>.
+    </p>
+
+    <h3>Sense garantia</h3>
+    <p>Moom s’ofereix tal com és, de franc i sense garantia de funcionament, disponibilitat o exactitud. Pot deixar de funcionar en qualsevol moment i sense avís, sobretot si canvien les API de què depèn. Qui el publica no assumeix responsabilitat pels perjudicis derivats de fer-lo servir.</p>
+
+    <h3>Ús raonable</h3>
+    <p>Pots fer servir Moom lliurement. Et demanem que no hi facis peticions automatitzades massives. Moom utilitza API de tercers, una de les quals té una quota diària. Un ús abusiu perjudica un servei públic aliè al projecte.</p>
+
+    <h2>Propietat intel·lectual</h2>
+    <p>El <strong>codi</strong> de Moom és lliure, amb llicència <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MIT</a>.</p>
+    <p>
+      Les <strong>dades</strong> es regeixen per altres condicions. Els horaris, parades i posicions pertanyen a
+      <strong>EMT de Madrid (Mobility Labs)</strong> i al <strong>Consorcio Regional de Transportes de Madrid</strong>, segons els termes dels seus portals de dades obertes.
+      D’acord amb les condicions de l’EMT, s’esmenta expressament <strong>EMT Madrid MobilityLabs</strong> com a font.
+      Els horaris, retards i posicions de Cercanías són de <strong>Renfe</strong> i es publiquen a
+      <a href="https://data.renfe.com">data.renfe.com</a> amb llicència <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.
+      Moom combina les dades i treu el prefix «Madrid-» del nom de les estacions de la capital.
+      Les dades de bicicletes i ancoratges lliures de <strong>BiciMAD</strong> provenen del flux GBFS d’<strong>EMT de Madrid</strong>, amb llicència Creative Commons No Comercial.
+      La cartografia és d’<strong>OpenStreetMap</strong> i <strong>CARTO</strong>. Els carrers de les rutes a peu són © col·laboradors d’OpenStreetMap, amb llicència ODbL.
+      Les tipografies <strong>Inter</strong>, de Rasmus Andersson, <strong>Noto Sans SC</strong>, <strong>Noto Sans JP</strong>, <strong>Noto Sans KR</strong> i <strong>Noto Sans Arabic UI</strong> es distribueixen sota la SIL Open Font License 1.1.
+    </p>
+    <p>
+      L’API del CRTM que fa servir Moom (<code>crtm.es/widgets/api</code>) alimenta els ginys del web del CRTM. És pública i no demana autenticació,
+      però <strong>no hi ha documentació ni condicions d’ús publicades</strong>. Moom en fa un ús moderat amb memòria cau i intervals adaptats al ritme d’actualització.
+      No hi ha cap garantia d’estabilitat ni cap permís explícit.
+    </p>
+    <p>Moom no està afiliat a l’EMT, Metro de Madrid, Renfe ni el CRTM, i no compta amb el seu suport ni aval.</p>
+
+    <footer>
+      <p>Moom és un projecte personal d’Abril Espinosa. El codi i els detalls tècnics són a <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
+    </footer>
+  </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
+</body>
+</html>
