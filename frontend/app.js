@@ -5470,6 +5470,51 @@ function elegirExtremo(campo, extremo) {
 const RADIO_ESTACIONES_CERCA = 1500;
 const MAXIMO_ESTACIONES_CERCA = 8;
 
+// --- ACCESOS DE METRO ---
+//
+// El paseo va hasta la boca de Metro abierta más cercana, no al centro de la
+// estación: en las grandes, las bocas están a 100 o 200 m unas de otras, y
+// algunas cierran antes que Metro (Moncloa, Princesa pares, a las 21:40).
+// frontend/datos/accesos_metro.json, de scripts/precalcular_accesos.py:
+// {estación: [[lat, lon, nombre, abre, cierra]]}, con abre y cierra en
+// segundos desde la medianoche de Madrid, o null si abre lo que abre Metro.
+// Solo Metro: Metro Ligero y Cercanías no traen accesos en sus datos.
+let accesosCargados = null;
+
+function cargarAccesos() {
+  accesosCargados ??= fetch("datos/accesos_metro.json")
+    .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
+    .catch((error) => {
+      // Sin accesos se anda al centro de la estación, como antes.
+      console.error("No se pudieron cargar los accesos de Metro:", error);
+      accesosCargados = null;
+      return {};
+    });
+  return accesosCargados;
+}
+
+// Abierto a `segundos` desde la medianoche de Madrid. Un cierre pasada la
+// medianoche se escribe como más de 24 h (0:30 -> 88200), así que la 0:10 se
+// mira también como 24:10.
+function accesoAbierto([, , , abre, cierra], segundos) {
+  if (abre === null) return true;
+  return [segundos, segundos + 24 * 3600].some((s) => abre <= s && s < cierra);
+}
+
+// La boca abierta más cercana a `punto` en línea recta, o la estación misma
+// si no hay datos de sus accesos o están todos cerrados (entonces la estación
+// está cerrada, y eso ya lo sabe el planificador).
+// ponytail: el GTFS no trae todas las bocas (Méndez Álvaro, una de tres); si
+// falta la buena, el paseo sale algo más largo de lo que es.
+function entradaMasCercana(punto, parada, accesos, segundos) {
+  const abiertos = (accesos[parada.id] ?? []).filter((acceso) => accesoAbierto(acceso, segundos));
+  if (abiertos.length === 0) return parada;
+  const [lat, lon, nombre] = abiertos
+    .map((acceso) => [acceso, distanciaEnMetros(punto, { lat: acceso[0], lon: acceso[1] })])
+    .sort((a, b) => a[1] - b[1])[0][0];
+  return { lat, lon, nombre };
+}
+
 // ponytail: un caminoAndando por estación rehace el grafo de las celdas cada
 // vez (8 veces las mismas); si se nota, un Dijkstra desde el punto a todas.
 async function estacionesConPaseo(extremo) {
@@ -5482,9 +5527,15 @@ async function estacionesConPaseo(extremo) {
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
   if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
+  const accesos = await cargarAccesos();
+  const ahora = ahoraEnMadrid().segundos;
   return Promise.all(
-    elegidas.map(async ([parada]) => {
-      const paseo = await caminoAndando(punto, parada);
+    elegidas.map(async ([parada, metros]) => {
+      // Abierto cuando llegas andando, no ahora. Hacia el destino se mira
+      // también con la hora de ahora: la de llegada no se sabe hasta tener la
+      // ruta (ponytail: un acceso que cierra mientras viajas no se ve).
+      const llegas = ahora + (metros * RODEO_CALLEJERO / VELOCIDAD_ANDANDO) * 3600;
+      const paseo = await caminoAndando(punto, entradaMasCercana(punto, parada, accesos, llegas));
       // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
       // estás con unos metros de error, y la posición no sale del móvil
       // (privacidad.html). Hacia arriba porque es mejor llegar con margen.

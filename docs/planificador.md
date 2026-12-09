@@ -271,6 +271,33 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   cierran a las 21:40. Fuera de esa hora el pasillo «por dentro» puede estar
   cerrado; el planificador no lo comprueba.
 
+### Accesos de Metro y sus horarios
+
+- El paseo hasta una estación de Metro va a **la boca abierta más cercana**,
+  no al centro de la estación (2026-12-09, a petición de Abril). En las
+  grandes hay bocas a 100 o 200 m unas de otras.
+- Las bocas salen del GTFS de Metro (`acc_…` en `stops.txt`, 520 en 224
+  estaciones), y `python -m scripts.precalcular_accesos` las deja en
+  `frontend/datos/accesos_metro.json` (8 KB comprimido). El navegador lo pide
+  al planificar, como `lugares.json`.
+- **Horarios**: Metro abre de 6:00 a 1:30 «salvo accesos con horario
+  especial», y no dice cuáles en ningún dato (ni GTFS, ni la API del CRTM,
+  ni su servidor de mapas; comprobado el 2026-12-09). Solo salen en los
+  libros de intercambiadores del CRTM, así que van a mano en
+  `backend/data/ajustes_metro/accesos_horario.csv`. Hoy: Moncloa (Princesa
+  pares), Avenida de América (Pedro de Valdivia) y Plaza de Castilla (Bravo
+  Murillo, probable), las tres de 6:00 a 21:40.
+- **Sin poner** porque el GTFS no tiene esa boca o no se distingue: Méndez
+  Álvaro «Renfe - Intercambiador» (6:00–21:40) y Príncipe Pío «Estación de
+  Cercanías» (6:00–0:30).
+- **El GTFS no trae todas las bocas**: Moncloa tiene 6, pero Méndez Álvaro
+  solo 1 de 3. El servidor de mapas de Metro tiene 744 (más, pero no las
+  mismas: Moncloa solo 2), y sus condiciones de uso están sin comprobar. Si
+  falta la boca buena, el paseo sale algo más largo de lo que es.
+- Abierto **cuando llegas andando**. Hacia el destino se mira con la hora de
+  ahora, porque la de llegada no se sabe hasta tener la ruta: una boca que
+  cierra mientras viajas no se ve.
+
 ---
 
 ## 5. Las dos fases y el endpoint `/ruta`
@@ -621,3 +648,10 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   «por la calle», parada a parada, con la dirección que da la EMT y los
   libros de intercambiadores del CRTM (ver sección 4, Pasillos). Tests:
   ocho casos conocidos, y que toda fila con `por` sea un pasillo de verdad.
+- **Accesos de Metro** (2026-12-09): el paseo va a la boca abierta más
+  cercana, con horarios especiales a mano desde los libros del CRTM (ver
+  sección 4). Abril pasó los de Méndez Álvaro, Aluche y Príncipe Pío; Aluche
+  y Plaza Elíptica no marcan ningún acceso con horario. Tests: el JSON al
+  día con el CSV, Princesa pares a las 21:40, y en el navegador la boca que
+  se elige a las 21:00 y a las 22:00 y un cierre pasada la medianoche; cada
+  uno comprobado rompiendo lo que vigila.
