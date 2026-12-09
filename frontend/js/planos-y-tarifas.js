@@ -347,10 +347,34 @@ botonInformacion.addEventListener("click", () => {
 });
 
 botonVolverInformacion.addEventListener("click", () => {
-  escribirRuta(RUTAS.busqueda());
+  escribirRuta(vistaAntesDeInformacion === "ajustes" ? RUTAS.ajustes() : RUTAS.busqueda());
   mostrarVista(vistaAntesDeInformacion);
   subtituloHeader.textContent =
     vistaAntesDeInformacion === "busqueda"
       ? t("subtitulo.buscar")
       : subtituloHeader.textContent;
+});
+
+// --- AJUSTES ---
+//
+// Idioma, planos y tarifas, privacidad y la atribución de los datos. Se entra
+// por el engranaje de la banda naranja. Vive aquí porque Planos y tarifas, que
+// cuelga de él, también.
+const botonAjustes = document.getElementById("boton-ajustes");
+const botonVolverAjustes = document.getElementById("boton-volver-ajustes");
+let vistaAntesDeAjustes = "busqueda";
+
+botonAjustes.addEventListener("click", () => {
+  const actual = vistaVisibleAhora();
+  // Misma guarda que en planos: si no, Volver apuntaría a la propia vista.
+  if (actual !== "ajustes") {
+    vistaAntesDeAjustes = actual;
+  }
+  mostrarVista("ajustes");
+  escribirRuta(RUTAS.ajustes());
+});
+
+botonVolverAjustes.addEventListener("click", () => {
+  escribirRuta(RUTAS.busqueda());
+  mostrarVista(vistaAntesDeAjustes);
 });

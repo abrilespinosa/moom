@@ -247,57 +247,46 @@ body {
   justify-content: center;
 }
 
-/* Cambio de idioma, arriba a la izquierda de la banda (la derecha la ocupa
-   la raya de la línea del kit). Tinta sobre blanco translúcido: sobre el
-   naranja, un texto blanco no llegaría a 3:1. 44px de zona táctil. */
-#selector-idioma {
+/* Ajustes, arriba a la izquierda de la banda (la derecha la ocupa la raya de
+   la línea del kit). Donde antes iba la pastilla del idioma, con el mismo
+   material: tinta sobre blanco translúcido, porque sobre el naranja un icono
+   blanco no llegaría a 3:1. 44px de zona táctil. */
+#boton-ajustes {
   position: absolute;
   top: 50%;
-  inset-inline-start: 12px;
+  inset-inline-start: 8px;
   transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 0 10px 0 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   color: var(--texto);
-  font-size: var(--texto-s);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  cursor: pointer;
+  isolation: isolate;
 }
 
-/* La flecha que dice «esto se despliega», dibujada con dos bordes. */
-#selector-idioma::after {
+/* El círculo visible mide 34px; el botón entero, 44 de zona táctil. */
+#boton-ajustes::before {
   content: "";
-  width: 5px;
-  height: 5px;
-  margin-top: -3px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+  z-index: -1;
 }
 
-#selector-idioma:hover {
+#boton-ajustes:hover::before {
   background: var(--superficie);
 }
 
-#selector-idioma:focus-within {
+#boton-ajustes:focus-visible {
   outline: 2px solid var(--texto);
-  outline-offset: 2px;
-}
-
-/* El <select> de verdad, invisible y encima de la pastilla: lo que se pulsa
-   es él. Desborda 6px arriba y abajo para llegar a 44px de zona táctil, y
-   lleva 16px de letra porque con menos Safari en iOS hace zoom al enfocarlo. */
-#boton-idioma {
-  position: absolute;
-  inset: -6px 0;
-  width: 100%;
-  opacity: 0;
-  font-size: var(--texto-campo);
-  cursor: pointer;
+  outline-offset: -2px;
 }
 
 /* El h1 ya no lleva texto, solo el logo: se queda como contenedor para no
@@ -357,7 +346,9 @@ body {
   border: 0;
   border-radius: var(--radio-pequeno);
   background: var(--acento);
-  color: var(--texto-sobre-acento);
+  /* Blanco por decisión de Abril (2026-12-09), como el logo. Da 2:1 sobre el
+     naranja, por debajo del 3:1 que pide WCAG para texto grande. */
+  color: #ffffff;
   font: inherit;
   font-size: var(--texto-m);
   font-weight: 600;
@@ -825,7 +816,8 @@ body {
 
 #nombre-linea:focus,
 #nombre-parada-actual:focus,
-#titulo-incidencias:focus {
+#titulo-incidencias:focus,
+#titulo-ajustes:focus {
   outline: none;
 }
 
@@ -1475,10 +1467,22 @@ body {
    position: fixed lo saca del flujo normal del documento, así que
    "flota" sobre el mapa en vez de ocupar espacio en el grid de
    #panel/#mapa. Lo posicionamos relativo a la ventana completa. */
-#boton-ubicacion {
+#controles-mapa {
   position: fixed;
   bottom: 28px;
   inset-inline-end: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* Leaflet usa z-index internamente para sus propias capas
+     (tiles, controles, paneles de animación durante zoom/paneo).
+     Sin esto, los botones quedan tapados en ciertos momentos del zoom. */
+  z-index: 1000;
+}
+
+#boton-ubicacion,
+#filtro-accesibles {
+  position: relative;
   width: 46px;
   height: 46px;
   border-radius: 50%;
@@ -1501,18 +1505,16 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Leaflet usa z-index internamente para sus propias capas
-     (tiles, controles, paneles de animación durante zoom/paneo).
-     Sin esto, el botón queda tapado en ciertos momentos del zoom. */
-  z-index: 1000;
 }
 
-#boton-ubicacion:hover {
+#boton-ubicacion:hover,
+#filtro-accesibles:hover {
   background: rgba(255, 255, 255, 0.88);
   transform: scale(1.04);
 }
 
-#boton-ubicacion:active {
+#boton-ubicacion:active,
+#filtro-accesibles:active {
   transform: scale(0.94);
   box-shadow: var(--sombra-media);
 }
@@ -1707,11 +1709,20 @@ body {
      aquí va sobre el mapa. «bottom» lo ignora el navegador porque top y
      height ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le
      afecta. */
-  #buscador-flotante #boton-ubicacion {
+  #buscador-flotante #controles-mapa {
     position: absolute;
     top: calc(100% + 32px);
+    bottom: auto;
     inset-inline-end: auto;
     right: 0;
+    /* Colgando del buscador van en FILA, la ubicación a la derecha: en
+       columna, el segundo botón caía encima de la hoja recogida (reportado
+       el 2026-12-09). Sobre la hoja, en las otras vistas, en columna. */
+    flex-direction: row-reverse;
+  }
+
+  #buscador-flotante #boton-ubicacion,
+  #buscador-flotante #filtro-accesibles {
     width: 44px;
     height: 44px;
   }
@@ -1821,12 +1832,12 @@ body {
     clip: rect(0 0 0 0);
   }
 
-  /* En la banda reducida no cabe: el idioma se cambia desde la búsqueda,
+  /* En la banda reducida no cabe: los ajustes se abren desde la búsqueda,
      con la hoja recogida. Con la hoja desplegada (#panel.desplegada, la pone
      fijarEstadoHoja) la banda también se reduce: la lista gana sitio y la
      raya sigue haciendo de tirador. Decidido por la autora el 2026-12-07. */
-  body:not([data-vista="busqueda"]) #selector-idioma,
-  #panel.desplegada #selector-idioma {
+  body:not([data-vista="busqueda"]) #boton-ajustes,
+  #panel.desplegada #boton-ajustes {
     display: none;
   }
 
@@ -1865,9 +1876,9 @@ body {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* El botón de ubicación sube por encima de la hoja recogida en vez de
+  /* Los botones del mapa suben por encima de la hoja recogida en vez de
      quedarse detrás. */
-  #boton-ubicacion {
+  #controles-mapa {
     bottom: calc(var(--hoja-recogida) + 16px);
     inset-inline-end: auto;
     right: 16px;
@@ -1880,6 +1891,16 @@ body {
        teléfono —no sigue a la hoja durante el arrastre—, que es un momento
        en el que la pantalla entera se recoloca de todas formas. */
   }
+
+  /* Los botones van a la derecha en cualquier idioma (right y no
+     inset-inline-end, arriba), así que el globo va a su izquierda también en
+     árabe: con inset-inline-end saldría por fuera de la pantalla. Con el
+     id del contenedor delante para ganar a la regla general, que va después. */
+  #controles-mapa #nota-accesibles {
+    inset-inline-end: auto;
+    right: calc(100% + 10px);
+  }
+
 
   /* Objetivos táctiles: en escritorio se pulsan con ratón, aquí con el
      pulgar. 44px es el mínimo recomendado para no fallar el toque. */
@@ -1992,7 +2013,8 @@ body {
     transform: none;
   }
 
-  #boton-ubicacion:hover {
+  #boton-ubicacion:hover,
+  #filtro-accesibles:hover {
     background: rgba(255, 255, 255, 0.72);
     transform: none;
   }
@@ -2042,119 +2064,6 @@ body {
 
 #codigo-parada-actual .distancia-andando::before {
   content: " · ";
-}
-
-/* --- PIE LEGAL ---
-   Un solo enlace, fuera de las tres vistas para que salga bajo cualquiera de
-   ellas. Tamaño y color de texto secundario: tiene que estar, pero no compite
-   con los tiempos de llegada, que es a lo que se viene.
-
-   --acento-texto y no --acento: el naranja de marca sobre blanco da 2:1 de
-   contraste y sería ilegible a este tamaño. */
-#pie-legal {
-  /* Anclado al fondo del panel, no al final del contenido.
-     
-     Estaba puesto detrás de las tres vistas, y medido salía por DEBAJO del
-     borde de la pantalla en cuanto la lista de resultados crecía: en la hoja
-     de móvil no se veía sin desplegarla y bajar del todo. Un enlace que hay
-     que buscar así no cumple su función.
-
-     sticky y no fixed: se queda pegado al fondo del panel mientras este se
-     desplaza, sin salirse de él ni taparle nada al mapa.
-
-     margin-top:auto lo empuja al fondo cuando el contenido es corto (el panel
-     es un flex en columna); sin eso, con la lista vacía quedaría flotando a
-     media altura. */
-  margin: auto 0 0;
-  position: sticky;
-  bottom: 0;
-  /* Por encima de los nodos de la espina, que llevan z-index 1 para tapar
-     su trazo: sin esto asomaban por encima del pie al desplazar la lista. */
-  z-index: 2;
-  padding: 10px 16px 12px;
-  font-size: var(--texto-s);
-  /* Fondo opaco: si no, los resultados se leen por debajo al desplazarse. */
-  background: var(--superficie);
-  border-top: 1px solid var(--separador);
-
-  /* Fila centrada con huecos IGUALES. Antes los puntos iban dentro de cada
-     botón, y los botones tenían relleno y el enlace no: el hueco a cada lado
-     de un punto no medía lo mismo y la fila quedaba desplazada. */
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  /* Siempre en UNA línea: partido en dos, el pie medía 111px fijos debajo
-     de cualquier vista, y con el móvil en horizontal o el panel estrecho
-     (300px) se comía media pantalla. Los tres miden 231px de texto: con
-     16px de hueco y 12 de margen caben en el panel más estrecho posible. */
-  flex-wrap: nowrap;
-  column-gap: 16px;
-  padding-left: 12px;
-  padding-right: 12px;
-}
-
-/* Las dos entradas, del mismo alto (44px, Regla del Pulgar) y sin relleno
-   lateral: la separación la pone el column-gap de arriba. */
-/* En la hoja de móvil el pie quita su relleno: 67px fijos al fondo eran
-   demasiado para una pantalla donde cada fila cuenta. Se queda en los 44px de
-   las entradas, que son la zona pulsable mínima y no bajan de ahí. Va aquí y
-   no en el bloque de la hoja porque este de arriba, al estar después, ganaría.
-   Misma consulta que CONSULTA_HOJA en app.js. */
-@media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
-  #pie-legal {
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-}
-
-#pie-legal > * {
-  position: relative;
-  display: inline-block;
-  min-width: 0;
-  min-height: 44px;
-  line-height: 44px;
-  white-space: nowrap;
-}
-
-/* Un punto en medio de cada hueco, porque pegados se leen como una sola
-   frase: "Planos y tarifas Privacidad". Fuera del botón a efectos de
-   pulsación. */
-#pie-legal > * + *::before {
-  content: "·";
-  position: absolute;
-  inset-inline-start: -10px;
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-#pie-legal a,
-#boton-informacion {
-  color: var(--texto-suave);
-  text-decoration: none;
-}
-
-/* "Planos y tarifas" bajó aquí desde la pila del panel, y con ello pierde el
-   relleno: era una caja gris del mismo tamaño y color que el buscador, y el
-   viajero tenía que leer las dos para saber cuál era el campo. Aquí es una
-   fila de texto más, al lado del enlace legal, que es donde vive lo que se
-   consulta de vez en cuando. */
-#boton-informacion {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: var(--texto-s);
-  cursor: pointer;
-}
-
-#boton-informacion:hover,
-#pie-legal a:hover {
-  color: var(--acento-texto);
-}
-
-#pie-legal a:hover {
-  color: var(--acento-texto);
-  text-decoration: underline;
 }
 
 /* ==========================================================================
@@ -2894,9 +2803,92 @@ body {
   color: var(--acento-texto);
 }
 
+/* --- AJUSTES ---
+   Se entra por el engranaje de la banda. Filas como las fichas de enlace de
+   Planos y tarifas, que es lo que se ve al pulsar una. */
+#vista-ajustes {
+  display: none;
+  flex-direction: column;
+  padding: 12px 16px 16px;
+}
+
+#titulo-ajustes {
+  margin: 8px 0 12px;
+  font-size: var(--texto-m);
+  font-weight: 600;
+}
+
+.lista-ajustes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ajuste {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie);
+  box-shadow: var(--sombra-sutil);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--texto-m);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ajuste:hover {
+  background: #fafafa;
+}
+
+/* 16px: con menos, Safari en iOS hace zoom al enfocar el selector. */
+.ajuste select {
+  max-width: 55%;
+  min-height: 36px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: var(--gris-superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--texto-campo);
+  cursor: pointer;
+}
+
+.ajuste-flecha {
+  color: var(--texto-suave);
+  font-size: var(--texto-l);
+  line-height: 1;
+}
+
+[dir="rtl"] .ajuste-flecha {
+  transform: scaleX(-1);
+}
+
+.ajustes-datos {
+  margin: 16px 4px 0;
+  font-size: var(--texto-xs);
+  line-height: 1.6;
+  color: var(--texto-suave);
+}
+
+.ajustes-datos a {
+  color: inherit;
+}
+
 /* --- PLANOS Y TARIFAS ---
-   El botón vive en el pie (ver #boton-informacion, más arriba). Lo que queda
-   aquí es la vista. */
+   El botón vive en Ajustes. Lo que queda aquí es la vista. */
 #vista-informacion {
   display: none;
   flex-direction: column;
@@ -3054,42 +3046,14 @@ body {
   margin: 0;
 }
 
-/* Icono y etiqueta en fila, ahora que tiene la línea para él solo. Los 44px
-   de alto son el mínimo de un objetivo táctil, no se recortan. */
-#filtro-accesibles {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--texto-suave);
-  cursor: pointer;
-  transition: background 0.18s var(--ease-out), color 0.18s var(--ease-out);
-}
-
-/* Con texto debajo, como los filtros de red: solo con el icono no se sabía
-   qué hacía sin pasar el ratón por encima (crítica 2026-12-04). */
-.accesibles-etiqueta {
-  font-size: var(--texto-s);
-  line-height: 1.2;
-}
-
-#filtro-accesibles:hover {
-  color: var(--texto);
-}
-
 /* Encendido: el mismo verde que el distintivo de las estaciones accesibles,
    para que se lea como "estoy viendo esas" y no como un botón cualquiera. El
    color aquí significa algo, que es la única condición para usarlo. */
-#filtro-accesibles.activo {
-  background: rgba(52, 199, 89, 0.14);
+#filtro-accesibles.activo,
+#filtro-accesibles.activo:hover {
+  background: #e3f6e8;
   color: #1c7a35;
+  box-shadow: var(--sombra-flotante), inset 0 0 0 2px #1c7a35;
 }
 
 /* La nota que explica el alcance del filtro de accesibilidad. Aparece solo
@@ -3098,11 +3062,19 @@ body {
 
    [hidden] con el id delante, porque una regla de id gana al [hidden] que
    trae el navegador y el atributo se quedaría sin efecto. Ha pasado ya. */
+/* Globo a un lado de los botones del mapa: sale al encender el filtro, que
+   es cuando desaparecen los autobuses. */
 #nota-accesibles {
-  margin: 12px 16px 0;
+  cursor: pointer;
+  position: absolute;
+  top: 0;
+  inset-inline-end: calc(100% + 10px);
+  width: min(240px, calc(100vw - 100px));
+  margin: 0;
   padding: 10px 12px;
   border-radius: var(--radio-pequeno);
-  background: var(--gris-superficie);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flotante);
   color: var(--texto-suave);
   font-size: var(--texto-s);
   line-height: 1.4;
@@ -3507,51 +3479,60 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
-  column-gap: 26px;
-  padding-bottom: 14px;
+  /* 14px de aire entre el nodo y el texto (Abril, 2026-12-09: antes se
+     tocaban). Nodo de 18 centrado en x = 75: el texto empieza en 98. */
+  column-gap: 46px;
+  padding-bottom: 16px;
 }
 
 .ruta-hora {
   font-size: var(--texto-s);
   font-weight: 600;
+  line-height: 20px;
   text-align: end;
   white-space: nowrap;
 }
 
-/* El nodo de cada estación y, debajo, el trazo hasta la siguiente. */
+/* El nodo de cada estación, como en el kit de marca («Líneas en
+   movimiento»): blanco por dentro y un aro grueso del color de la línea, con
+   las mismas proporciones (aro ≈ 1/4 del diámetro). El halo del color de la
+   tarjeta lo separa del trazo, que pasa por debajo. */
 .ruta-paso::before {
   content: "";
   position: absolute;
-  inset-inline-start: 64px;
-  top: 2px;
-  width: 14px;
-  height: 14px;
+  inset-inline-start: 66px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 3px solid var(--color-tramo, var(--texto-suave));
+  border: 4px solid var(--color-tramo, var(--texto-suave));
   background: var(--superficie);
+  box-shadow: 0 0 0 3px var(--superficie);
   z-index: 1;
 }
 
+/* El trazo va de centro a centro de nodo: empieza en el suyo y se mete bajo
+   el siguiente, así no queda hueco ni asoma un extremo. */
 .ruta-paso::after {
   content: "";
   position: absolute;
-  inset-inline-start: 68px;
-  top: 14px;
-  bottom: -2px;
+  inset-inline-start: 72px;
+  top: 10px;
+  bottom: -10px;
   width: 6px;
   border-radius: 3px;
   background: var(--color-tramo, transparent);
 }
 
-/* Andando: punteado gris, como en el mapa. */
+/* Andando: puntos redondos, como el punteado del mapa (lineCap round). Un
+   border dotted salía con puntos cuadrados. */
 .ruta-andando::after,
 .ruta-pasillo::after {
-  inset-inline-start: 69px;
-  width: 0;
+  inset-inline-start: 73px;
+  width: 4px;
   border-radius: 0;
-  background: none;
-  border-inline-start: 3px dotted var(--texto-suave);
+  background: radial-gradient(circle, var(--texto-suave) 1.6px, transparent 2.1px) center top / 4px 8px repeat-y;
 }
 
 .ruta-andando::before {
@@ -3579,10 +3560,13 @@ body {
   flex-direction: column;
   gap: 4px;
   font-size: var(--texto-m);
+  /* La primera línea mide lo mismo que la hora, y el nodo se centra en ella. */
+  line-height: 20px;
 }
 
 .ruta-paso-texto small {
   font-size: var(--texto-s);
+  line-height: 1.35;
   color: var(--texto-suave);
 }
 
@@ -3715,4 +3699,69 @@ body {
 
 :root[dir="rtl"] :is(.tarjeta-destino, #nombre-parada-actual) {
   unicode-bidi: plaintext;
+}
+
+/* --- EL PLANIFICADOR A PANTALLA COMPLETA (móvil) ---
+   Ver verRutaEnMapa en a-pie.js. Misma consulta que CONSULTA_HOJA en
+   panel.js: si se toca una, hay que tocar la otra.
+
+   Sin «ruta-en-mapa», la hoja ocupa la pantalla entera. El transform en línea
+   lo pone fijarEstadoHoja y se anula con !important: aquí la hoja no se
+   mueve. Con «ruta-en-mapa», vuelve a ser la hoja de siempre y solo enseña
+   la ruta elegida y las dos salidas. */
+#ruta-acciones-mapa {
+  display: none;
+}
+
+@media (max-width: 768px), (max-width: 1024px) and (orientation: portrait) {
+  body[data-vista="rutaMetro"]:not(.ruta-en-mapa) #panel {
+    height: 100dvh;
+    transform: none !important;
+    border-radius: 0;
+  }
+
+  body[data-vista="rutaMetro"]:not(.ruta-en-mapa) #panel-header {
+    border-radius: 0;
+    cursor: default;
+  }
+
+  body[data-vista="rutaMetro"]:not(.ruta-en-mapa) #controles-mapa {
+    display: none;
+  }
+
+  body.ruta-en-mapa .ruta-extremos,
+  body.ruta-en-mapa #ruta-sugerencias,
+  body.ruta-en-mapa #ruta-ajustes,
+  body.ruta-en-mapa .ruta-nota,
+  body.ruta-en-mapa .ruta-afinando,
+  body.ruta-en-mapa .ruta-tarjeta:not(.abierta),
+  body.ruta-en-mapa .ruta-tarjeta.abierta .ruta-pasos {
+    display: none;
+  }
+
+  /* Debajo del resumen de la ruta, que es lo que se viene a ver. */
+  body.ruta-en-mapa #ruta-acciones-mapa {
+    display: flex;
+    order: 1;
+    gap: 8px;
+    margin: 8px 0 12px;
+  }
+
+  #ruta-acciones-mapa button {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--radio-pequeno);
+    background: var(--gris-superficie);
+    color: var(--texto);
+    font: inherit;
+    font-size: var(--texto-m);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Con el id del contenedor delante: si no, la regla de arriba gana. */
+  #ruta-acciones-mapa #boton-ver-pasos {
+    background: var(--acento);
+  }
 }

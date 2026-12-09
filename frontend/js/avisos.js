@@ -309,5 +309,6 @@ function vistaVisibleAhora() {
   if (getComputedStyle(vistaIncidencias).display !== "none") return "incidencias";
   if (getComputedStyle(vistaInformacion).display !== "none") return "informacion";
   if (getComputedStyle(vistaRutaMetro).display !== "none") return "rutaMetro";
+  if (getComputedStyle(vistaAjustes).display !== "none") return "ajustes";
   return "busqueda";
 }

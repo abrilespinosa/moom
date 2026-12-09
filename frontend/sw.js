@@ -49,7 +49,8 @@
 // v21: se añade privacy-eu.html.
 // v22: se añade privacy-gl.html.
 // v23: se añade privacy-ca-valencia.html.
-const VERSION = "moom-v23";
+// v24: Ajustes sustituye al pie y a la pastilla del idioma.
+const VERSION = "moom-v24";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.

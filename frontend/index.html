@@ -70,35 +70,14 @@
       <!-- El logo va dentro del h1 y con alt: sigue siendo el título de la
            página para un lector de pantalla, aunque se vea como imagen. -->
       <h1><img id="logo" src="assets/logo.svg" alt="Moom" /></h1>
-      <!-- Cambio de idioma. Arriba y a la vista nada más abrir, que es cuando
-           lo busca un turista. Se ve una pastilla con el idioma ACTUAL; encima,
-           transparente, un <select> nativo, que en el móvil abre el selector
-           del sistema. Iniciales y no banderas: un idioma no es un país (el
-           inglés no es ni Reino Unido ni Estados Unidos), y la interfaz no
-           lleva emojis. Cada idioma se escribe en su propia lengua, que es como
-           lo busca quien no lee las otras. -->
-      <div id="selector-idioma">
-        <span id="idioma-actual" aria-hidden="true">ES</span>
-        <select id="boton-idioma" data-t-aria-label="idioma.elegir" data-t-title="idioma.elegir">
-          <option value="es" lang="es">Español</option>
-          <option value="en" lang="en">English</option>
-          <option value="fr" lang="fr">Français</option>
-          <option value="it" lang="it">Italiano</option>
-          <option value="pt" lang="pt">Português</option>
-          <option value="de" lang="de">Deutsch</option>
-          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
-          <option value="pl" lang="pl">Polski</option>
-          <option value="ja" lang="ja">日本語</option>
-          <option value="nl" lang="nl">Nederlands</option>
-          <option value="ko" lang="ko">한국어</option>
-          <option value="ro" lang="ro">Română</option>
-          <option value="ar" lang="ar">العربية</option>
-          <option value="ca" lang="ca">Català</option>
-          <option value="ca-valencia" lang="ca-valencia">Valencià</option>
-          <option value="eu" lang="eu">Euskara</option>
-          <option value="gl" lang="gl">Galego</option>
-        </select>
-      </div>
+      <!-- Ajustes: idioma, planos y tarifas, privacidad y de dónde salen los
+           datos. Sustituye a la pastilla del idioma y al pie del panel
+           (decisión de Abril, 2026-12-09): el engranaje es universal y un
+           turista lo encuentra igual, y el pie le quitaba ~44px fijos a la
+           hoja en todas las vistas. -->
+      <button id="boton-ajustes" type="button" aria-label="Ajustes" title="Ajustes" data-t-aria-label="ajustes.titulo" data-t-title="ajustes.titulo">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
     </header>
 
     <!-- Fuera de la banda naranja: es texto que cambia con la vista
@@ -179,42 +158,8 @@
           </button>
         </div>
 
-        <!-- La accesibilidad NO es un modo de transporte, así que salió del
-           grupo excluyente: era un quinto botón que, al pulsarlo, hacía
-           desaparecer las tres redes de superficie. Alguien en silla buscando
-           una parada de bus accesible leía eso como "no hay ninguna", cuando
-           lo cierto es que el dato no existe: solo el Metro lo publica.
-
-           Como interruptor aparte compone con los modos de transporte. El
-           grupo volvió a tener cuatro opciones, y con Cercanías (2026-12-07)
-           tiene cinco: esa sí es una red, y decidió la autora que llevara
-           su filtro como las demás. -->
-        <button id="filtro-accesibles" type="button" aria-pressed="false"
-                aria-label="Ver solo estaciones de Metro con ascensor o rampa" data-t-aria-label="accesibles.aria"
-                title="Solo estaciones de Metro con ascensor o rampa" data-t-title="accesibles.titulo">
-          <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19"
-               fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="13" cy="4" r="1.6" />
-            <path d="M11.5 8v5h5" />
-            <path d="M16.5 13l2 5" />
-            <path d="M15.5 15.5a5 5 0 1 1-5.5-4" />
-          </svg>
-          <span class="accesibles-etiqueta" data-t="accesibles.etiqueta">Accesible</span>
-        </button>
       </div>
 
-      <!-- Por qué desaparecen los autobuses al filtrar por accesibilidad.
-           Sin esto, el filtro decía por omisión que las paradas de bus no son
-           accesibles, que es lo contrario de lo que pasa: la flota de la EMT
-           es la única 100% accesible de Madrid. Lo que no existe es el dato
-           de cada parada. -->
-      <p id="nota-accesibles" hidden data-t-html="accesibles.nota">
-        Solo el Metro publica si cada estación tiene ascensor o rampa.
-        <strong>Los autobuses de la EMT llevan rampa en toda la flota</strong>
-        y todas sus paradas tienen código NaviLens, pero del bordillo y la
-        acera de cada una no hay dato.
-      </p>
 
       <!-- Avisos, después de los filtros y solo aquí. Estaba por encima de
            las cinco vistas, así que en la de llegadas se colaba entre tu
@@ -352,6 +297,14 @@
         </label>
       </details>
 
+      <!-- Solo en el móvil, con la ruta elegida sobre el mapa: la hoja baja y
+           enseña el resumen de esa ruta con estas dos salidas, que vuelven a
+           la pantalla completa. Ver «ruta-en-mapa» en a-pie.js. -->
+      <div id="ruta-acciones-mapa">
+        <button id="boton-ver-pasos" type="button" data-t="ruta.verPasos">Ver pasos</button>
+        <button id="boton-otras-rutas" type="button" data-t="ruta.otrasRutas">Otras rutas</button>
+      </div>
+
       <div id="ruta-resultado" aria-live="polite"></div>
     </div>
 
@@ -360,24 +313,52 @@
       <div id="contenido-informacion"></div>
     </div>
 
-    <!-- Va fuera de las tres vistas, así que aparece bajo la que esté activa
-         en cada momento sin tener que repetirlo tres veces. Deliberadamente
-         discreto: es un enlace que casi nadie va a pulsar, pero que tiene que
-         estar y ser fácil de encontrar cuando se busca. -->
-    <!-- Planos y tarifas vive en el pie, no en la pila del panel.
-         Es lo único de la aplicación que se consulta ANTES de salir de casa
-         —planos en papel y precios de billete—, y estaba cobrándoselo en cada
-         apertura a quien solo quiere saber cuánto falta para su autobús.
-         Medido: los dos botones ocupaban 104px de los 333 que había por
-         delante del primer resultado. -->
-    <p id="pie-legal">
-      <button id="boton-informacion" type="button" data-t="pie.planos">Planos y tarifas</button>
-      <!-- Solo "Privacidad": con el texto entero el pie se partía en dos
-           líneas, y es fijo en todas las vistas, encima de los tiempos. La
-           página se titula "Privacidad y condiciones de uso", y el title lo
-           dice para quien pase el ratón. -->
-      <a href="privacidad.html" id="enlace-privacidad" title="Privacidad y condiciones de uso" data-t="pie.privacidad" data-t-title="pie.privacidad.titulo">Privacidad</a>
-    </p>
+    <!-- VISTA: ajustes. Lo que se consulta de vez en cuando y antes vivía en
+         la pastilla del idioma y en el pie. -->
+    <div id="vista-ajustes">
+      <button id="boton-volver-ajustes" class="boton-volver"><svg class="icono-volver" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span data-t="volver.corto">Volver</span></button>
+      <h2 id="titulo-ajustes" tabindex="-1" data-t="ajustes.titulo">Ajustes</h2>
+      <ul class="lista-ajustes">
+        <li>
+          <label class="ajuste" for="boton-idioma">
+            <span data-t="ajustes.idioma">Idioma</span>
+            <select id="boton-idioma" data-t-aria-label="idioma.elegir" data-t-title="idioma.elegir">
+              <option value="es" lang="es">Español</option>
+              <option value="en" lang="en">English</option>
+              <option value="fr" lang="fr">Français</option>
+              <option value="it" lang="it">Italiano</option>
+              <option value="pt" lang="pt">Português</option>
+              <option value="de" lang="de">Deutsch</option>
+              <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+              <option value="pl" lang="pl">Polski</option>
+              <option value="ja" lang="ja">日本語</option>
+              <option value="nl" lang="nl">Nederlands</option>
+              <option value="ko" lang="ko">한국어</option>
+              <option value="ro" lang="ro">Română</option>
+              <option value="ar" lang="ar">العربية</option>
+              <option value="ca" lang="ca">Català</option>
+              <option value="ca-valencia" lang="ca-valencia">Valencià</option>
+              <option value="eu" lang="eu">Euskara</option>
+              <option value="gl" lang="gl">Galego</option>
+            </select>
+          </label>
+        </li>
+        <li><button id="boton-informacion" class="ajuste" type="button"><span data-t="pie.planos">Planos y tarifas</span><span class="ajuste-flecha" aria-hidden="true">›</span></button></li>
+        <li><a href="privacidad.html" id="enlace-privacidad" class="ajuste"><span data-t="pie.privacidad.titulo">Privacidad y condiciones de uso</span><span class="ajuste-flecha" aria-hidden="true">›</span></a></li>
+      </ul>
+      <!-- La atribución que piden las licencias de los datos: «Powered by
+           CRTM» con enlace a su web (crtm.es/licencia-de-uso), «Powered by
+           EMT de Madrid» (términos de Mobility Labs) y «Origen de los datos:
+           Renfe Operadora» (data.renfe.com/legal). Se deja en el idioma de la
+           licencia: es la fórmula que piden, no un texto de la interfaz. -->
+      <p class="ajustes-datos">
+        <span data-t="ajustes.datos">Datos</span>:
+        <a href="https://www.crtm.es" rel="noopener" target="_blank">Powered by CRTM</a> ·
+        <a href="https://www.emtmadrid.es" rel="noopener" target="_blank">Powered by EMT de Madrid</a> ·
+        <span>Origen de los datos: Renfe Operadora</span>
+      </p>
+    </div>
+
 
   </main>
 
@@ -401,14 +382,52 @@
   <!-- PANEL DERECHO: el mapa -->
   <div id="mapa" dir="ltr"></div>
 
-  <!-- Botón flotante sobre el mapa, no dentro del panel -->
-  <!-- La flecha de «navegar» del kit de marca, en SVG: el emoji 📍 era el
-       único glifo sin dibujar de la interfaz y cambiaba según el sistema. -->
-  <button id="boton-ubicacion" type="button" title="Mi ubicación" aria-label="Mi ubicación" data-t-title="ubicacion" data-t-aria-label="ubicacion">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d="M21 3L3 10.5l7.5 3 3 7.5z" fill="currentColor" />
-    </svg>
-  </button>
+  <!-- Los botones que flotan sobre el mapa. Van juntos en una columna para
+       que se muevan como uno: en la búsqueda del móvil cuelgan del buscador
+       flotante (colocarBuscador) y en el resto se apoyan sobre la hoja. -->
+  <div id="controles-mapa">
+    <!-- La accesibilidad NO es un modo de transporte, así que salió del
+         grupo excluyente: era un quinto botón que, al pulsarlo, hacía
+         desaparecer las tres redes de superficie. Alguien en silla buscando
+         una parada de bus accesible leía eso como "no hay ninguna", cuando
+         lo cierto es que el dato no existe: solo el Metro lo publica.
+
+         Como interruptor aparte compone con los modos de transporte. El
+         grupo volvió a tener cuatro opciones, y con Cercanías (2026-12-07)
+         tiene cinco: esa sí es una red, y decidió la autora que llevara
+         su filtro como las demás. -->
+    <button id="filtro-accesibles" type="button" aria-pressed="false"
+            aria-label="Ver solo estaciones de Metro con ascensor o rampa" data-t-aria-label="accesibles.aria"
+            title="Solo estaciones de Metro con ascensor o rampa" data-t-title="accesibles.titulo">
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19"
+           fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="13" cy="4" r="1.6" />
+        <path d="M11.5 8v5h5" />
+        <path d="M16.5 13l2 5" />
+        <path d="M15.5 15.5a5 5 0 1 1-5.5-4" />
+      </svg>
+    </button>
+    <!-- Botón flotante sobre el mapa, no dentro del panel -->
+    <!-- La flecha de «navegar» del kit de marca, en SVG: el emoji 📍 era el
+         único glifo sin dibujar de la interfaz y cambiaba según el sistema. -->
+    <button id="boton-ubicacion" type="button" title="Mi ubicación" aria-label="Mi ubicación" data-t-title="ubicacion" data-t-aria-label="ubicacion">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M21 3L3 10.5l7.5 3 3 7.5z" fill="currentColor" />
+      </svg>
+    </button>
+    <!-- Por qué desaparecen los autobuses al filtrar por accesibilidad.
+         Sin esto, el filtro decía por omisión que las paradas de bus no son
+         accesibles, que es lo contrario de lo que pasa: la flota de la EMT
+         es la única 100% accesible de Madrid. Lo que no existe es el dato
+         de cada parada. -->
+    <p id="nota-accesibles" hidden data-t-html="accesibles.nota">
+      Solo el Metro publica si cada estación tiene ascensor o rampa.
+      <strong>Los autobuses de la EMT llevan rampa en toda la flota</strong>
+      y todas sus paradas tienen código NaviLens, pero del bordillo y la
+      acera de cada una no hay dato.
+    </p>
+  </div>
 
   <!-- Librería de Leaflet -->
   <script src="assets/leaflet/leaflet.js"></script>

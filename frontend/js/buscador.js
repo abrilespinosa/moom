@@ -849,12 +849,18 @@ function mostrarVista(nombre) {
   // En llegadas también sobra: decía «Próximas llegadas» encima de la ficha
   // de la parada, que ya dice de sobra dónde estás, y bajaba la primera
   // llegada 39px más.
-  subtituloHeader.hidden = nombre === "busqueda" || nombre === "llegadas";
+  // En ajustes también: la vista lleva su propio título.
+  subtituloHeader.hidden = nombre === "busqueda" || nombre === "llegadas" || nombre === "ajustes";
   vistaLinea.style.display = nombre === "linea" ? "flex" : "none";
   vistaLlegadas.style.display = nombre === "llegadas" ? "flex" : "none";
   vistaIncidencias.style.display = nombre === "incidencias" ? "flex" : "none";
   vistaInformacion.style.display = nombre === "informacion" ? "flex" : "none";
   vistaRutaMetro.style.display = nombre === "rutaMetro" ? "flex" : "none";
+  vistaAjustes.style.display = nombre === "ajustes" ? "flex" : "none";
+  // La ruta sobre el mapa es un modo del planificador: al salir de él, se va.
+  if (nombre !== "rutaMetro") {
+    document.body.classList.remove("ruta-en-mapa");
+  }
 
   colocarBuscador(nombre);
 
@@ -876,6 +882,7 @@ function mostrarVista(nombre) {
     llegadas: "nombre-parada-actual",
     linea: "nombre-linea",
     incidencias: "titulo-incidencias",
+    ajustes: "titulo-ajustes",
   };
   if (TITULO_DE_VISTA[nombre]) {
     queueMicrotask(() =>

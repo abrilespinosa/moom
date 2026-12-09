@@ -16,6 +16,7 @@ const RUTAS = {
   linea: (id) => `#/linea/${encodeURIComponent(id)}`,
   avisos: () => "#/avisos",
   planos: () => "#/planos",
+  ajustes: () => "#/ajustes",
   // Con origen y destino cuando ya los hay; sin ellos, la vista vacía.
   rutaMetro: (origen, destino) =>
     origen && destino
@@ -106,6 +107,12 @@ async function irADondeDigaLaRuta() {
     pintarInformacion();
     mostrarVista("informacion");
     subtituloHeader.textContent = t("subtitulo.planos");
+    return;
+  }
+
+  if (tipo === "ajustes") {
+    vistaAntesDeAjustes = "busqueda";
+    mostrarVista("ajustes");
     return;
   }
 

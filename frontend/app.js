@@ -442,6 +442,7 @@ const vistaLlegadas = document.getElementById("vista-llegadas");
 const vistaIncidencias = document.getElementById("vista-incidencias");
 const vistaInformacion = document.getElementById("vista-informacion");
 const vistaRutaMetro = document.getElementById("vista-ruta-metro");
+const vistaAjustes = document.getElementById("vista-ajustes");
 const botonIrDesde = document.getElementById("boton-ir-desde");
 
 // Las líneas dibujadas de la ruta de Metro que se está viendo. Se declara
@@ -476,6 +477,13 @@ const botonesFiltro = document.querySelectorAll(".filtro-boton");
 const botonAccesibles = document.getElementById("filtro-accesibles");
 
 const notaAccesibles = document.getElementById("nota-accesibles");
+// Lo justo para leer tres líneas sin prisa.
+const SEGUNDOS_NOTA_ACCESIBLES = 8;
+let temporizadorNotaAccesibles = null;
+notaAccesibles.addEventListener("click", () => {
+  clearTimeout(temporizadorNotaAccesibles);
+  notaAccesibles.hidden = true;
+});
 
 botonAccesibles.addEventListener("click", () => {
   soloAccesibles = !soloAccesibles;
@@ -483,9 +491,15 @@ botonAccesibles.addEventListener("click", () => {
   botonAccesibles.classList.toggle("activo", soloAccesibles);
   botonAccesibles.setAttribute("aria-pressed", String(soloAccesibles));
 
-  // La nota solo aparece con el filtro puesto, que es cuando desaparecen los
-  // autobuses y hace falta decir por qué.
+  // La nota aparece al encender el filtro, que es cuando desaparecen los
+  // autobuses y hace falta decir por qué. Pero solo un rato: es un globo
+  // sobre el mapa, y quedarse fijo tapaba paradas (reportado el 2026-12-09).
+  // Se quita antes si se toca.
+  clearTimeout(temporizadorNotaAccesibles);
   notaAccesibles.hidden = !soloAccesibles;
+  if (soloAccesibles) {
+    temporizadorNotaAccesibles = setTimeout(() => (notaAccesibles.hidden = true), SEGUNDOS_NOTA_ACCESIBLES * 1000);
+  }
 
   actualizarVisibilidadParadas();
   actualizarResultadosBusqueda();

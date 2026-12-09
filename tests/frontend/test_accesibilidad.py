@@ -296,3 +296,31 @@ def test_la_nota_del_filtro_solo_sale_con_el_filtro_puesto(render):
     assert resultado["durante"] > 0, "con el filtro puesto hay que explicar por qué faltan los buses"
     assert resultado["despues"] == 0
     assert "EMT" in resultado["texto"]
+
+
+def test_la_nota_del_filtro_se_quita_al_tocarla_y_sola(render):
+    """
+    Es un globo sobre el mapa: fijo, tapaba paradas (reportado el
+    2026-12-09). Se va al tocarlo o pasados unos segundos, sin apagar el filtro.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const nota = document.getElementById("nota-accesibles");
+        const boton = document.getElementById("filtro-accesibles");
+
+        boton.click();
+        nota.click();
+        const trasTocar = nota.getBoundingClientRect().height;
+
+        boton.click();
+        boton.click();
+        const otraVez = nota.getBoundingClientRect().height;
+        await new Promise((listo) => setTimeout(listo, SEGUNDOS_NOTA_ACCESIBLES * 1000 + 100));
+        responder({ trasTocar, otraVez, trasEsperar: nota.getBoundingClientRect().height,
+                    filtro: soloAccesibles });
+    """)
+
+    assert resultado["trasTocar"] == 0
+    assert resultado["otraVez"] > 0, "al volver a encenderlo, la nota sale otra vez"
+    assert resultado["trasEsperar"] == 0
+    assert resultado["filtro"] is True
