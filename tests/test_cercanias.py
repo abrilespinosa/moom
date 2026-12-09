@@ -110,8 +110,70 @@ def test_un_horario_caducado_no_ensena_trenes(monkeypatch):
     monkeypatch.setattr(cercanias, "obtener_horario", lambda: caducado)
     monkeypatch.setattr(cercanias, "obtener_actualizaciones", lambda: _directo())
     monkeypatch.setattr(cercanias, "obtener_posiciones", lambda: {"entity": []})
+    monkeypatch.setattr(cercanias, "obtener_avisos", lambda: {"entity": []})
 
     respuesta = TestClient(app).get(f"/cercanias/estacion/{ATOCHA}").json()
 
     assert respuesta["horarioDisponible"] is False
     assert respuesta["trenes"] == []
+
+
+# --- Avisos de Renfe ---
+
+
+def _aviso(id_, texto, rutas=(), paradas=(), desde=AHORA - 3600, hasta=None):
+    periodo = {"start": str(desde)}
+    if hasta:
+        periodo["end"] = str(hasta)
+    return {"id": id_, "alert": {
+        "activePeriod": [periodo],
+        "informedEntity": [{"routeId": r} for r in rutas] + [{"stopId": p} for p in paradas],
+        "descriptionText": {"translation": [{"text": texto, "language": "es"}]},
+    }}
+
+
+AVISOS = [
+    # Un ramal que el horario no tiene (10T0047C5): cuenta por su final, C5.
+    _aviso("AVISO_1", "#MadC5 Avería entre Villaverde Alto y Atocha.", rutas=["10T0047C5", "10T0017C5"]),
+    _aviso("INFO_2", "Ascensor de Nuevos Ministerios fuera de servicio.", paradas=["18002"]),
+    # De Bilbao: ni su ruta ni su parada son de Madrid.
+    _aviso("AVISO_3", "Obras en Bilbao.", rutas=["20T0001C1"], paradas=["13200"]),
+    _aviso("AVISO_4", "Ya pasó.", rutas=["10T0001C1"], hasta=AHORA - 60),
+    _aviso("AVISO_5", "Mañana.", rutas=["10T0001C1"], desde=AHORA + 3600),
+]
+
+
+def test_los_avisos_de_madrid_salen_limpios_y_ligados():
+    avisos = cercanias.avisos_de_madrid(AVISOS, {"cer_18002", "cer_18000"}, {"C1", "C5"}, AHORA)
+    por_id = {a["id"]: a for a in avisos}
+
+    assert set(por_id) == {"AVISO_1", "INFO_2", "AVISO_5"}
+    assert por_id["AVISO_1"]["lineas"] == ["C5"]
+    # Sin la etiqueta de Twitter de Renfe.
+    assert por_id["AVISO_1"]["texto"] == "Avería entre Villaverde Alto y Atocha."
+    assert por_id["INFO_2"] == {**por_id["INFO_2"], "lineas": [], "estaciones": ["cer_18002"]}
+    assert por_id["AVISO_5"]["estado"] == "programada"
+    # Los de línea primero: cambian un viaje entero, un ascensor no.
+    assert avisos[-1]["id"] == "INFO_2"
+
+
+def test_la_estacion_trae_los_avisos_de_sus_lineas_y_los_suyos(monkeypatch):
+    avisos = cercanias.avisos_de_madrid(AVISOS, {"cer_18002"}, {"C1", "C5"}, AHORA)
+    # Atocha es de la C5 y no de la C1: le toca la avería, ni el aviso de la C1
+    # ni el ascensor de otra estación.
+    assert [a["id"] for a in cercanias.avisos_de_la_estacion(avisos, ATOCHA)] == ["AVISO_1"]
+    assert "INFO_2" in [a["id"] for a in cercanias.avisos_de_la_estacion(avisos, LAGUNA)]
+
+
+def test_sin_avisos_de_renfe_la_estacion_sigue_dando_trenes(monkeypatch):
+    def caido():
+        raise cercanias.requests.ConnectionError("alerts.json no responde")
+
+    monkeypatch.setattr(cercanias, "obtener_horario", lambda: _horario(("T1", 300)))
+    monkeypatch.setattr(cercanias, "obtener_actualizaciones", lambda: _directo())
+    monkeypatch.setattr(cercanias, "obtener_posiciones", lambda: {"entity": []})
+    monkeypatch.setattr(cercanias, "obtener_avisos", caido)
+
+    respuesta = TestClient(app).get(f"/cercanias/estacion/{ATOCHA}")
+    assert respuesta.status_code == 200
+    assert respuesta.json()["avisos"] == []

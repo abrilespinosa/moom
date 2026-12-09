@@ -413,11 +413,24 @@ def _tren_cercanias(viaje, estado, programada, estimada=None, retraso=None, posi
     }
 
 
+# Los avisos de Renfe (/cercanias/avisos): uno de línea, que va a la vista de
+# avisos, y uno de estación (un ascensor), que solo sale en su ficha.
+AVISO_RENFE_LINEA = {
+    "id": "AVISO_1", "texto": "Avería entre Atocha y Villaverde Alto.", "lineas": ["C3"],
+    "estaciones": [], "estado": "en_curso", "desde": 1799990000, "hasta": None,
+}
+AVISO_RENFE_ASCENSOR = {
+    "id": "INFO_2", "texto": "Ascensor de Recoletos fuera de servicio.", "lineas": [],
+    "estaciones": ["cer_18001"], "estado": "en_curso", "desde": 1799990000, "hasta": None,
+}
+AVISOS_RENFE = {"avisos": [AVISO_RENFE_LINEA, AVISO_RENFE_ASCENSOR]}
+
 LLEGADAS_CERCANIAS = {
     "estacion": "Recoletos",
     "codStop": "cer_18001",
     "ahora": 1799999000,
     "horarioDisponible": True,
+    "avisos": [AVISO_RENFE_LINEA, AVISO_RENFE_ASCENSOR],
     "trenes": [
         _tren_cercanias("tarde", "en_vivo", 1800000000, 1800000300, 5, {"lat": 40.41, "lon": -3.69}),
         _tren_cercanias("puntual", "en_vivo", 1800000600, 1800000600, 0),
@@ -457,6 +470,7 @@ RESPUESTAS = {
         {"nombre": "Calle Alcala 120", "zona": "Madrid", "lat": 40.42624, "lon": -3.67217},
     ]},
     "/cercanias/estacion/cer_18001": llegadas_cercanias,
+    "/cercanias/avisos": AVISOS_RENFE,
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,
     "/metro/parada/est_4_323": METRO_ALSACIA,

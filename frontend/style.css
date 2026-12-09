@@ -2363,8 +2363,10 @@ body {
 }
 
 /* Lo que manda sobre el histórico: un aviso de la EMT o un día de cortes.
-   Ámbar lavado, igual que el aviso de los horarios: informa, no alarma. */
-.afluencia-aviso {
+   Ámbar lavado, igual que el aviso de los horarios: informa, no alarma.
+   Los avisos de Renfe en la ficha de una estación de Cercanías, igual. */
+.afluencia-aviso,
+.aviso-cercanias {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: var(--radio-pequeno);
@@ -2372,6 +2374,12 @@ body {
   color: var(--acento-texto);
   font-size: 13px;
   line-height: 1.45;
+}
+
+/* Renfe parte algunos avisos en líneas («…fuera de servicio.\nLINEA C5»). */
+.aviso-cercanias {
+  list-style: none;
+  white-space: pre-line;
 }
 
 .afluencia-enlace {

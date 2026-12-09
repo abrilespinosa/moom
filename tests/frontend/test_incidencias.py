@@ -26,10 +26,12 @@ def test_el_boton_no_cuenta_los_avisos_ya_terminados(render):
     """)
 
     assert resultado["oculto"] is False
-    # De los tres avisos de mentira, uno está en curso y otro programado.
-    assert "2 avisos" in resultado["texto"]
-    # El tercero ya terminó y no se cuenta.
-    assert "3" not in resultado["texto"]
+    # De los tres avisos de mentira de la EMT, uno está en curso y otro
+    # programado; más el de línea de Renfe, en curso. El ascensor de Renfe no
+    # cuenta: solo sale en la ficha de su estación.
+    assert "3 avisos" in resultado["texto"]
+    # El tercero de la EMT ya terminó y no se cuenta.
+    assert "4" not in resultado["texto"]
 
 
 def test_al_pulsarlo_se_ven_los_tres_estados(render):
@@ -47,9 +49,9 @@ def test_al_pulsarlo_se_ven_los_tres_estados(render):
     """)
 
     assert resultado["vista"] == "vista-incidencias"
-    assert resultado["titulo"] == "1 aviso en curso · 1 programado"
+    assert resultado["titulo"] == "2 avisos en curso · 1 programado"
     # Los terminados se enseñan igual: saber que ya acabó también informa.
-    assert resultado["estados"] == ["En curso", "Programada", "Ya terminada"]
+    assert resultado["estados"] == ["En curso", "En curso", "Programada", "Ya terminada"]
 
 
 def test_volver_regresa_a_donde_se_estaba(render):
@@ -153,3 +155,50 @@ def test_pulsar_planos_estando_ya_en_planos_no_atasca_el_volver(render):
     """)
 
     assert resultado == "vista-busqueda"
+
+
+def test_los_avisos_de_linea_de_renfe_van_con_los_de_la_emt(render):
+    """
+    Opción C, elegida por la autora el 2026-12-09: los de línea de Renfe en la
+    vista de avisos, con su red delante; los de estación (ascensores), no.
+    """
+    resultado = render("""
+        await esperarA(() => !document.getElementById("boton-incidencias").hidden);
+        document.getElementById("boton-incidencias").click();
+        await esperarA(() => vistaVisible() === "vista-incidencias");
+        responder({
+          titulos: [...document.querySelectorAll(".incidencia-titulo")].map((e) => e.textContent),
+          texto: document.getElementById("vista-incidencias").textContent,
+        });
+    """)
+
+    assert "Cercanías C3" in resultado["titulos"]
+    assert "Avería entre Atocha y Villaverde Alto." in resultado["texto"]
+    assert "Ascensor" not in resultado["texto"]
+
+
+def test_el_boton_va_en_ambar_si_el_aviso_de_renfe_toca_tu_linea(render):
+    """
+    Y por red: la C3 de Cercanías no es una línea C3 de la EMT, así que tener
+    de favorita una de la EMT con ese número no lo pone en ámbar.
+    """
+    resultado = render("""
+        // LINEAS_POR_ID se rehace al llegar /lineas: antes se perdería lo de abajo.
+        await esperarA(() => TODAS_LAS_LINEAS.length > 0);
+        await esperarA(() => !document.getElementById("boton-incidencias").hidden);
+        const b = document.getElementById("boton-incidencias");
+        LINEAS_POR_ID.set("EMT-C3", { id: "EMT-C3", numero: "C3", fuente: "EMT" });
+        LINEAS_POR_ID.set("CERCANIAS-C3", { id: "CERCANIAS-C3", numero: "C3", fuente: "CERCANIAS" });
+
+        FAVORITOS.lineas.add("EMT-C3");
+        pintarBotonIncidencias();
+        const conLaDeEmt = b.classList.contains("te-afecta");
+
+        FAVORITOS.lineas.add("CERCANIAS-C3");
+        pintarBotonIncidencias();
+        responder({ conLaDeEmt, conLaDeCercanias: b.classList.contains("te-afecta"), texto: b.textContent });
+    """)
+
+    assert resultado["conLaDeEmt"] is False
+    assert resultado["conLaDeCercanias"] is True
+    assert resultado["texto"] == "1 aviso en tus líneas · C3"

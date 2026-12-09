@@ -3216,6 +3216,23 @@ function pintarTrenesCercanias(trenes) {
   });
 }
 
+// Encima de los trenes, porque cambian lo que significan: con la C5 cortada
+// el próximo tren de la C5 puede no llegar nunca a donde vas. Los de línea
+// llevan su número delante; los de la estación (su ascensor) no lo necesitan.
+function ponerAvisosCercanias(avisos = []) {
+  const items = avisos.map((aviso) => {
+    const item = document.createElement("li");
+    item.className = "aviso-cercanias";
+    const delante = [
+      aviso.estado === "programada" ? t("avisos.programada") : null,
+      aviso.lineas.length ? aviso.lineas.join(", ") : null,
+    ].filter(Boolean);
+    item.textContent = [...delante, aviso.texto].join(" · ");
+    return item;
+  });
+  listaLlegadas.prepend(...items);
+}
+
 async function actualizarCercanias() {
   if (STOP_ID_CERCANIAS === null) {
     return;
@@ -3233,6 +3250,7 @@ async function actualizarCercanias() {
     if (!datos.horarioDisponible) {
       limpiarMarcadoresTrenes();
       mostrarMensajeEnPanel(t("cercanias.sinHorario"));
+      ponerAvisosCercanias(datos.avisos);
       return;
     }
 
@@ -3244,6 +3262,7 @@ async function actualizarCercanias() {
       datos.trenes.forEach((tren) => listaLlegadas.appendChild(crearTarjetaCercanias(tren)));
       subirLineasFavoritas();
     }
+    ponerAvisosCercanias(datos.avisos);
     // Solo los que vienen hacia aquí con dato en vivo traen posición: son los
     // mismos trenes del panel, no todos los de la línea.
     pintarTrenesCercanias(datos.trenes);
@@ -4172,7 +4191,8 @@ function nombreDelEvento(evento) {
 // lectura del texto que el botón de avisos del buscador.
 function avisosDeLaLinea(numero) {
   return (incidenciasCargadas?.incidencias ?? []).filter(
-    (aviso) => aviso.estado === "en_curso" && lineasDelAviso(aviso).has(numero)
+    (aviso) =>
+      aviso.red !== "CERCANIAS" && aviso.estado === "en_curso" && lineasDelAviso(aviso).has(numero)
   );
 }
 
@@ -4462,7 +4482,7 @@ function pintarIncidencias(datos) {
   vistaIncidenciasLista.innerHTML = "";
 
   // En inglés se avisa de que el texto de cada aviso sigue en español: es
-  // el que publica la EMT, y una traducción automática podría equivocar una
+  // el que publican la EMT y Renfe, y una traducción automática podría equivocar una
   // calle o una hora, que es justo lo que importa en un desvío.
   if (t("avisos.enEspanol")) {
     const nota = document.createElement("li");
@@ -4537,6 +4557,8 @@ const LISTA_DE_LINEAS = new RegExp(
 );
 
 function lineasDelAviso(aviso) {
+  // Los de Renfe ya traen sus líneas como dato (ver cargarIncidencias).
+  if (aviso.red === "CERCANIAS") return new Set(aviso.lineas);
   const texto = `${aviso.titulo}. ${aviso.descripcion}`;
   const lineas = new Set();
   for (const lista of texto.matchAll(LISTA_DE_LINEAS)) {
@@ -4546,21 +4568,24 @@ function lineasDelAviso(aviso) {
 }
 
 function paradasDelAviso(aviso) {
+  if (aviso.red === "CERCANIAS") return new Set();
   const texto = `${aviso.titulo}. ${aviso.descripcion}`;
   return new Set([...texto.matchAll(/parada\s+(\d+)/g)].map((m) => m[1]));
 }
 
-// Los números de las líneas de EMT que te importan: las favoritas y las que
-// paran en tus paradas favoritas. Los avisos solo son de la EMT.
-function tusLineasEMT() {
+// Los números de las líneas de una red que te importan: las favoritas y las
+// que paran en tus paradas favoritas. Por red y no todas juntas porque los
+// números se repiten: la C1 es una circular de la EMT y una línea de
+// Cercanías, y un aviso de la una no va con quien usa la otra.
+function tusLineas(fuente) {
   const numeros = new Set();
   FAVORITOS.lineas.forEach((id) => {
     const linea = LINEAS_POR_ID.get(id);
-    if (linea?.fuente === "EMT") numeros.add(linea.numero);
+    if (linea?.fuente === fuente) numeros.add(linea.numero);
   });
   FAVORITOS.paradas.forEach((id) => {
     lineasDeLaParada(id)
-      .filter((linea) => linea.fuente === "EMT")
+      .filter((linea) => linea.fuente === fuente)
       .forEach((linea) => numeros.add(linea.numero));
   });
   return numeros;
@@ -4580,12 +4605,12 @@ function pintarBotonIncidencias() {
     return;
   }
 
-  const mias = tusLineasEMT();
+  const mias = { EMT: tusLineas("EMT"), CERCANIAS: tusLineas("CERCANIAS") };
   const afectadas = new Set();
   let teAfectan = 0;
 
   vigentes.forEach((aviso) => {
-    const lineas = [...lineasDelAviso(aviso)].filter((n) => mias.has(n));
+    const lineas = [...lineasDelAviso(aviso)].filter((n) => mias[aviso.red ?? "EMT"].has(n));
     const parada = [...paradasDelAviso(aviso)].some((n) => FAVORITOS.paradas.has(n));
     if (lineas.length > 0 || parada) {
       teAfectan += 1;
@@ -4607,10 +4632,45 @@ function pintarBotonIncidencias() {
   }
 }
 
+// Los avisos de Renfe de Madrid, de línea y de estación (/cercanias/avisos).
+// Los de línea entran en la vista de avisos con los de la EMT; los de estación
+// (casi todos ascensores) solo salen en la ficha de su estación, que los trae
+// en su propia respuesta: a quien no pasa por Zarzaquemada no le importa su
+// ascensor (decisión de Abril, 2026-12-09).
+let avisosCercanias = [];
+
+const ORDEN_DE_ESTADO = { en_curso: 0, programada: 1, desconocida: 2, terminada: 3 };
+
 async function cargarIncidencias() {
+  // Por separado: que falle una fuente no esconde los avisos de la otra.
+  const [emt, renfe] = await Promise.allSettled([
+    pedirJson(`${URL_BACKEND}/incidencias`),
+    pedirJson(`${URL_BACKEND}/cercanias/avisos`),
+  ]);
+  if (emt.status === "rejected") console.error("No se pudieron cargar los avisos de la EMT:", emt.reason);
+  if (renfe.status === "rejected") console.error("No se pudieron cargar los avisos de Renfe:", renfe.reason);
+  if (emt.status === "rejected" && renfe.status === "rejected") return;
+
   try {
-    const datos = await pedirJson(`${URL_BACKEND}/incidencias`);
-    incidenciasCargadas = datos;
+    avisosCercanias = renfe.value?.avisos ?? [];
+    const deLinea = avisosCercanias
+      .filter((aviso) => aviso.lineas.length > 0)
+      .map((aviso) => ({
+        titulo: `${t("filtros.cercanias")} ${aviso.lineas.join(", ")}`,
+        descripcion: aviso.texto,
+        estado: aviso.estado,
+        red: "CERCANIAS",
+        lineas: aviso.lineas,
+      }));
+    const incidencias = [...(emt.value?.incidencias ?? []), ...deLinea].sort(
+      (a, b) => (ORDEN_DE_ESTADO[a.estado] ?? 9) - (ORDEN_DE_ESTADO[b.estado] ?? 9)
+    );
+    const cuantas = (estado) => incidencias.filter((i) => i.estado === estado).length;
+    incidenciasCargadas = {
+      incidencias,
+      enCurso: cuantas("en_curso"),
+      programadas: cuantas("programada"),
+    };
 
     // El botón cuenta lo que está pasando Y lo que va a pasar; los terminados
     // se quedan fuera. Con cero, la aplicación se calla: un aviso permanente
