@@ -122,6 +122,12 @@ def test_la_rejilla_encuentra_lo_mismo_que_todas_contra_todas():
     ("est_90_14", "2419", True),   # Moncloa: la 161 también sale de la calle
     ("est_90_36", "3906", False),  # Plaza Elíptica, dársena 3
     ("est_90_18", "3907", False),  # Príncipe Pío, dársenas 8-9 («InterPpe.»)
+    # Interurbanos: una parada por isla, no por dársena.
+    ("est_90_14", "par_8_17480", False),  # Moncloa, islas 2 y 3 (la 657)
+    ("est_90_14", "par_8_06003", True),   # Princesa-Moncloa: las mismas de noche, en la calle
+    ("est_90_21", "par_8_17470", False),  # Plaza de Castilla, isla 3
+    ("est_90_36", "par_8_17042", False),  # Plaza Elíptica, planta -2
+    ("est_90_1", "par_8_10866", True),    # Aluche, Av. de los Poblados
 ])
 def test_intercambiadores_parada_a_parada(estacion, parada, por_la_calle):
     from backend.endpoints.ruta import POR_LA_CALLE

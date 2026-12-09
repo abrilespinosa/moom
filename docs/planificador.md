@@ -713,9 +713,17 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   - **Los urbanos de otros pueblos no están** (las líneas 1, 2, 3, 4 y 7 de
     Aranjuez, la 1B…): el CRTM las publica en otro GTFS («autobús urbano»,
     `357e63c2…`). Salían en la API en esas mismas paradas.
-  - **Faltan las dársenas interurbanas** de los intercambiadores en
-    `pasillos.csv`: hoy esos pasillos dicen solo «andando», sin «por dentro»
-    ni «sal a la calle». Los libros del CRTM las traen.
+  - **Dársenas interurbanas** en `pasillos.csv` (hecho): el GTFS del CRTM
+    tiene una parada por isla, no por dársena, y se clasifica por las líneas
+    que paran en cada una frente a los libros del CRTM. Dentro (6:00–24:00):
+    Moncloa (2), Plaza de Castilla (3), Avenida de América (1) y Plaza
+    Elíptica (2). Sin fila, porque ni «por dentro» ni «sal a la calle» es
+    claramente cierto: la Estación Sur de Méndez Álvaro y la terminal de
+    Aluche (al aire libre, con boca de Metro a la dársena) y la 4070 de
+    Príncipe Pío. El resto, en la calle.
+  - **Príncipe Pío desviado en el volcado de julio**: la 511, la 522 y otras
+    salen de Cuatro Vientos y la 541-548 de Plaza Elíptica, no del
+    intercambiador. Parece un desvío por obras; sin comprobar si sigue.
   - El paseo desde «aquí» o desde un lugar sigue yendo a estaciones de tren
     (C1); a un pueblo sin tren cercano no se llega andando a su parada.
   - D1 también para ellos: `formas.json` trae 331 líneas interurbanas.
