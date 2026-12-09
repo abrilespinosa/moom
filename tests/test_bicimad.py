@@ -44,3 +44,29 @@ def test_redondea_las_coordenadas():
     primera = estaciones_bicimad(CATALOGO, DISPONIBILIDAD)[0]
 
     assert primera["lat"] == 40.41688 and primera["lon"] == -3.70383
+
+
+def test_la_estacion_virtual_se_marca():
+    # Sin la marca, sus «0 anclajes libres» se leen como base llena.
+    catalogo = [{"station_id": "9", "name": "Parking Recoletos - Estación Virtual",
+                 "lat": 40.42, "lon": -3.69, "is_virtual_station": True}]
+    estado = [{"station_id": "9", "num_bikes_available": 0, "num_docks_available": 0,
+               "is_installed": True, "is_renting": True, "is_returning": True,
+               "last_reported": 0}]
+    (virtual,) = estaciones_bicimad(catalogo, estado)
+
+    assert virtual["virtual"] is True
+    # last_reported 0 es «no lo dice», no un dato de 1970 con 56 años de retraso.
+    assert virtual["reportado"] is None
+    assert estaciones_bicimad(CATALOGO, DISPONIBILIDAD)[0]["virtual"] is False
+
+
+def test_un_json_que_no_es_gbfs_da_503_y_no_500(monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.endpoints import bicimad
+    from backend.main import app
+
+    monkeypatch.setattr(bicimad, "obtener_catalogo", lambda: {"error": "mantenimiento"})
+    monkeypatch.setattr(bicimad, "obtener_disponibilidad", lambda: {"error": "mantenimiento"})
+
+    assert TestClient(app).get("/bicimad").status_code == 503
