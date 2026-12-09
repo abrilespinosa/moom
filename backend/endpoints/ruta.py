@@ -318,6 +318,7 @@ def ruta(
     andando:  segundos hasta llegar a pie a la estación de origen (0 si ya
               estás). Las rutas salen de ahí, no de ahora.
     cerradas: ids de línea separados por comas ("METRO-4__2___,CERCANIAS-C10").
+              "EMT" cierra todas las líneas de la EMT.
     tachadas: ids de estación separados por comas.
     modo_tachadas: "corte" (la vía queda cortada) o "paso" (los trenes pasan
               sin parar). Ver aplicar_cortes() en planificador.py.

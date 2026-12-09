@@ -220,7 +220,9 @@ def test_cerrar_una_linea_y_tachar_una_estacion(render):
     """)
 
     # Solo líneas de tren, no de autobús: la 27 y la 270 de la EMT no salen.
+    # La EMT entera, sí, en un solo chip y el primero.
     assert "2" in resultado["chips"] and "27" not in resultado["chips"]
+    assert resultado["chips"][0] == "EMT"
     assert resultado["tachadas"] == "est_4_99" and resultado["modo"] == "corte"
     assert resultado["cerradas"] == "METRO-4__2___"
     assert resultado["pulsada"] == "true"

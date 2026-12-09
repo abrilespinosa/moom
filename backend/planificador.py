@@ -765,7 +765,9 @@ def aplicar_cortes(patrones, cerradas=(), tachadas=(), modo="corte"):
     cerradas, tachadas = set(cerradas), set(tachadas)
     resultado = {}
     for id_, patron in patrones.items():
-        if patron["linea"] in cerradas:
+        # "EMT" cierra la red entera (el chip «EMT» del planificador): son 238
+        # líneas y no se quiere un chip por cada una.
+        if patron["linea"] in cerradas or patron["linea"].split("-")[0] in cerradas:
             continue
         indices = [i for i, parada in enumerate(patron["paradas"]) if parada not in tachadas]
         if len(indices) == len(patron["paradas"]):

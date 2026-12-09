@@ -663,3 +663,8 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   especial no cierran la estación: el paseo va a otra boca. Tests: un
   pasillo cerrado en la red de juguete, el horario pasada la medianoche y
   las dársenas de Moncloa; comprobados rompiendo lo que vigilan.
+- **Chip «EMT» en «Cortes y ajustes»** (2026-12-09, decisión de Abril): el
+  primero de la fila, con el azul de la EMT; quita todos los autobuses de la
+  ruta. Manda `cerradas=EMT` y `aplicar_cortes()` lo entiende como la red
+  entera (238 líneas no caben en chips). Textos en los 13 idiomas, con los
+  caracteres CJK que ya tenían las fuentes.

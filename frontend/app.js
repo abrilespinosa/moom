@@ -5577,6 +5577,23 @@ function lineasCerrables() {
 function pintarLineasCerrables() {
   grupoLineasRuta.innerHTML = "";
 
+  // Toda la EMT de una vez, primero: 238 líneas no caben en chips (decisión
+  // de Abril, 2026-12-09). El backend entiende "EMT" como la red entera.
+  const sinEmt = estadoRuta.cerradas.has("EMT");
+  const chipEmt = elemento("button", "chip-linea chip-cerrable", "EMT");
+  chipEmt.type = "button";
+  chipEmt.style.backgroundColor = "#0178BC"; // el azul de la EMT, como en el mapa
+  chipEmt.style.color = "#FFFFFF";
+  chipEmt.classList.toggle("cerrada", sinEmt);
+  chipEmt.setAttribute("aria-pressed", String(sinEmt));
+  chipEmt.title = t(sinEmt ? "ruta.reabrirEmt" : "ruta.cerrarEmt");
+  chipEmt.addEventListener("click", () => {
+    sinEmt ? estadoRuta.cerradas.delete("EMT") : estadoRuta.cerradas.add("EMT");
+    pintarLineasCerrables();
+    calcularRutaMetro();
+  });
+  grupoLineasRuta.appendChild(chipEmt);
+
   lineasCerrables().forEach((linea) => {
     const cerrada = estadoRuta.cerradas.has(linea.id);
     const chip = elemento("button", "chip-linea chip-cerrable", linea.numero);

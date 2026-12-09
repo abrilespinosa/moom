@@ -187,3 +187,14 @@ def test_el_horario_de_un_pasillo_pasada_la_medianoche():
     assert pasillo_abierto(intercambiador, 6 * 3600)
     hasta_la_media = (6 * 3600, 24 * 3600 + 30 * 60)
     assert pasillo_abierto(hasta_la_media, 10 * 60) and not pasillo_abierto(hasta_la_media, 40 * 60)
+
+
+def test_emt_cierra_la_red_entera():
+    from backend.planificador import aplicar_cortes as cortes
+
+    patrones = {
+        "a": {"linea": "EMT-027", "paradas": ["X", "Y"]},
+        "b": {"linea": "EMT-N1", "paradas": ["X", "Y"]},
+        "c": {"linea": "METRO-4__1___", "paradas": ["X", "Y"]},
+    }
+    assert list(cortes(patrones, cerradas=["EMT"])) == ["c"]
