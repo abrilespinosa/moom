@@ -26,6 +26,13 @@ def _ahora_en_madrid():
     return madrid.date().isoformat(), madrid.hour * 3600 + madrid.minute * 60 + madrid.second
 
 
+def _de_noche(segundos):
+    # Dependen del reloj real: pasadas las 23:00 el último tren o autobús ya
+    # no llega dentro del día de servicio y la ruta cambia (sale aproximada o
+    # por otra línea). En CI falló a las 23:30 (2026-12-09).
+    return segundos >= 23 * 3600 or segundos <= 6 * 3600
+
+
 @pytest.fixture
 def sin_red(monkeypatch):
     llamadas = []
@@ -77,8 +84,8 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
         "time": dentro_de_30,
     }])
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
+    if _de_noche(segundos):
+        pytest.skip("de noche el último tren no sale en vivo")
     directa = r.json()["rutas"][0]
     tren = directa["pasos"][-1]
     assert tren["linea"]["numero"] == "1" and tren["enVivo"] and not directa["aproximada"]
@@ -284,6 +291,8 @@ def test_el_autobus_en_vivo_de_la_emt_cuenta(sin_red, monkeypatch):
 
     monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", llegadas)
     fecha, segundos = _ahora_en_madrid()
+    if _de_noche(segundos):
+        pytest.skip("de noche la 161 ya no pasa")
     r = cliente.get("/ruta", params={"origen": "1", "destino": "est_90_71", "fecha": fecha, "segundos": segundos})
     pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-161"]
     assert pasos and all(p["enVivo"] and not p["aproximado"] for p in pasos)
