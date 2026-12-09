@@ -92,6 +92,7 @@
           <option value="nl" lang="nl">Nederlands</option>
           <option value="ko" lang="ko">한국어</option>
           <option value="ro" lang="ro">Română</option>
+          <option value="ar" lang="ar">العربية</option>
         </select>
       </div>
     </header>
@@ -112,7 +113,7 @@
         <label class="solo-lector" for="input-buscar"><span data-t="buscador.etiqueta">Buscar una parada o una línea</span></label>
         <input
           type="text"
-          id="input-buscar"
+          id="input-buscar" dir="auto"
           placeholder="Buscar parada o línea..." data-t-placeholder="buscador.placeholder"
           autocomplete="off"
         />
@@ -304,7 +305,7 @@
       <div class="ruta-extremos">
         <label class="ruta-campo">
           <span data-t="ruta.origen">Origen</span>
-          <input id="ruta-origen" autocomplete="off" role="combobox" aria-autocomplete="list"
+          <input id="ruta-origen" dir="auto" autocomplete="off" role="combobox" aria-autocomplete="list"
                  aria-expanded="false" aria-controls="ruta-sugerencias"
                  placeholder="Estación, lugar o calle" data-t-placeholder="ruta.origen.placeholder" />
         </label>
@@ -312,7 +313,7 @@
                 aria-label="Intercambiar origen y destino" title="Intercambiar" data-t-aria-label="ruta.intercambiar" data-t-title="ruta.intercambiar.titulo">⇅</button>
         <label class="ruta-campo">
           <span data-t="ruta.destino">Destino</span>
-          <input id="ruta-destino" autocomplete="off" role="combobox" aria-autocomplete="list"
+          <input id="ruta-destino" dir="auto" autocomplete="off" role="combobox" aria-autocomplete="list"
                  aria-expanded="false" aria-controls="ruta-sugerencias"
                  placeholder="Estación, lugar o calle" data-t-placeholder="ruta.destino.placeholder" />
         </label>
@@ -336,7 +337,7 @@
 
         <p class="ruta-ajuste-titulo" data-t="ruta.estacionesTachadas">Estaciones tachadas</p>
         <div class="ruta-tachar">
-          <input id="ruta-tachar" list="ruta-estaciones" autocomplete="off"
+          <input id="ruta-tachar" dir="auto" list="ruta-estaciones" autocomplete="off"
                  placeholder="Estación" aria-label="Estación que tachar" data-t-placeholder="ruta.tachar.placeholder" data-t-aria-label="ruta.tachar.aria" />
           <button id="ruta-boton-tachar" type="button" data-t="ruta.tachar">Tachar</button>
         </div>
@@ -394,7 +395,7 @@
   <div id="buscador-flotante" hidden></div>
 
   <!-- PANEL DERECHO: el mapa -->
-  <div id="mapa"></div>
+  <div id="mapa" dir="ltr"></div>
 
   <!-- Botón flotante sobre el mapa, no dentro del panel -->
   <!-- La flecha de «navegar» del kit de marca, en SVG: el emoji 📍 era el

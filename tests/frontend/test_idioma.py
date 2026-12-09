@@ -488,6 +488,62 @@ def test_en_rumano_se_traducen_la_interfaz_y_los_plurales(render):
     assert resultado["privacidad"] == "privacy-ro.html"
 
 
+def test_en_arabe_se_refleja_el_panel_y_se_aislan_los_datos_latinos(render):
+    resultado = render("""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        Object.defineProperty(navigator, "languages", { configurable: true, value: ["ar-MA"] });
+        const detectado = idiomaInicial();
+        delete navigator.languages;
+
+        localStorage.setItem(CLAVE_IDIOMA, "ar");
+        IDIOMA = idiomaInicial();
+        localStorage.setItem(CLAVE_IDIOMA, "es");
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+        const fuentes = await document.fonts.load('400 16px "Noto Sans Arabic UI"', "المحطات");
+        const caja = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const anchoAntes = caja("#panel").width;
+        document.getElementById("divisor").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+        const anchoDespues = caja("#panel").width;
+
+        responder({
+          detectado,
+          lang: document.documentElement.lang,
+          dir: document.documentElement.dir,
+          mapa: getComputedStyle(document.getElementById("mapa")).direction,
+          panelADerecha: caja("#panel").left >= caja("#mapa").right,
+          diferencia: anchoDespues - anchoAntes,
+          placeholder: document.getElementById("input-buscar").placeholder,
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          salida: t("ruta.saleDe", { estacion: "Cibeles", hora: "14:05" }),
+          linea: t("globo.linea", { linea: "C-4", destino: "Sol" }),
+          dias: diasEnIdioma("V, S"),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          plazas: [1, 2, 4, 12].map((n) => t("linea.paradas", { n })),
+          fuente: fuentes.some((fuente) => fuente.status === "loaded"),
+          privacidad: PAGINA_PRIVACIDAD[IDIOMA],
+        });
+    """, ventana=(1200, 800))
+
+    assert resultado["detectado"] == resultado["lang"] == "ar"
+    assert resultado["dir"] == "rtl"
+    assert resultado["mapa"] == "ltr"
+    assert resultado["panelADerecha"]
+    assert resultado["diferencia"] == 16
+    assert resultado["placeholder"] == "ابحث عن محطة أو خط…"
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["salida"] == "يغادر من \u2068Cibeles\u2069 عند \u206814:05\u2069"
+    assert resultado["linea"] == "الخط \u2068C-4\u2069 نحو \u2068Sol\u2069"
+    assert resultado["dias"] == "جمع، سبت"
+    assert resultado["precio"] == "\u20661,50 €\u2069 إلى \u20662,00 €\u2069"
+    assert resultado["plazas"] == ["محطة", "محطتان", "4 محطات", "12 محطة"]
+    assert resultado["fuente"]
+    assert resultado["privacidad"] == "privacy-ar.html"
+
+
 def test_en_espanol_por_defecto_en_los_tests(render):
     resultado = render("""responder({ idioma: IDIOMA, placeholder: document.getElementById("input-buscar").placeholder });""")
     assert resultado == {"idioma": "es", "placeholder": "Buscar parada o línea..."}
