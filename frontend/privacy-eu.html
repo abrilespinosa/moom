@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Pribatutasuna eta erabilera-baldintzak — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← Itzuli mapara</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a> · <a href="privacy-zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="privacy-pl.html" lang="pl" hreflang="pl">Czytaj po polsku</a> · <a href="privacy-ja.html" lang="ja" hreflang="ja">日本語</a> · <a href="privacy-nl.html" lang="nl" hreflang="nl">Lees in het Nederlands</a> · <a href="privacy-ko.html" lang="ko" hreflang="ko">한국어</a> · <a href="privacy-ro.html" lang="ro" hreflang="ro">Citește în română</a> · <a href="privacy-ar.html" lang="ar" hreflang="ar" dir="rtl">العربية</a> · <a href="privacy-ca.html" lang="ca" hreflang="ca">Llegeix-ho en català</a> · <a href="privacy-gl.html" lang="gl" hreflang="gl">Ler en galego</a> · <a href="privacy-ca-valencia.html" lang="ca-valencia" hreflang="ca-valencia">Llig-ho en valencià</a></p>
+    <h1>Pribatutasuna eta erabilera-baldintzak</h1>
+    <p class="actualizado">Azken eguneraketa: 2026ko abenduaren 4a</p>
+    <p>Desadostasunik badago, <a href="privacidad.html" lang="es" hreflang="es">gaztelaniazko bertsioa</a> nagusitzen da.</p>
+
+    <p>Moom irabazi-asmorik gabeko proiektu pertsonala da, eta Madrilgo garraio publikoa denbora errealean erakusten du mapan. Ez du erabiltzaile-konturik, ez du ezer saltzen eta ez du publizitatearen bidez dirurik lortzen.</p>
+
+    <h2>Pribatutasuna</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moom-ek ez ditu zure datu pertsonalak biltzen, gordetzen edo inora bidaltzen.</strong>
+        Ez dago konturik, datu-baserik edo erabilera-analitikarik. Kokapena partekatzen baduzu,
+        <strong>zure kokapen zehatza ez da gailutik irteten</strong>.
+      </p>
+    </div>
+
+    <h3>Zure kokapena</h3>
+    <p>
+      Kokapen-botoia sakatzean, nabigatzaileak baimena eskatzen dizu eta koordenatuak orriari ematen dizkio.
+      Nabigatzaileak mapa zentratzeko eta geraleku bakoitzerainoko distantzia kalkulatzeko erabiltzen ditu.
+      <strong>Kokapen zehatza ez zaio Moom-en zerbitzariari edo hirugarrenei bidaltzen</strong>.
+      Ez da gordetzen, eta fitxa ixtean desagertzen da. Baimenik eman gabe ere gainerako funtzioak erabil ditzakezu.
+    </p>
+    <p>
+      Salbuespen batek gutxi gorabeherako kokapena baino ez du erabiltzen. Geralekuen zerrenda osoa deskargatzen ari denean baimena ematen baduzu,
+      nabigatzaileak <strong>zure inguruko geralekuak</strong> eskatzen dizkio Moom-en zerbitzariari, lehenbailehen has zaitezen.
+      Koordenatuak bi hamartarretara biribiltzen dira, eta gutxi gorabehera kilometro bateko aldea duen sareta-laukia ematen dute.
+      Horrek ez du kalea edo atari-zenbakia zehazten. Moom-ek ez du lauki hori gordetzen, baina ostatatze-hornitzailearen erregistro teknikoetan gera daiteke, eskatutako beste edozein web-helbide bezala.
+      Geralekuen hurrenkera zehatza nabigatzaileak kalkulatzen du gero.
+    </p>
+    <p>
+      Gauza bera gertatzen da zauden tokitik Metroko ibilbide bat eskatzen duzunean. <strong>Geltokirainoko oinezko bidea nabigatzaileak kalkulatzen du</strong>,
+      kilometro bateko sareta horretan zatitutako kale-mapa erabiliz. Zerbitzariak eskatutako zatiak baino ez ditu ezagutzen, eta ez du zure kokapen zehatza jasotzen.
+      Horregatik ez dugu erabiltzen abiapuntua ezagutu beharko lukeen kanpoko ibilbide-zerbitzurik.
+    </p>
+    <p>
+      Abiapuntuan eta helmugan idazten duzuna <strong>nabigatzailean bilatzen da</strong>. Lehenengo aldian, OpenStreetMapeko leku eta kaleen zerrenda osoa deskargatzen da,
+      eta idatzitakoa zure gailuan geratzen da. Salbuespena <strong>atari-zenbaki bat</strong> da («alcalá 120»): testu hori bakarrik bidaltzen zaio Moom-en zerbitzariari,
+      eta zerbitzariak CartoCiudad-i galdetzen dio, Espainiako Instituto Geográfico Nacional erakundearen helbide-datuen zerbitzuari (CartoCiudad CC BY 4.0 ign.es).
+      CartoCiudad-ek zerbitzariaren IP helbidea jasotzen du, ez zure IP helbidea edo kokapena.
+      Ibilbidea kalkulatzeko, zerbitzariak abiapuntuaren edo helmugaren inguruko geltokiak, gertuen dauden lau autobus-geralekuak eta bakoitzerainoko oinezko denbora jasotzen ditu,
+      baina ez zure kokapena edo lekuaren izena. Denbora horiek, batera, ehunka metro batzuetako tarteaz kokatzen dute ingurua, autobus-geralekuak elkarrengandik oso gertu baitaude.
+      Minutura biribiltzen dira, eta Moom-ek ez ditu gordetzen. Hala ere, ostatatze-hornitzailearen erregistro teknikoetan gera daitezke, bisitatutako beste edozein web-helbide bezala.
+    </p>
+
+    <h3>Nabigatzaileak gordetzen duena</h3>
+    <p>Moom-ek <strong>ez du cookierik erabiltzen</strong>. Nabigatzaileak lau gauza gordetzen ditu lokalean, <code>localStorage</code> bidez, zerbitzarietara bidali gabe:</p>
+    <ul>
+      <li><strong>Zure gogokoak</strong> (<code>moom:favoritos</code>): izarrarekin markatutako geralekuen eta lineen identifikatzaileak bakarrik, geraleku baten fitxan markatutako lineenak barne.</li>
+      <li><strong>Kontsultatutako azken hiru geralekuak</strong> (<code>moom:recientes</code>): haien identifikatzaileak bakarrik, itzultzean erakusteko.</li>
+      <li><strong>Panelaren zabalera</strong> (<code>moom:ancho-panel</code>): bereizgailua arrastatuz aukeratutako zabalera.</li>
+      <li><strong>Hizkuntza</strong> (<code>moom:idioma</code>): gaztelania, ingelesa, frantsesa, italiera, portugesa, alemana, txinera sinplifikatua, poloniera, japoniera, nederlandera, koreera, errumaniera, arabiera, katalana, euskara, galiziera edo valentziera. Goiko menuan hizkuntza aldatzen duzunean bakarrik gordetzen da.</li>
+    </ul>
+    <p>Ezarpenak zure gailuan geratzen dira eta ez dira zu identifikatzeko edo jarraitzeko erabiltzen. Nahi duzunean ezaba ditzakezu nabigatzailean gunearen datuak garbituta.</p>
+
+    <h3>Nabigatzaileak eskaerak egiten dizkien hirugarrenak</h3>
+    <p>Moom-ek datu pertsonalik biltzen ez badu ere, nabigatzaileak beste zerbitzariei fitxategiak eskatzen dizkie mapa marrazteko. Interneteko edozein eskaeratan bezala, zure IP helbidea bidaltzen da. Hauek dira guztiak:</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Nor</th>
+            <th>Zertarako</th>
+            <th>Zer jasotzen du</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>Maparen irudiak</td>
+            <td>Zure IP helbidea eta ikusten ari zaren maparen eremua</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>Linea baten ordutegi-orriak, zabaltzen dituzunean soilik</td>
+            <td>Zure IP helbidea eta kontsultatutako linea</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>Webgunearen ostatatzea</td>
+            <td>Zure IP helbidea, sarbide-erregistroetan</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>Letra-tipoak eta mapa marrazteko <strong>Leaflet</strong> liburutegia <strong>domeinu honetatik bertatik</strong> zerbitzatzen dira. Mapa irekitzean, ez da zure IP helbidea Google-ra edo CDN batera bidaltzen fitxategi horiek kargatzeko.</p>
+    <p><strong>Moom-en zerbitzariak</strong> eskatzen dizkie <strong>iristeko denborak</strong> EMTri, CRTMri eta Renferi. Hornitzaileek zerbitzariaren IP helbidea ikusten dute. Salbuespena <strong>ordutegi-orriak</strong> dira: linea baten ordutegia zabaltzean, nabigatzaileak irudiak zuzenean deskargatzen ditu Consorcio erakundetik.</p>
+
+    <h3>Zure eskubideak</h3>
+    <p>Datuak Babesteko Erregelamendu Orokorrak datuak eskuratzeko, zuzentzeko eta ezabatzeko eskubidea ematen dizu. Moom-ek ez du zure datu pertsonalik gordetzen. Zalantzarik baduzu, ireki gai bat <a href="https://github.com/abrilespinosa/moom">proiektuaren biltegian</a>.</p>
+
+    <h2>Erabilera-baldintzak</h2>
+
+    <h3>Denborak estimazioak dira</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Autobusa edo trena garaiz hartzeko, ez fidatu Moom-ekin bakarrik.</strong>
+        Denborak EMT, CRTM eta Renferen API publikoetatik datoz. Oker egon daitezke, berandu iritsi edo ez iritsi.
+        Hiriarteko autobusetan ezin da jakin denbora bidean dabilen ibilgailutik datorren edo ordutegi teorikotik soilik.
+      </p>
+    </div>
+    <p>
+      Distantzia eta oinezko denbora <strong>estimazioak</strong> dira. «Zure inguruan» atalean lerro zuzenean kalkulatzen dira, etxadiak inguratzeko tartearekin.
+      Metroko ibilbideetan OpenStreetMapeko kaleak erabiltzen dira; baliteke lanak edo itxitako pasabideak ez jasotzea.
+      Zalantzarik baduzu, begiratu iturri ofizialak:
+      <a href="https://www.emtmadrid.es">EMT Madrid</a>,
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>,
+      <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid">Renfe Cercanías</a> eta
+      <a href="https://www.crtm.es">CRTM</a>.
+    </p>
+
+    <h3>Bermerik gabe</h3>
+    <p>Moom dagoen bezala eskaintzen da, doan, funtzionamenduari, erabilgarritasunari edo zehaztasunari buruzko bermerik gabe. Edozein unetan eta abisurik gabe huts egin dezake, batez ere erabiltzen dituen APIak aldatzen badira. Proiektua argitaratzen duenak ez du erabilerak eragindako kalteen erantzukizunik hartzen.</p>
+
+    <h3>Zentzuzko erabilera</h3>
+    <p>Moom libreki erabil dezakezu. Ez egin eskaera automatizaturik kopuru handitan. Proiektuak hirugarrenen APIak erabiltzen ditu, eta horietako batek eguneko kuota du. Gehiegizko erabilerak proiektutik kanpoko zerbitzu publiko bati kalte egiten dio.</p>
+
+    <h2>Jabetza intelektuala</h2>
+    <p>Moom-en <strong>kodea</strong> librea da, <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MIT lizentziapean</a>.</p>
+    <p>
+      <strong>Datuek</strong> bestelako baldintzak dituzte. Ordutegiak, geralekuak eta ibilgailuen kokapenak
+      <strong>EMT de Madrid (Mobility Labs)</strong> eta <strong>Consorcio Regional de Transportes de Madrid</strong> erakundeenak dira, beren datu irekien atarietako baldintzen arabera.
+      EMTren baldintzei jarraituz, <strong>EMT Madrid MobilityLabs</strong> aipatzen da berariaz datuen iturri gisa.
+      Cercanías zerbitzuaren ordutegiak, atzerapenak eta kokapenak <strong>Renfe</strong>renak dira eta
+      <a href="https://data.renfe.com">data.renfe.com</a> gunean argitaratzen dira <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a> lizentziapean.
+      Moom-ek datuak bateratu eta Madril hiriko geltokien izenetatik «Madrid-» aurrizkia kentzen du.
+      <strong>BiciMAD</strong>en bizikleten eta toki libreen datuak <strong>EMT de Madrid</strong> erakundearen GBFS iturritik datoz, erabilera ez-komertzialeko Creative Commons lizentziapean.
+      Kartografia <strong>OpenStreetMap</strong> eta <strong>CARTO</strong> erakundeena da. Oinezko ibilbideetako kaleak © OpenStreetMapeko laguntzaileenak dira, ODbL lizentziapean.
+      <strong>Inter</strong> (Rasmus Andersson), <strong>Noto Sans SC</strong>, <strong>Noto Sans JP</strong>, <strong>Noto Sans KR</strong> eta <strong>Noto Sans Arabic UI</strong> SIL Open Font License 1.1 lizentziarekin banatzen dira.
+    </p>
+    <p>Moom-ek erabiltzen duen CRTMren APIak (<code>crtm.es/widgets/api</code>) CRTMren webguneko widgetak elikatzen ditu. Publikoa da eta ez du autentifikaziorik eskatzen, baina <strong>ez du dokumentazio publikorik edo argitaratutako erabilera-baldintzarik</strong>. Moom-ek cachea erabiltzen du eta eskaeren maiztasuna datuen eguneratze-erritmora egokitzen du. Ez dago egonkortasun-bermerik edo erabilerarako berariazko baimenik.</p>
+    <p>Moom ez dago EMT, Metro de Madrid, Renfe edo CRTMri lotuta, eta ez du haien babesik edo abal ofizialik.</p>
+
+    <footer>
+      <p>Moom Abril Espinosaren proiektu pertsonala da. Kodea eta xehetasun teknikoak hemen daude: <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
+    </footer>
+  </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
+</body>
+</html>

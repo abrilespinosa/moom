@@ -46,7 +46,11 @@
 // v18: la versión en árabe añade privacy-ar.html.
 // v19: app.js se parte en archivos por tema dentro de js/.
 // v20: se añade privacy-ca.html.
-const VERSION = "moom-v21";
+// v21: se añade privacy-eu.html.
+// v22: se añade privacy-gl.html.
+// v23: se añade privacy-ca-valencia.html.
+// v24: Ajustes sustituye al pie y a la pastilla del idioma.
+const VERSION = "moom-v24";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -86,6 +90,9 @@ const CONCHA = [
   "/privacy-ro.html",
   "/privacy-ar.html",
   "/privacy-ca.html",
+  "/privacy-eu.html",
+  "/privacy-gl.html",
+  "/privacy-ca-valencia.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
