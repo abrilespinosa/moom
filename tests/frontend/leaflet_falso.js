@@ -118,6 +118,11 @@ window.L = (function () {
       const linea = capa();
       linea._puntos = puntos;
       linea._opciones = opciones;
+      // El autobús del planificador cambia a su forma cuando llega.
+      linea.setLatLngs = (nuevos) => {
+        linea._puntos = nuevos;
+        return linea;
+      };
       return linea;
     },
     // Los nodos de origen, transbordo y destino de la ruta de Metro.

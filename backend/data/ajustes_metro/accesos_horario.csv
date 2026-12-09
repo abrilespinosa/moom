@@ -1,0 +1,30 @@
+# Accesos de Metro con horario especial (scripts/precalcular_accesos.py).
+# Metro abre de 6:00 a 1:30 todos los días «a excepción de los accesos con
+# horario especial» (metromadrid.es), y no publica cuáles son en ningún dato:
+# ni el GTFS, ni su API, ni su servidor de mapas traen horarios de acceso
+# (comprobado el 2026-12-09). Solo salen en los libros de intercambiadores del
+# CRTM, en PDF. Esta lista se rellena a mano desde ellos.
+#
+#   acceso = stop_id del GTFS de Metro (acc_...), en backend/data/metro/stops.txt
+#   abre, cierra = H:MM. Pasada la medianoche, más de 24 (0:30 -> 24:30)
+#
+# Explica de dónde sale cada fila, con la fecha, en un comentario encima.
+acceso,abre,cierra
+# Moncloa, acceso 1 «Princesa (pares)», 6:00 a 21:40. En el GTFS es
+# «Princesa, Calle de la Princesa 96» (pares). Libro del CRTM
+# 90_14_moncloa_informacionlineas.pdf (2026-12-09).
+acc_4_53_156,6:00,21:40
+# Avenida de América, acceso 3 «Pedro de Valdivia», 6:00 a 21:40. Libro
+# 90_4_librointercambiadores_avdaamerica.pdf (2026-12-09).
+acc_4_64_185,6:00,21:40
+# Plaza de Castilla, acceso 5 «Bravo Murillo - Intercambiador», 6:00 a 21:40.
+# El GTFS no tiene ningún acceso «Bravo Murillo»; este («Intercambiador, Plaza
+# de Castilla 3») es el que está en su sitio, al oeste, hacia Bravo Murillo.
+# Probable, no seguro. Libro 90_21_librointercambiadores_plazacastilla.pdf.
+acc_4_1_773,6:00,21:40
+# Sin poner, porque el acceso no está o no se distingue en el GTFS:
+# - Méndez Álvaro, acceso 3 «Renfe - Intercambiador», 6:00 a 21:40: el GTFS
+#   solo trae «Méndez Álvaro pares».
+# - Príncipe Pío, acceso 2 «Estación de Cercanías», 6:00 a 0:30: el GTFS
+#   tiene dos «Correspondencia RENFE» en Paseo del Rey y el libro pone
+#   «Paseo del Rey» como otro acceso (el 3); no se sabe cuál es.

@@ -8,6 +8,51 @@
 const RADIO_ESTACIONES_CERCA = 1500;
 const MAXIMO_ESTACIONES_CERCA = 8;
 
+// --- ACCESOS DE METRO ---
+//
+// El paseo va hasta la boca de Metro abierta más cercana, no al centro de la
+// estación: en las grandes, las bocas están a 100 o 200 m unas de otras, y
+// algunas cierran antes que Metro (Moncloa, Princesa pares, a las 21:40).
+// frontend/datos/accesos_metro.json, de scripts/precalcular_accesos.py:
+// {estación: [[lat, lon, nombre, abre, cierra]]}, con abre y cierra en
+// segundos desde la medianoche de Madrid, o null si abre lo que abre Metro.
+// Solo Metro: Metro Ligero y Cercanías no traen accesos en sus datos.
+let accesosCargados = null;
+
+function cargarAccesos() {
+  accesosCargados ??= fetch("datos/accesos_metro.json")
+    .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
+    .catch((error) => {
+      // Sin accesos se anda al centro de la estación, como antes.
+      console.error("No se pudieron cargar los accesos de Metro:", error);
+      accesosCargados = null;
+      return {};
+    });
+  return accesosCargados;
+}
+
+// Abierto a `segundos` desde la medianoche de Madrid. Un cierre pasada la
+// medianoche se escribe como más de 24 h (0:30 -> 88200), así que la 0:10 se
+// mira también como 24:10.
+function accesoAbierto([, , , abre, cierra], segundos) {
+  if (abre === null) return true;
+  return [segundos, segundos + 24 * 3600].some((s) => abre <= s && s < cierra);
+}
+
+// La boca abierta más cercana a `punto` en línea recta, o la estación misma
+// si no hay datos de sus accesos o están todos cerrados (entonces la estación
+// está cerrada, y eso ya lo sabe el planificador).
+// ponytail: el GTFS no trae todas las bocas (Méndez Álvaro, una de tres); si
+// falta la buena, el paseo sale algo más largo de lo que es.
+function entradaMasCercana(punto, parada, accesos, segundos) {
+  const abiertos = (accesos[parada.id] ?? []).filter((acceso) => accesoAbierto(acceso, segundos));
+  if (abiertos.length === 0) return parada;
+  const [lat, lon, nombre] = abiertos
+    .map((acceso) => [acceso, distanciaEnMetros(punto, { lat: acceso[0], lon: acceso[1] })])
+    .sort((a, b) => a[1] - b[1])[0][0];
+  return { lat, lon, nombre };
+}
+
 // ponytail: un caminoAndando por estación rehace el grafo de las celdas cada
 // vez (8 veces las mismas); si se nota, un Dijkstra desde el punto a todas.
 async function estacionesConPaseo(extremo) {
@@ -20,9 +65,15 @@ async function estacionesConPaseo(extremo) {
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
   if (elegidas.length === 0) elegidas = cercanas.slice(0, 3);
+  const accesos = await cargarAccesos();
+  const ahora = ahoraEnMadrid().segundos;
   return Promise.all(
-    elegidas.map(async ([parada]) => {
-      const paseo = await caminoAndando(punto, parada);
+    elegidas.map(async ([parada, metros]) => {
+      // Abierto cuando llegas andando, no ahora. Hacia el destino se mira
+      // también con la hora de ahora: la de llegada no se sabe hasta tener la
+      // ruta (ponytail: un acceso que cierra mientras viajas no se ve).
+      const llegas = ahora + (metros * RODEO_CALLEJERO / VELOCIDAD_ANDANDO) * 3600;
+      const paseo = await caminoAndando(punto, entradaMasCercana(punto, parada, accesos, llegas));
       // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
       // estás con unos metros de error, y la posición no sale del móvil
       // (privacidad.html). Hacia arriba porque es mejor llegar con margen.
@@ -63,6 +114,23 @@ function lineasCerrables() {
 
 function pintarLineasCerrables() {
   grupoLineasRuta.innerHTML = "";
+
+  // Toda la EMT de una vez, primero: 238 líneas no caben en chips (decisión
+  // de Abril, 2026-12-09). El backend entiende "EMT" como la red entera.
+  const sinEmt = estadoRuta.cerradas.has("EMT");
+  const chipEmt = elemento("button", "chip-linea chip-cerrable", "EMT");
+  chipEmt.type = "button";
+  chipEmt.style.backgroundColor = "#0178BC"; // el azul de la EMT, como en el mapa
+  chipEmt.style.color = "#FFFFFF";
+  chipEmt.classList.toggle("cerrada", sinEmt);
+  chipEmt.setAttribute("aria-pressed", String(sinEmt));
+  chipEmt.title = t(sinEmt ? "ruta.reabrirEmt" : "ruta.cerrarEmt");
+  chipEmt.addEventListener("click", () => {
+    sinEmt ? estadoRuta.cerradas.delete("EMT") : estadoRuta.cerradas.add("EMT");
+    pintarLineasCerrables();
+    calcularRutaMetro();
+  });
+  grupoLineasRuta.appendChild(chipEmt);
 
   lineasCerrables().forEach((linea) => {
     const cerrada = estadoRuta.cerradas.has(linea.id);
@@ -381,8 +449,13 @@ function espinaDeRuta(ruta) {
     const anterior = ruta.pasos[i - 1];
 
     if (paso.tipo === "tren") {
-      const titulo =
-        anterior?.tipo === "tren" ? `${paso.desde.nombre} · ${t("ruta.cambiaDeAnden")}` : paso.desde.nombre;
+      // En autobús, el número de la marquesina (decisión de Abril, A2): en
+      // Plaza de Castilla hay veinte paradas con el mismo nombre. Y sin
+      // «cambia de andén», que en una parada de autobús no hay.
+      const subida = PARADAS_POR_ID.get(paso.desde.id);
+      const enBus = subida && llevaCodigo(subida);
+      const nombre = enBus ? `${t("ficha.codigo", { codigo: codigoDeParada(subida) })} · ${paso.desde.nombre}` : paso.desde.nombre;
+      const titulo = anterior?.tipo === "tren" && !enBus ? `${nombre} · ${t("ruta.cambiaDeAnden")}` : nombre;
       const texto = fila(horaDePaso(paso), "ruta-tren", titulo, paso.linea.color);
 
       const linea = elemento("span", "ruta-linea");
@@ -406,7 +479,15 @@ function espinaDeRuta(ruta) {
     // Con su red detrás: de Colonia Jardín (Metro) se va a Colonia Jardín
     // (Metro Ligero), y sin ella el paso decía «andando hasta» donde ya estás.
     const llegada = PARADAS_POR_ID.get(paso.hasta.id);
-    const datos = { tiempo, estacion: llegada ? nombreEnRuta(llegada) : paso.hasta.nombre };
+    // A una parada de autobús, con su número: «Cibeles» son nueve postes.
+    // ponytail: «cruza a la de enfrente» (B2) necesita saber qué acera es
+    // cada parada, y el GTFS de la EMT no trae direcciones.
+    const destinoPasillo = !llegada
+      ? paso.hasta.nombre
+      : llevaCodigo(llegada)
+        ? `${t("ficha.codigo", { codigo: codigoDeParada(llegada) })} · ${paso.hasta.nombre}`
+        : nombreEnRuta(llegada);
+    const datos = { tiempo, estacion: destinoPasillo };
     const calle = paso.porLaCalle === true;
     const texto = fila(
       horaDeMadrid(paso.llegada - paso.segundos),
@@ -436,6 +517,32 @@ function espinaDeRuta(ruta) {
   }
 
   return pasos;
+}
+
+// El tramo de la forma de la línea (/linea/{id}/forma) entre la primera y la
+// última parada de `camino`, en el sentido que pasa por las dos en ese orden.
+// null si no tiene forma o ninguna pasa a menos de 100 m de las dos.
+async function tramoPorLasCalles(idLinea, camino) {
+  const { sentidos } = await pedirJson(`${URL_BACKEND}/linea/${encodeURIComponent(idLinea)}/forma`);
+  const [desde, hasta] = [camino[0], camino[camino.length - 1]].map(([lat, lon]) => ({ lat, lon }));
+  const metros = (punto, parada) => distanciaEnMetros({ lat: punto[0], lon: punto[1] }, parada);
+  const masCerca = (puntos, parada, desdeIndice) => {
+    let mejor = desdeIndice;
+    for (let i = desdeIndice; i < puntos.length; i++) {
+      if (metros(puntos[i], parada) < metros(puntos[mejor], parada)) mejor = i;
+    }
+    return mejor;
+  };
+  let elegido = null;
+  Object.values(sentidos).forEach((puntos) => {
+    const i = masCerca(puntos, desde, 0);
+    const j = masCerca(puntos, hasta, i);
+    const error = Math.max(metros(puntos[i], desde), metros(puntos[j], hasta));
+    if (j > i && error < 100 && (!elegido || error < elegido.error)) {
+      elegido = { error, tramo: [camino[0], ...puntos.slice(i, j + 1), camino[camino.length - 1]] };
+    }
+  });
+  return elegido?.tramo ?? null;
 }
 
 function dibujarRutaEnMapa(ruta) {
@@ -469,10 +576,17 @@ function dibujarRutaEnMapa(ruta) {
   ruta.pasos.forEach((paso) => {
     if (paso.tipo === "tren") {
       const camino = coordenadas(paso.recorrido);
-      capasRutaMetro.push(
-        L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa)
-      );
+      const trazo = L.polyline(camino, { color: `#${colorSeguro(paso.linea.color) ?? "888888"}`, weight: 7, opacity: 0.9 }).addTo(mapa);
+      capasRutaMetro.push(trazo);
       puntos.push(...camino);
+      // El autobús, por sus calles (decisión de Abril, D1). Primero de parada
+      // a parada, y se cambia cuando llega la forma, si sigue siendo esta ruta.
+      if (paso.linea.id.startsWith("EMT-") && camino.length > 1) {
+        const capas = capasRutaMetro;
+        tramoPorLasCalles(paso.linea.id, camino)
+          .then((tramo) => tramo && capas === capasRutaMetro && trazo.setLatLngs(tramo))
+          .catch((error) => console.error("Sin la forma del autobús:", error));
+      }
     } else {
       const camino = coordenadas([paso.desde.id, paso.hasta.id]);
       punteado(camino);

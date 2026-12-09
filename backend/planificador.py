@@ -67,15 +67,23 @@ CAMBIO_DE_RED = 240
 
 METROS_POR_GRADO = 111_195
 
+# En tren, dos estaciones de la misma red no se unen con un pasillo: el
+# transbordo se hace dentro de la estación, que ya es un solo punto. En
+# autobús, cada acera es una parada distinta y cambiar de línea es cruzar la
+# calle: ahí sí hacen falta pasillos dentro de la misma red.
+REDES_CON_ESTACIONES = {"metro", "ligero", "cercanias"}
+
 ARCHIVO_AJUSTES = os.path.join(
     os.path.dirname(__file__), "data", "ajustes_metro", "pasillos.csv"
 )
 
 
 def red_de(estacion):
-    """'cercanias', 'ligero' o 'metro'. None si no entra en el planificador."""
+    """'cercanias', 'ligero', 'metro' o 'emt'. None si no entra en el planificador."""
     if estacion["fuente"] == "CERCANIAS":
         return "cercanias"
+    if estacion["fuente"] == "EMT":
+        return "emt"
     if estacion["fuente"] == "METRO":
         return "ligero" if estacion.get("ligero") else "metro"
     return None
@@ -121,6 +129,35 @@ def leer_por_la_calle(ruta=ARCHIVO_AJUSTES):
     }
 
 
+def leer_horarios(ruta=ARCHIVO_AJUSTES):
+    """
+    {(a, b): (abre, cierra)} en segundos desde la medianoche, de la columna
+    horario. Solo los pasillos que cierran (el intercambiador de autobuses
+    cierra de 0:00 a 6:00); los demás, siempre abiertos.
+    """
+    def segundos(hora):
+        h, m = hora.split(":")
+        return int(h) * 3600 + int(m) * 60
+
+    horarios = {}
+    for pareja, fila in _filas_de_ajustes(ruta):
+        horario = (fila.get("horario") or "").strip()
+        if horario:
+            abre, cierra = horario.split("-")
+            horarios[pareja] = (segundos(abre), segundos(cierra))
+    return horarios
+
+
+def pasillo_abierto(horario, segundos_del_dia):
+    """
+    (abre, cierra) en segundos desde la medianoche; un cierre pasada la
+    medianoche se escribe como más de 24 h, así que la 0:10 se mira también
+    como 24:10.
+    """
+    abre, cierra = horario
+    return any(abre <= s < cierra for s in (segundos_del_dia, segundos_del_dia + 24 * 3600))
+
+
 def _filas_de_ajustes(ruta):
     with open(ruta, encoding="utf-8") as archivo:
         filas = (linea for linea in archivo if linea.strip() and not linea.startswith("#"))
@@ -140,16 +177,34 @@ def pasillos(estaciones, ajustes):
     candidatas = [e for e in estaciones if red_de(e)]
     parejas = {}
 
-    # ponytail: todas contra todas, ~80.000 parejas para ~400 estaciones, unos
-    # milisegundos al arrancar. Si entran los autobuses (13.000 paradas),
-    # cambiar por una rejilla de celdas como la de /paradas/cerca.
-    for i, a in enumerate(candidatas):
-        for b in candidatas[i + 1:]:
-            if red_de(a) == red_de(b):
-                continue
-            metros = distancia_metros(a, b)
-            if metros <= RADIO_PASILLO:
-                parejas[frozenset((a["id"], b["id"]))] = segundos_andando(metros)
+    # Rejilla de celdas de RADIO_PASILLO de lado: cada estación solo se compara
+    # con las de su celda y las 8 de alrededor, en vez de todas contra todas
+    # (~80.000 parejas hoy; con las 13.000 paradas de autobús serían 85
+    # millones). El ancho en longitud se calcula con la latitud más al norte,
+    # donde un grado mide menos: así ninguna celda baja de 300 m y no se
+    # escapa ninguna pareja cercana.
+    if not candidatas:
+        return {}
+    alto = RADIO_PASILLO / METROS_POR_GRADO
+    ancho = alto / math.cos(math.radians(max(abs(e["lat"]) for e in candidatas)))
+    celdas = {}
+    for e in candidatas:
+        celdas.setdefault((math.floor(e["lat"] / alto), math.floor(e["lon"] / ancho)), []).append(e)
+
+    for (fila, columna), suyas in celdas.items():
+        vecinas = [
+            b
+            for df in (-1, 0, 1)
+            for dc in (-1, 0, 1)
+            for b in celdas.get((fila + df, columna + dc), ())
+        ]
+        for a in suyas:
+            for b in vecinas:
+                if a["id"] >= b["id"] or red_de(a) == red_de(b) in REDES_CON_ESTACIONES:
+                    continue  # cada pareja una vez; en tren, solo entre redes
+                metros = distancia_metros(a, b)
+                if metros <= RADIO_PASILLO:
+                    parejas[frozenset((a["id"], b["id"]))] = segundos_andando(metros)
 
     for pareja, segundos in ajustes.items():
         if segundos is None:
@@ -195,19 +250,23 @@ def _primera_subida(patron, i, listo):
     """
     if patron["tipo"] == "frecuencia":
         # Fuera de horario (Metro cierra de 1:30 a 6:00) se espera a que
-        # abra. Las ventanas son las horas en que SALE algún tren de esta
-        # parada; sin ventanas, abierto siempre (la red de juguete).
+        # abra. Las ventanas son las horas en que sale algún tren DE LA
+        # CABECERA; a la parada i llega acumulado[i] después. Sin correrlas,
+        # a las 5:00 el primer autobús parecía pasar a 30 min de la cabecera
+        # a la vez que salía de ella. Sin ventanas, abierto siempre (la red
+        # de juguete).
+        desfase = patron["acumulado"][i]
         for abre, cierra in patron.get("abierto", [(-INFINITO, INFINITO)]):
-            salida = max(listo, abre) + patron["intervalo"]
-            if salida <= cierra:
-                return salida - patron["acumulado"][i], None
+            salida = max(listo, abre + desfase) + patron["intervalo"]
+            if salida - desfase <= cierra:
+                return salida - desfase, None
         return None
     viajes = patron["viajes"]
     j = bisect.bisect_left(viajes, listo, key=lambda viaje: viaje[i])
     return (None, viajes[j]) if j < len(viajes) else None
 
 
-def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
+def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, cerrado=None):
     """
     Las mejores rutas entre origen y destino, una por número de trenes,
     solo si cada una llega antes que todas las que usan menos.
@@ -216,6 +275,9 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
       por parada], ...] ordenados} o {..., "tipo": "frecuencia",
       "intervalo": s, "acumulado": [segundos desde la cabecera por parada]}}
     pasillos: {estación: [(otra, segundos), ...]}
+    cerrado: (a, b, hora) -> True si el pasillo de a a b no se puede usar
+      empezando a esa hora (un intercambiador cerrado de madrugada). None:
+      todos abiertos siempre.
     origenes: {estación: hora a la que se está listo allí}. Varias a la vez
       sirve para "desde donde estoy", con el paseo hasta cada una ya sumado.
     destinos: {estación: segundos que faltan desde allí hasta el final}.
@@ -240,6 +302,8 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
     marcadas = set(origenes)
     for parada in list(origenes):
         for otra, segundos in pasillos.get(parada, []):
+            if cerrado and cerrado(parada, otra, origenes[parada]):
+                continue
             hora = origenes[parada] + segundos
             if hora < mejor.get(otra, INFINITO):
                 mejor[otra] = llegada[0][otra] = listo[0][otra] = hora
@@ -296,6 +360,8 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES):
         # el cambio de red, así que se está listo nada más llegar.
         for parada in list(marcadas):
             for otra, segundos in pasillos.get(parada, []):
+                if cerrado and cerrado(parada, otra, llegada[k][parada]):
+                    continue
                 hora = llegada[k][parada] + segundos
                 if hora < min(mejor.get(otra, INFINITO), mejor_al_destino):
                     mejor[otra] = llegada[k][otra] = listo[k][otra] = hora
@@ -426,6 +492,43 @@ def patrones_metro(grafo, medianoche):
     return patrones
 
 
+def patrones_emt(datos, fecha, medianoche):
+    """
+    Los autobuses de la EMT, por frecuencia como Metro (decisión de Abril,
+    2026-12-09; ver scripts/precalcular_bus_emt.py). Los de ayer y los de
+    hoy, por los búhos que salen pasada la medianoche (las 25:00 del día
+    anterior), con el intervalo de su día: un domingo por la noche no pasa
+    lo mismo que un lunes.
+    """
+    patrones = {}
+    for dias_atras in (1, 0):
+        dia = fecha.fromordinal(fecha.toordinal() - dias_atras)
+        base = medianoche - dias_atras * UN_DIA
+        activos = servicios_del_dia(datos, dia)
+        for n, patron in enumerate(datos["patrones"]):
+            servicios = [s for id_, s in patron["servicios"].items() if id_ in activos]
+            if not servicios:
+                continue
+            patrones[f"{patron['linea']}>{n}@{dias_atras}"] = {
+                "tipo": "frecuencia",
+                "linea": patron["linea"],
+                "paradas": patron["paradas"],
+                "acumulado": patron["acumulado"],
+                # ponytail: si el mismo día circulan dos servicios en un
+                # patrón (LA y un especial), el intervalo del más frecuente.
+                "intervalo": min(s["intervalo"] for s in servicios),
+                "abierto": sorted((base + s["abre"], base + s["cierra"]) for s in servicios),
+            }
+    return patrones
+
+
+@lru_cache(maxsize=1)
+def cargar_emt():
+    """El de scripts/precalcular_bus_emt.py. 233 KB, se lee una vez."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "planificador_emt.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
 @lru_cache(maxsize=1)
 def cargar_grafo():
     """El de scripts/precalcular_grafo_metro.py: tiempos e intervalos de Metro. 16 KB."""
@@ -519,6 +622,8 @@ def patrones_cercanias(horario):
 # - Metro: a qué hora pasa de verdad el próximo tren de esa línea y sentido
 #   en la estación donde subes (la API del CRTM da de 1 a 4 por sentido; si
 #   el que te sirve no sale, se queda la espera supuesta de la fase 1).
+# - EMT: lo mismo, con la llegada estimada de la API de la EMT en la parada
+#   donde subes.
 # - Cercanías: el retraso de cada tren, o si está cancelado.
 #
 # Al rehacer las horas, una ruta puede dejar de compensar (o dejar de ser
@@ -544,14 +649,15 @@ def _tren_en_vivo(patron, i, listo, en_vivo):
     en_vivo: {estación: [(línea, {estaciones posibles del destino}, hora)]}.
     El sentido se sabe porque el destino del tren aparece más adelante en el
     patrón. El destino puede casar con varias estaciones (mismo nombre en
-    Metro y Metro Ligero), por eso es un conjunto.
+    Metro y Metro Ligero), por eso es un conjunto. None en vez de conjunto:
+    la línea pasa por esa parada en un solo sentido (la EMT), y vale.
     """
     linea = patron["linea"].removeprefix("METRO-")
     por_delante = set(patron["paradas"][i + 1:])
     horas = [
         hora
         for codigo, destinos, hora in en_vivo.get(patron["paradas"][i], [])
-        if codigo == linea and destinos & por_delante and hora >= listo
+        if codigo == linea and (destinos is None or destinos & por_delante) and hora >= listo
     ]
     return min(horas, default=None)
 
@@ -659,7 +765,9 @@ def aplicar_cortes(patrones, cerradas=(), tachadas=(), modo="corte"):
     cerradas, tachadas = set(cerradas), set(tachadas)
     resultado = {}
     for id_, patron in patrones.items():
-        if patron["linea"] in cerradas:
+        # "EMT" cierra la red entera (el chip «EMT» del planificador): son 238
+        # líneas y no se quiere un chip por cada una.
+        if patron["linea"] in cerradas or patron["linea"].split("-")[0] in cerradas:
             continue
         indices = [i for i, parada in enumerate(patron["paradas"]) if parada not in tachadas]
         if len(indices) == len(patron["paradas"]):

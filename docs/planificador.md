@@ -20,6 +20,9 @@ llega antes que las que usan menos.**
 | 4 | Meter los datos reales de las tres redes | Hecho, probado con rutas reales |
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
+| 7 | Autobuses de la EMT | Fases 1 y 2 hechas en el backend (rama `feat/bus-route-planner`); falta la interfaz |
+| 8 | Interurbanos | Sin empezar (esperando un volcado sano del CRTM) |
+| 9 | BiciMAD | Sin empezar. Decisión de Abril: **nunca como primera opción**, solo como opción extra |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
 misma vista (`#vista-ruta-metro`, dirección `#/como-llegar/...`). El backend
@@ -189,6 +192,34 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   (`route_id` que empieza por `10T`): 95 estaciones.
 - Un patrón por línea y secuencia exacta de estaciones.
 
+### EMT: frecuencia, como Metro (`patrones_emt`)
+
+- Sale de `planificador_emt.json` (233 KB), que genera
+  `python -m scripts.precalcular_bus_emt` desde el GTFS crudo de
+  `backend/data/emt/` (vigente hasta el 31-12-2027).
+- **La EMT sí publica la hora teórica de cada autobús.** Lo creí al revés y
+  se lo dije así a Abril; mirando los datos (2026-12-09), cada viaje de
+  `trips.txt` es un autobús real: la 27 sale de cabecera a las 5:25, 5:31,
+  5:37… `frequencies.txt` solo repite el intervalo de cada hora en cada viaje
+  de esa hora. Contar sus franjas multiplicaba los autobuses: salía la 27
+  cada 4 segundos.
+- **Aun así va como Metro** (decisión de Abril, 2026-12-09): esperar el
+  intervalo entero y llegada «≈». Un autobús va con el tráfico y su hora
+  teórica promete más de lo que cumple. Si algún día se quiere usar el
+  horario, ya está en los datos.
+- Un patrón por línea y sentido: el volcado trae **una sola secuencia de
+  paradas por sentido** en las 238 líneas (476 patrones). Los tiempos entre
+  paradas son la mediana de todos los viajes del día.
+- **Intervalo por tipo de día**: laborable (LA), sábado (SA), festivo (FE),
+  y los de los búhos (LJ lunes a jueves, VV viernes). La 27: cada 5,4 min
+  en laborable, 11 en sábado, 12,5 en festivo. Los festivos ya vienen bien
+  en `calendar_dates.txt` (el 25-12 quita LA y pone FE).
+- Se cargan los de **ayer y hoy**, por los búhos de pasada la medianoche.
+- **Pasillos entre paradas de la propia EMT**: en tren dos estaciones de la
+  misma red no se unen (el cambio es dentro de la estación), pero en
+  autobús cambiar de línea es cruzar a la parada de enfrente. Con eso los
+  pasillos pasan de 32 a **22.366**.
+
 ### Pasillos (`pasillos`)
 
 - Cada red tiene sus ids: Sol es `est_90_58` en Metro y `cer_18101` en
@@ -207,6 +238,65 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   la estación (decisión de Abril). Con `null` no afirma nada: decir «por
   dentro» donde no hay pasillo deja a alguien buscándolo. Hoy marcados: Gran
   Vía ↔ Sol (`dentro`) y Colón ↔ Recoletos (`calle`); los otros 31, sin saber.
+- **Intercambiadores de autobús** (Moncloa, Plaza de Castilla, Avenida de
+  América, Príncipe Pío, Plaza Elíptica…): muchos tienen paradas
+  **subterráneas y también de superficie** (Abril, 2026-12-09). Por eso
+  «por dentro» se apunta **por pareja de paradas** en `pasillos.csv`, nunca
+  por intercambiador entero: la misma estación de Metro puede ir por dentro
+  a una dársena del intercambiador y por la calle a la parada de fuera.
+- **Cómo se sabe cuál es cuál** (2026-12-09): la API de la EMT da la
+  dirección de cada parada (campo `Direction`), y en las del intercambiador
+  dice la dársena: «Intercambiador Av. América (Dársena 11)». Regla:
+  - nombra una dársena → `dentro`;
+  - nombra el intercambiador sin dársena → sin fila (no se sabe);
+  - es una calle → `calle`.
+
+  Se aplicó a todas las paradas de la EMT a menos de 300 m de Plaza de
+  Castilla, Avenida de América, Moncloa, Plaza Elíptica y Príncipe Pío: 89
+  filas, 19 por dentro. Se contrastó con los libros de intercambiadores del
+  CRTM que pasó Abril (los PDF de crtm.es/media, uno por intercambiador):
+  - **Plaza de Castilla**: la EMT entera está en superficie, pero las
+    dársenas 41–53 son una isla cubierta con el acceso 1 de Metro dentro:
+    no se cruza calle, así que van «por dentro».
+  - **Avenida de América**: 114, 115, 122 y 200 en el nivel -2 (dársenas
+    11–14); el resto, en la calle. El 200 tiene además salidas de calle
+    antes de las 6:00.
+  - **Moncloa**: dársenas 30 y 32 (Isla 3). El libro es de 2020 y pone en
+    ellas otras líneas que la EMT de hoy: manda la EMT. La 160, la 161 y la
+    162 que tenemos paran en la calle («frente a Ejército del Aire»).
+  - **Plaza Elíptica**: dársena 3 (155 y SE).
+  - **Príncipe Pío**: dársenas 8–9 (parada 3907, que la EMT abrevia
+    «InterPpe.»).
+- Los intercambiadores abren **de 6:00 a 24:00**, y algunos accesos de Metro
+  cierran a las 21:40. Fuera de esa hora el pasillo «por dentro» puede estar
+  cerrado; el planificador no lo comprueba.
+
+### Accesos de Metro y sus horarios
+
+- El paseo hasta una estación de Metro va a **la boca abierta más cercana**,
+  no al centro de la estación (2026-12-09, a petición de Abril). En las
+  grandes hay bocas a 100 o 200 m unas de otras.
+- Las bocas salen del GTFS de Metro (`acc_…` en `stops.txt`, 520 en 224
+  estaciones), y `python -m scripts.precalcular_accesos` las deja en
+  `frontend/datos/accesos_metro.json` (8 KB comprimido). El navegador lo pide
+  al planificar, como `lugares.json`.
+- **Horarios**: Metro abre de 6:00 a 1:30 «salvo accesos con horario
+  especial», y no dice cuáles en ningún dato (ni GTFS, ni la API del CRTM,
+  ni su servidor de mapas; comprobado el 2026-12-09). Solo salen en los
+  libros de intercambiadores del CRTM, así que van a mano en
+  `backend/data/ajustes_metro/accesos_horario.csv`. Hoy: Moncloa (Princesa
+  pares), Avenida de América (Pedro de Valdivia) y Plaza de Castilla (Bravo
+  Murillo, probable), las tres de 6:00 a 21:40.
+- **Sin poner** porque el GTFS no tiene esa boca o no se distingue: Méndez
+  Álvaro «Renfe - Intercambiador» (6:00–21:40) y Príncipe Pío «Estación de
+  Cercanías» (6:00–0:30).
+- **El GTFS no trae todas las bocas**: Moncloa tiene 6, pero Méndez Álvaro
+  solo 1 de 3. El servidor de mapas de Metro tiene 744 (más, pero no las
+  mismas: Moncloa solo 2), y sus condiciones de uso están sin comprobar. Si
+  falta la boca buena, el paseo sale algo más largo de lo que es.
+- Abierto **cuando llegas andando**. Hacia el destino se mira con la hora de
+  ahora, porque la de llegada no se sabe hasta tener la ruta: una boca que
+  cierra mientras viajas no se ve.
 
 ---
 
@@ -228,6 +318,23 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
 
 Por qué no todo en vivo desde el principio: RAPTOR explora cientos de
 estaciones que no usas, y cada consulta al CRTM tarda de 0,1 a 4,5 s.
+
+### Los autobuses de la EMT en vivo (`_salidas_emt_en_vivo`)
+
+- En la parada donde subes se pregunta a la EMT (la misma llamada que el
+  panel de llegadas, con su caché de 30 s y su cuota). Cada llegada trae la
+  línea (`"27"`, `"N1"`, `"C03"`, que es el número del GTFS) y
+  `estimateArrive`, los segundos que faltan.
+- **El sentido no hace falta**: en una parada de la EMT cada línea pasa en
+  un solo sentido. Medido el 2026-12-09: 0 de 11.517 parejas línea-parada
+  tienen los dos. Basta con la línea.
+- Los segundos cuentan desde que **se consultó**, y la respuesta puede
+  venir de la caché: se suman a la hora de la consulta, no a la de ahora.
+- **999999** quiere decir que la EMT no sabe cuándo llega (o que falta más
+  de 20 min). No es una hora: se descarta y el paso sigue aproximado.
+- Probado en real el 2026-12-09 a las 15:53: Avenida Valdemarín → Nuevos
+  Ministerios sale con la 161 **en vivo** (15:58), y Alsacia → Plaza de
+  Castilla con la 70 en vivo (16:11).
 
 ### Cómo se sabe el sentido de un tren en vivo
 
@@ -266,7 +373,8 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 ```
 
 - `origen`, `destino`: estaciones de Metro, Metro Ligero o Cercanías.
-  Cualquier otra cosa (una parada de autobús) da 404. **Desde el
+  Desde el 2026-12-09 también paradas de la EMT. Una parada interurbana
+  (`par_8_…`) da 404. **Desde el
   2026-12-09** también varias, con los segundos andando hasta cada una:
   `origen=est_4_323:240,est_4_324:540` (como mucho 20). Es lo que permite
   salir de donde estás y llegar a un sitio: el navegador calcula el paseo a
@@ -331,6 +439,16 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 
 - **Metro**: un solo intervalo por línea (el de laborable de día). De noche
   y en festivo la espera real es mayor.
+- **EMT**: un intervalo por tipo de día (de 8:00 a 20:00). En hora punta
+  pasan más y de noche menos. Sin tiempos en vivo todavía: todos sus pasos
+  salen aproximados.
+- Con la EMT, una búsqueda tarda **7–22 ms** (antes 1–3 ms): 976 patrones y
+  22.366 pasillos.
+- **Las ventanas de apertura cuentan desde la cabecera** (corregido el
+  2026-12-09, también para Metro): a una parada a 30 min de la cabecera el
+  primer autobús llega 30 min después de salir. Antes se suponía que pasaba
+  por todas a la vez, y de madrugada daba llegadas 25 min demasiado
+  optimistas.
 - **Metro Ligero**: el desfase de +1 h puede ser +2 h en verano (sin
   comprobar).
 - **La fase 2 solo rehace las rutas que encontró la fase 1.** Como la fase 1
@@ -342,8 +460,11 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
   normal en una vía.
 - Origen y destino son estaciones; «desde donde estoy» vendrá con la
   interfaz (RAPTOR ya admite varios orígenes con su paseo sumado).
-- Los pasillos se calculan todos contra todos (~80.000 parejas, 20 ms). Si
-  entran los autobuses (13.000 paradas) habrá que usar una rejilla.
+- Los pasillos ya usan una **rejilla** (2026-12-09): cada estación solo se
+  compara con las de su celda de 300 m y las 8 de alrededor. Medido con las
+  13.729 paradas de todas las redes, autobuses incluidos: 23 ms. Un test
+  comprueba que encuentra exactamente las mismas parejas que comparar todas
+  con todas.
 
 ---
 
@@ -498,3 +619,71 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
   `moom-v14`. El mismo día, a petición de Abril: números de portal con
   CartoCiudad (`/direcciones`), el orden de resultados por cercanía,
   encaje, tipo y Wikidata, y el nodo final de la espina redondo.
+- **Autobuses, paso 1** (2026-12-09, rama `feat/bus-route-planner`): la
+  rejilla de los pasillos. Antes se comparaban todas las estaciones con
+  todas (~80.000 parejas con 400 estaciones); con las 13.000 paradas de
+  autobús habrían sido 85 millones. Ahora se reparten en celdas de 300 m y
+  cada una solo mira sus vecinas. Aún no cambia ninguna ruta: los autobuses
+  todavía no entran en el planificador.
+- **Autobuses, paso 2** (2026-12-09): la EMT entra en el planificador
+  (fase 1). `scripts/precalcular_bus_emt.py`, `patrones_emt()`, pasillos
+  entre paradas de la EMT y ventanas de apertura corridas por parada. A
+  la fase 2 solo se le pregunta por Metro: las paradas de la EMT no tienen
+  `codAnden`. Rutas probadas con los datos reales, jueves 9:00:
+  - Avenida Valdemarín → Nuevos Ministerios: 161 hasta Moncloa + 6, 10:03.
+  - Alsacia → Plaza de Castilla (parada de la EMT): la 70 directa (10:01) o
+    2 + 9 (9:44).
+  - Cibeles → Sol: andando a Banco de España y la 2 (9:14). El autobús no
+    sale porque, esperando el intervalo entero, llega más tarde.
+
+- **Autobuses, paso 3** (2026-12-09): tiempos en vivo de la EMT en la fase
+  2 (ver sección 5). Tres tests nuevos, cada uno comprobado rompiendo lo
+  que vigila: la llegada en vivo cuenta, la de otra línea no, el 999999 no,
+  y los segundos se suman a la hora de la consulta. Los tests sustituyen la
+  EMT para no salir a la red.
+
+  Falta: la interfaz (pasos de autobús en la espina y paradas de la EMT
+  como origen o destino) e interurbanos.
+- **Autobuses, paso 4** (2026-12-09): los intercambiadores «por dentro» o
+  «por la calle», parada a parada, con la dirección que da la EMT y los
+  libros de intercambiadores del CRTM (ver sección 4, Pasillos). Tests:
+  ocho casos conocidos, y que toda fila con `por` sea un pasillo de verdad.
+- **Accesos de Metro** (2026-12-09): el paseo va a la boca abierta más
+  cercana, con horarios especiales a mano desde los libros del CRTM (ver
+  sección 4). Abril pasó los de Méndez Álvaro, Aluche y Príncipe Pío; Aluche
+  y Plaza Elíptica no marcan ningún acceso con horario. Tests: el JSON al
+  día con el CSV, Princesa pares a las 21:40, y en el navegador la boca que
+  se elige a las 21:00 y a las 22:00 y un cierre pasada la medianoche; cada
+  uno comprobado rompiendo lo que vigila.
+- **Intercambiadores cerrados de madrugada** (2026-12-09): columna `horario`
+  en `pasillos.csv` (`6:00-24:00` en las 20 dársenas «por dentro») y
+  parámetro `cerrado` en `raptor()`, que mira la hora a la que se EMPIEZA a
+  andar el pasillo. De 0:00 a 6:00 no se llega a una dársena; los búhos salen
+  de la calle y esos pasillos no cierran. Las bocas de Metro con horario
+  especial no cierran la estación: el paseo va a otra boca. Tests: un
+  pasillo cerrado en la red de juguete, el horario pasada la medianoche y
+  las dársenas de Moncloa; comprobados rompiendo lo que vigilan.
+- **Chip «EMT» en «Cortes y ajustes»** (2026-12-09, decisión de Abril): el
+  primero de la fila, con el azul de la EMT; quita todos los autobuses de la
+  ruta. Manda `cerradas=EMT` y `aplicar_cortes()` lo entiende como la red
+  entera (238 líneas no caben en chips). Textos en los 13 idiomas, con los
+  caracteres CJK que ya tenían las fuentes.
+- **Interfaz de los autobuses** (2026-12-09). Decisiones de Abril:
+  - **A2, hecho**: el paso de autobús lleva el número de la marquesina
+    («Parada 72 · Cibeles»), y sin «cambia de andén». Un pasillo hasta una
+    parada de autobús, también («Andando hasta Parada 5442 · Cibeles»).
+  - **B2, sin hacer**: «Cruza a la parada de enfrente» con mismo nombre y
+    menos de 60 m. Medido: 1.868 parejas de la EMT cumplen la regla, y no son
+    lo que dice. En Cibeles, la 74 y la 5442 están a 6 m, en la misma acera;
+    las dársenas de Plaza de Castilla, a 15–60 m dentro del intercambiador.
+    El GTFS de la EMT no trae direcciones para saber la acera. Mientras, el
+    número de parada de A2. Abril (2026-12-09): se queda así; investigarlo más
+    adelante (apuntado en `docs/pendientes.md`).
+  - **C1**: las paradas de autobús no salen en la lista de origen y destino.
+    Nada que cambiar.
+  - **D1, hecho**: el autobús se dibuja por sus calles (`/linea/{id}/forma`),
+    recortado entre la subida y la bajada, en el sentido que pasa por las dos
+    en ese orden. Primero sale de parada a parada y se cambia al llegar la
+    forma. Si ningún sentido pasa a menos de 100 m de las dos paradas, se
+    queda de parada a parada. Test con una circular; comprobado rompiendo
+    el orden y el número de parada.

@@ -99,3 +99,35 @@ def test_pasada_la_hora_el_paseo_va_en_horas_y_minutos(render):
     """)
 
     assert resultado == ["1 min", "59 min", "1 h", "1 h 12 min", "7 h 32 min"]
+
+
+def test_el_paseo_va_a_la_boca_abierta_mas_cercana(render):
+    """
+    La boca cercana cierra a las 21:40 (como Princesa pares en Moncloa): a las
+    21:00 se va a ella y a las 22:00 a la otra. Un cierre pasada la medianoche
+    (24:30) sigue abierto a las 0:10. Sin datos de accesos, al centro.
+    """
+    resultado = render("""
+        const parada = { id: "est_prueba", lat: 40.4100, lon: -3.7000 };
+        const punto = { lat: 40.4110, lon: -3.7000 };
+        const h = (horas, minutos = 0) => horas * 3600 + minutos * 60;
+        const accesos = { est_prueba: [
+          [40.4108, -3.7000, "Cerca", h(6), h(21, 40)],
+          [40.4092, -3.7000, "Lejos", null, null],
+        ] };
+        const noche = { est_prueba: [[40.4108, -3.7000, "Hasta la 0:30", h(6), h(24, 30)]] };
+        responder({
+          alas21: entradaMasCercana(punto, parada, accesos, h(21)).nombre,
+          alas22: entradaMasCercana(punto, parada, accesos, h(22)).nombre,
+          madrugada: accesoAbierto(noche.est_prueba[0], h(0, 10)),
+          cerradoA5: accesoAbierto(noche.est_prueba[0], h(5)),
+          sinDatos: entradaMasCercana(punto, parada, {}, h(12)) === parada,
+          cargados: Object.keys(await cargarAccesos()).length,
+        });
+    """)
+    assert resultado["alas21"] == "Cerca"
+    assert resultado["alas22"] == "Lejos"
+    assert resultado["madrugada"] is True
+    assert resultado["cerradoA5"] is False
+    assert resultado["sinDatos"] is True
+    assert resultado["cargados"] > 200, "accesos_metro.json se sirve y se lee"
