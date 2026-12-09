@@ -1,4 +1,4 @@
-// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS, NEERLANDÉS, COREANO, RUMANO, ÁRABE Y CATALÁN ---
+// --- IDIOMAS: ESPAÑOL, INGLÉS, FRANCÉS, ITALIANO, PORTUGUÉS, ALEMÁN, CHINO SIMPLIFICADO, POLACO, JAPONÉS, NEERLANDÉS, COREANO, RUMANO, ÁRABE Y CATALÁN (CON VALENCIANO) ---
 //
 // Moom también la usan turistas, que en Madrid se mueven casi siempre en
 // Metro y no leen español. Todo el texto de la interfaz sale de aquí, con
@@ -3609,6 +3609,64 @@ const TEXTOS = {
   },
 };
 
+// El valenciano hereda los textos comunes del catalán para que una
+// cadena nueva solo se duplique si su forma valenciana es distinta.
+TEXTOS["ca-valencia"] = {
+  ...TEXTOS.ca,
+  "subtitulo.buscar": "Busca una parada o una línia",
+  "subtitulo.avisos": "Avisos de servici",
+  "buscador.etiqueta": "Busca una parada o una línia",
+  "buscador.placeholder": "Busca una parada o una línia…",
+  "grupo.cerca": "Prop de tu",
+  "favoritos.pista": "Ací apareixeran les teues parades i línies preferides. Guarda-les amb l’estrela.",
+  "favoritos.guardar": "Guarda en preferits",
+  "distancia.alLado": "ací al costat",
+  "cercanias.noPara": "No para ací",
+  "error.ubicacion": "No s’ha pogut obtindre la teua ubicació. Revisa els permisos del navegador.",
+  "llegadas.buscandoTrenes": "S’estan buscant els pròxims trens…",
+  "llegadas.buscandoBuses": "S’estan buscant les pròximes arribades…",
+  "llegadas.errorParada": "No s’han pogut obtindre les arribades d’esta parada.",
+  "llegadas.errorEstacion": "No s’han pogut obtindre els temps d’esta estació.",
+  "llegadas.perderAutobus": "Podries perdre este autobús",
+  "llegadas.perderTren": "Podries perdre este tren",
+  "llegadas.verRuta": "Mostra en el mapa la ruta d’este autobús",
+  "bicimad.fueraDeServicio": "Fora de servici",
+  "volver.aBuscar": "Torna a la busca",
+  "comoLlegarDesdeAqui": "Com arribar-hi des d’ací",
+  "acc.cercaniasEstacion.detalle": "No tots els trens són accessibles: consulta-ho en Renfe",
+  "linea.sinRecorrido.texto":
+    "Les dades obertes d’esta línia no inclouen la llista de parades. Les parades són en el mapa i els temps d’arribada funcionen amb normalitat.",
+  "linea.paradaFueraDelMapa": "Esta parada no és en el mapa",
+  "horarios.sinDatos": "Les dades obertes no inclouen horaris per a esta línia.",
+  "horarios.sinTiposDeDia":
+    "Les dades obertes d’esta línia no distingixen entre dies laborables, dissabtes i diumenges. Ací es mostren totes les eixides juntes.",
+  "horarios.abrirHoja": "Obri el full a mida completa ↗",
+  "horarios.hojaAlt": ({ sentido }) => `Full d’horaris oficial del Consorcio per al sentit ${sentido} d’esta línia.`,
+  "horarios.hojaError": "No s’ha pogut carregar el full d’este sentit. Prova d’obrir-lo en una pestanya nova.",
+  "horarios.buscando": "S’estan buscant els horaris…",
+  "afluencia.sinServicio": ({ hora }) => `A les ${hora}:00 no sol haver-hi servici`,
+  "afluencia.hayAvisos": "Hui hi ha avisos de l’EMT per a esta línia. L’autobús podria anar desviat.",
+  "afluencia.cortes": ({ evento }) =>
+    `${evento}: sol haver-hi carrers tallats al centre i la línia pot anar desviada o saltar-se la teua parada. L’afluència que es mostra a continuació pot ser enganyosa eixe dia.`,
+  "afluencia.perfil.LA": "els dies laborables d’estes mateixes setmanes",
+  "afluencia.perfil.SA": "els dissabtes d’estes mateixes setmanes",
+  "afluencia.perfil.FE": "els diumenges i festius d’estes mateixes setmanes",
+  "afluencia.sinDatos": "L’EMT no publica dades de passatgers d’esta línia.",
+  "avisos.enTusLineas": ({ n }) => `${n} ${n === 1 ? "avís" : "avisos"} en les teues línies`,
+  "avisos.deServicio": ({ n }) => `${n} ${n === 1 ? "avís" : "avisos"} de servici`,
+  "ruta.origen": "Eixida",
+  "ruta.intercambiar": "Intercanvia l’eixida i la destinació",
+  "ruta.eligeEstaciones": "Tria d’on ixes i on vas: una estació, un lloc o un carrer.",
+  "ruta.mismaEstacion": "L’eixida i la destinació són la mateixa estació.",
+  "ruta.sinCamino": "Ara no hi ha cap ruta en tren entre estes estacions.",
+  "ruta.reabrirEstacion": "Torna a obrir esta estació",
+  "ruta.sinCaminoConCortes": "Amb estos talls no hi ha cap ruta en tren. Torna a obrir alguna línia o estació.",
+  "ruta.saleDe": ({ estacion, hora }) => `Ix de ${estacion} a les ${hora}`,
+  "ruta.salALaCalle": ({ tiempo, estacion }) => `Ix al carrer · ${tiempo} fins a ${estacion}`,
+  "ruta.tuUbicacion": "La teua ubicació",
+  "ubicacion": "La meua ubicació",
+};
+
 // El polaco distingue «2 przystanki» de «5 przystanków» y «12 przystanków».
 const PLURALES_POLACOS = new Intl.PluralRules("pl");
 
@@ -3637,7 +3695,7 @@ function cantidadEnArabe(cantidad, singular, dual, plural) {
   }
 }
 
-const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl", "ko", "ro", "ar", "ca"];
+const IDIOMAS = ["es", "en", "fr", "it", "pt", "de", "zh-Hans", "pl", "ja", "nl", "ko", "ro", "ar", "ca", "ca-valencia"];
 const CLAVE_IDIOMA = "moom:idioma";
 
 // El gallego hereda el español hasta que tenga su propia traducción.
@@ -3663,6 +3721,7 @@ function idiomaInicial() {
   if (/^ko\b/.test(preferido)) return "ko";
   if (/^ro\b/.test(preferido)) return "ro";
   if (/^ar\b/.test(preferido)) return "ar";
+  if (/^ca(?:-latn)?(?:-es)?-valencia(?:-|$)/.test(preferido)) return "ca-valencia";
   if (/^ca\b/.test(preferido)) return "ca";
   return "en";
 }
@@ -3879,7 +3938,7 @@ const DIAS_POR_IDIOMA = {
 };
 
 function diasEnIdioma(dias) {
-  const tablas = DIAS_POR_IDIOMA[IDIOMA];
+  const tablas = DIAS_POR_IDIOMA[IDIOMA === "ca-valencia" ? "ca" : IDIOMA];
   if (!tablas) return dias;
   const [nombres, iniciales] = tablas;
   if (nombres[dias]) return nombres[dias];
@@ -3925,7 +3984,9 @@ function duracionLegible(minutos) {
 // Para los textos de contenido que viven en las propias tablas de app.js
 // (planos, tarifas), con una clave por idioma.
 function enIdioma(texto) {
-  return typeof texto === "object" && texto !== null ? texto[IDIOMA] ?? texto.es : texto;
+  if (typeof texto !== "object" || texto === null) return texto;
+  const idiomaBase = IDIOMA === "ca-valencia" ? "ca" : IDIOMA;
+  return texto[IDIOMA] ?? texto[idiomaBase] ?? texto.es;
 }
 
 // Los textos fijos del HTML llevan su clave en atributos data-t:
@@ -3937,7 +3998,8 @@ function aplicarTextosFijos() {
   document.documentElement.dir = IDIOMA === "ar" ? "rtl" : "ltr";
   document.title = t("pagina.titulo");
   // El selector de la cabecera: la pastilla enseña el idioma activo.
-  document.getElementById("idioma-actual").textContent = IDIOMA === "zh-Hans" ? "中文" : IDIOMA.toUpperCase();
+  const codigosSelector = { "zh-Hans": "中文", "ca-valencia": "VAL" };
+  document.getElementById("idioma-actual").textContent = codigosSelector[IDIOMA] ?? IDIOMA.toUpperCase();
   document.getElementById("boton-idioma").value = IDIOMA;
   document.querySelectorAll("[data-t]").forEach((el) => (el.textContent = t(el.dataset.t)));
   document.querySelectorAll("[data-t-html]").forEach((el) => (el.innerHTML = t(el.dataset.tHtml)));
