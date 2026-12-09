@@ -77,6 +77,21 @@ def test_con_varios_destinos_cuenta_el_paseo_final():
 
 # --- Fase 2: afinar con datos en vivo -------------------------------------
 
+
+def test_en_bici_cuenta_como_un_vehiculo_sin_espera():
+    # De A a D en bici en 500 s: sale nada más llegar y cuenta como un
+    # vehículo, con su patrón «BICIMAD~A>D» para quien llama.
+    rutas = raptor(PATRONES, PASILLOS, {"A": 900}, {"D": 0}, bici={"A": [("D", 500)]})
+    assert [(r["trenes"], r["llegada"]) for r in rutas] == [(1, 1400)]
+    assert rutas[0]["pasos"] == [{"tipo": "tren", "patron": "BICIMAD~A>D", "desde": "A", "hasta": "D", "salida": 900, "llegada": 1400}]
+
+
+def test_la_bici_despues_de_un_tren_espera_el_cambio():
+    # L1 deja en B a las 1300; la bici sale al estar listo (+ cambio de andén).
+    ruta = raptor(PATRONES, PASILLOS, {"A": 900}, {"Z": 0}, bici={"B": [("Z", 100)]})[0]
+    assert ruta["trenes"] == 2
+    assert ruta["pasos"][-1]["salida"] == 1300 + CAMBIO_DE_ANDEN
+
 from backend.planificador import afinar, frente_de_pareto  # noqa: E402
 
 # El L2 de la red de juguete, con ids como Cercanías para casar retrasos.

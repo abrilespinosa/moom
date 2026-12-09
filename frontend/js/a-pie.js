@@ -282,7 +282,7 @@ async function calcularRutaMetro() {
 }
 
 function recibirRutas(datos) {
-  estadoRuta.rutas = datos.rutas;
+  estadoRuta.rutas = rutasConBici(datos.rutas, datos.rutasBici ?? []);
   estadoRuta.ahora = datos.ahora;
   estadoRuta.pendientes = datos.pendientes;
   estadoRuta.cercanias = datos.cercanias;
@@ -293,6 +293,15 @@ function recibirRutas(datos) {
     estadoRuta.elegidaPorTi = false;
   }
   pintarRutas();
+}
+
+// Las de BiciMAD entre las demás, por hora de llegada (decisión de Abril,
+// opción B), pero nunca la primera: la bici es una opción extra.
+function rutasConBici(rutas, enBici) {
+  const todas = [...rutas, ...enBici].sort((a, b) => a.llegada - b.llegada);
+  const primera = todas.findIndex((ruta) => !enBici.includes(ruta));
+  if (primera > 0) todas.unshift(...todas.splice(primera, 1));
+  return todas;
 }
 
 // Dos respuestas traen objetos distintos para la misma ruta: se reconoce
@@ -477,7 +486,10 @@ function espinaDeRuta(ruta) {
 
       const detalle = elemento("small", "");
       detalle.appendChild(estadoDePaso(paso));
-      const resto = [t("ruta.nParadas", { n: paso.paradas })];
+      // En bici no hay paradas: cuánto se tarda pedaleando.
+      const resto = [
+        paso.linea.id === "BICIMAD" ? duracionLegible(minutos(paso.llegada - paso.salida)) : t("ruta.nParadas", { n: paso.paradas }),
+      ];
       if (paso.estimada) resto.push(t("ruta.estimado"));
       detalle.appendChild(document.createTextNode(` · ${resto.join(" · ")}`));
       texto.appendChild(detalle);
@@ -560,9 +572,12 @@ async function tramoPorLasCalles(idLinea, camino) {
 function dibujarRutaEnMapa(ruta) {
   limpiarRutaEnMapa();
   const puntos = [];
+  // Las estaciones de BiciMAD no están en PARADAS_POR_ID: traen su posición.
+  const deLaRuta = new Map(ruta.pasos.flatMap((paso) => [paso.desde, paso.hasta]).filter((e) => e.lat != null).map((e) => [e.id, e]));
+  const sitio = (id) => PARADAS_POR_ID.get(id) ?? deLaRuta.get(id);
   const coordenadas = (ids) =>
     ids
-      .map((id) => PARADAS_POR_ID.get(id))
+      .map(sitio)
       .filter(Boolean)
       .map((parada) => [parada.lat, parada.lon]);
   const punteado = (camino) =>
@@ -612,7 +627,7 @@ function dibujarRutaEnMapa(ruta) {
   trenes.forEach((paso, i) => {
     const extremos = [[paso.desde.id, i === 0], [paso.hasta.id, i === trenes.length - 1]];
     extremos.forEach(([id, esExtremo]) => {
-      const parada = PARADAS_POR_ID.get(id);
+      const parada = sitio(id);
       if (!parada) return;
       capasRutaMetro.push(
         L.circleMarker([parada.lat, parada.lon], {

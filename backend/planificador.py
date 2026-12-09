@@ -71,7 +71,8 @@ METROS_POR_GRADO = 111_195
 # transbordo se hace dentro de la estación, que ya es un solo punto. En
 # autobús, cada acera es una parada distinta y cambiar de línea es cruzar la
 # calle: ahí sí hacen falta pasillos dentro de la misma red.
-REDES_CON_ESTACIONES = {"metro", "ligero", "cercanias"}
+# BiciMAD también: entre dos de sus estaciones no se anda, se va en bici.
+REDES_CON_ESTACIONES = {"metro", "ligero", "cercanias", "bicimad"}
 
 ARCHIVO_AJUSTES = os.path.join(
     os.path.dirname(__file__), "data", "ajustes_metro", "pasillos.csv"
@@ -79,13 +80,15 @@ ARCHIVO_AJUSTES = os.path.join(
 
 
 def red_de(estacion):
-    """'cercanias', 'ligero', 'metro', 'emt' o 'crtm'. None si no entra en el planificador."""
+    """'cercanias', 'ligero', 'metro', 'emt', 'crtm' o 'bicimad'. None si no entra en el planificador."""
     if estacion["fuente"] == "CERCANIAS":
         return "cercanias"
     if estacion["fuente"] == "EMT":
         return "emt"
     if estacion["fuente"] == "CRTM":
         return "crtm"
+    if estacion["fuente"] == "BICIMAD":
+        return "bicimad"
     if estacion["fuente"] == "METRO":
         return "ligero" if estacion.get("ligero") else "metro"
     return None
@@ -268,7 +271,7 @@ def _primera_subida(patron, i, listo):
     return (None, viajes[j]) if j < len(viajes) else None
 
 
-def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, cerrado=None):
+def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, cerrado=None, bici=None):
     """
     Las mejores rutas entre origen y destino, una por número de trenes,
     solo si cada una llega antes que todas las que usan menos.
@@ -280,6 +283,12 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, 
     cerrado: (a, b, hora) -> True si el pasillo de a a b no se puede usar
       empezando a esa hora (un intercambiador cerrado de madrugada). None:
       todos abiertos siempre.
+    bici: {estación: [(otra, segundos), ...]}, trayectos en BiciMAD. Cuentan
+      como un vehículo más, sin espera. No van como patrones porque son
+      ~76.000 y RAPTOR los recorría todos en cada ronda: 0,15 s → 1,4–2,8 s
+      por consulta (medido el 2026-12-09). Así solo se miran los que salen
+      de una estación alcanzada. Su paso lleva patron «BICIMAD~a>b»: el
+      patrón lo crea quien llama, solo para los que se usan.
     origenes: {estación: hora a la que se está listo allí}. Varias a la vez
       sirve para "desde donde estoy", con el paseo hasta cada una ya sumado.
     destinos: {estación: segundos que faltan desde allí hasta el final}.
@@ -321,6 +330,7 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, 
         de_donde.append({})
 
         # Cada patrón se recorre desde la primera de sus paradas marcadas.
+        anteriores = marcadas
         desde = {}
         for parada in marcadas:
             for id_, i in por_parada.get(parada, []):
@@ -358,6 +368,17 @@ def raptor(patrones, pasillos, origenes, destinos, maximo_trenes=MAXIMO_TRENES, 
                 if subida is None or sale < _llegada_por_patron(patron, i, subida[0], subida[1]):
                     subida = (referencia, viaje, i, sale)
 
+        # La bici, desde lo alcanzado en la ronda anterior.
+        for parada in anteriores if bici else ():
+            for otra, segundos in bici.get(parada, ()):
+                sale = listo[k - 1][parada]
+                hora = sale + segundos
+                if hora < min(mejor.get(otra, INFINITO), mejor_al_destino):
+                    mejor[otra] = llegada[k][otra] = hora
+                    listo[k][otra] = hora + CAMBIO_DE_ANDEN
+                    de_donde[k][otra] = ("bici", parada, f"{PREFIJO_PATRON_BICI}{parada}>{otra}", sale, hora)
+                    marcadas.add(otra)
+
         # Pasillos desde lo que se alcanzó en tren en esta ronda. Llevan ya
         # el cambio de red, así que se está listo nada más llegar.
         for parada in list(marcadas):
@@ -391,7 +412,12 @@ def _reconstruir(de_donde, patrones, k, parada):
         origen = de_donde[k].get(parada)
         if origen is None:
             return pasos[::-1]
-        if origen[0] == "pasillo":
+        if origen[0] == "bici":
+            _, desde, id_, salida, hora = origen
+            pasos.append({"tipo": "tren", "patron": id_, "desde": desde, "hasta": parada, "salida": salida, "llegada": hora})
+            parada = desde
+            k -= 1
+        elif origen[0] == "pasillo":
             _, desde, segundos = origen
             pasos.append({"tipo": "pasillo", "desde": desde, "hasta": parada, "segundos": segundos})
             parada = desde
@@ -553,6 +579,55 @@ def patrones_crtm(datos, fecha, medianoche):
     for patron in patrones.values():
         patron["viajes"].sort()
     return patrones
+
+
+# --- BICIMAD ---
+#
+# La bici es un tramo más (decisión de Abril, 2026-12-09), y nunca la
+# primera opción: /ruta calcula las rutas sin ella y aparte las que la usan.
+# Cada trayecto posible de una estación a otra es un patrón de dos paradas,
+# sin espera y con el tiempo en bici de scripts/precalcular_bici.py. Va «por
+# frecuencia», así que el paso sale aproximado: el tiempo es una estimación.
+
+PREFIJO_BICI = "bici_"
+
+
+@lru_cache(maxsize=1)
+def cargar_bicimad():
+    """El de scripts/precalcular_bici.py."""
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "bicimad_trayectos.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+def estaciones_bicimad(datos):
+    """Las estaciones como paradas del planificador: ids «bici_<station_id>»."""
+    return [
+        {"id": PREFIJO_BICI + id_, "nombre": nombre, "lat": lat, "lon": lon, "fuente": "BICIMAD"}
+        for id_, (lat, lon, nombre) in datos["estaciones"].items()
+    ]
+
+
+PREFIJO_PATRON_BICI = "BICIMAD~"
+
+
+def trayectos_bicimad(datos, con_bicis, con_anclajes):
+    """
+    Los trayectos que se pueden hacer ahora, para el parámetro bici de
+    raptor(): de una estación con bicis a una con anclajes libres (conjuntos
+    de station_id, del estado en vivo).
+    """
+    return {
+        PREFIJO_BICI + a: [(PREFIJO_BICI + b, segundos) for b, segundos in trayectos if b in con_anclajes]
+        for a, trayectos in datos["trayectos"].items()
+        if a in con_bicis
+    }
+
+
+def patron_bici(id_, trayectos):
+    """El patrón de un paso en bici de raptor() («BICIMAD~bici_a>bici_b»)."""
+    a, b = id_[len(PREFIJO_PATRON_BICI):].split(">")
+    segundos = dict(trayectos[a])[b]
+    return {"tipo": "frecuencia", "linea": "BICIMAD", "paradas": [a, b], "acumulado": [0, segundos], "intervalo": 0}
 
 
 @lru_cache(maxsize=1)
