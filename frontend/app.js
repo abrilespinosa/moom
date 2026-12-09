@@ -17,7 +17,7 @@ const selectorIdioma = document.getElementById("boton-idioma");
 selectorIdioma.addEventListener("change", () => cambiarIdioma(selectorIdioma.value));
 
 // La página de privacidad se enlaza en el idioma de la interfaz.
-const PAGINA_PRIVACIDAD = { en: "privacy.html", fr: "confidentialite.html", it: "privacy-it.html", pt: "privacy-pt.html", de: "privacy-de.html", "zh-Hans": "privacy-zh.html", pl: "privacy-pl.html", ja: "privacy-ja.html", nl: "privacy-nl.html", ko: "privacy-ko.html", ro: "privacy-ro.html", ar: "privacy-ar.html", ca: "privacy-ca.html", eu: "privacy-eu.html" };
+const PAGINA_PRIVACIDAD = { en: "privacy.html", fr: "confidentialite.html", it: "privacy-it.html", pt: "privacy-pt.html", de: "privacy-de.html", "zh-Hans": "privacy-zh.html", pl: "privacy-pl.html", ja: "privacy-ja.html", nl: "privacy-nl.html", ko: "privacy-ko.html", ro: "privacy-ro.html", ar: "privacy-ar.html", ca: "privacy-ca.html", eu: "privacy-eu.html", gl: "privacy-gl.html" };
 if (PAGINA_PRIVACIDAD[IDIOMA]) {
   document.getElementById("enlace-privacidad").href = PAGINA_PRIVACIDAD[IDIOMA];
 }
