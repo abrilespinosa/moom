@@ -168,8 +168,11 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   de `stop_times.txt`. La buena es la del nombre: el primer tranvía de la
   ML1 sale de Pinar de Chamartín hacia las **6:05** (confirmado por Abril) y
   `stop_times` decía 5:05. El script suma 1 h.
-  **Pendiente:** si el GTFS está en hora UTC, en verano serían 2 h. Mirar un
-  tranvía real después del último domingo de marzo.
+  **En verano no cambia** (comprobado el 2026-12-09): los cuatro servicios
+  cubren de noviembre de 2026 a noviembre de 2027 con los mismos viajes, así
+  que la diferencia es 1 h todo el año. El script ya no la da por hecha: la
+  mide en cada volcado contra el trip_id y se para si no es la misma en
+  todos los viajes, por si un volcado exportado en verano llegara con 2 h.
 - Cuatro tipos de día (lunes a jueves, viernes, sábado, domingo) y los
   festivos cambiados en `calendar_dates.txt`: el 8-12-2026 va con horario de
   domingo.
