@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>プライバシーと利用規約 — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← 地図に戻る</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a> · <a href="privacy-zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="privacy-pl.html" lang="pl" hreflang="pl">Czytaj po polsku</a></p>
+    <h1>プライバシーと利用規約</h1>
+    <p class="actualizado">最終更新：2026年12月4日</p>
+    <p>内容に相違がある場合は、<a href="privacidad.html" lang="es" hreflang="es">スペイン語版</a>を優先します。</p>
+
+    <p>Moomは、マドリードの公共交通を地図上にリアルタイムで表示する、非営利の個人プロジェクトです。ユーザーアカウントはなく、商品の販売や広告収益による運営も行っていません。</p>
+
+    <h2>プライバシー</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moomは、あなたの個人データを収集、保存、送信しません。</strong>
+        アカウント、データベース、アクセス解析はありません。位置情報を共有しても、
+        <strong>正確な位置はお使いの端末の外に送信されません</strong>。
+      </p>
+    </div>
+
+    <h3>位置情報</h3>
+    <p>
+      現在地ボタンを押すと、ブラウザーが許可を求め、座標をページに渡します。
+      ブラウザー内でその座標を使って地図を中央に合わせ、停留所までの距離を計算します。
+      <strong>正確な位置はMoomのサーバーにも第三者にも送信されません</strong>。
+      保存もされず、タブを閉じると消えます。許可しなくても、ほかの機能は通常どおり使えます。
+    </p>
+    <p>
+      例外として、大まかな位置を使う場合があります。停留所の全件リストを読み込み中に位置情報を許可すると、
+      早く使い始められるよう、ブラウザーはMoomのサーバーに<strong>おおよその範囲の停留所</strong>を問い合わせます。
+      座標を小数点以下2桁に丸め、約1キロ四方の範囲を示すため、通りや建物までは分かりません。
+      Moomはこの範囲を保存しませんが、ほかのリクエスト先URLと同様にホスティング事業者の技術ログに残る場合があります。
+      停留所の正確な並び順は、あとからブラウザー内で計算します。
+    </p>
+    <p>
+      現在地からMetroの経路を検索するときも、<strong>駅までの徒歩経路はブラウザー内で計算します</strong>。
+      道路地図は同じ約1キロ四方の区画ごとに取得します。サーバーに届くのは、どの区画が要求されたかだけです。
+      出発地点を知る必要がある外部の経路検索サービスは利用していません。
+    </p>
+
+    <h3>ブラウザーに保存する情報</h3>
+    <p>Moomは<strong>Cookieを使いません</strong>。次の4項目をブラウザーの <code>localStorage</code> に保存します。これらの情報はサーバーに送信されません。</p>
+    <ul>
+      <li><strong>お気に入り</strong>（<code>moom:favoritos</code>）。星を付けた停留所と路線の識別子のみ。停留所の詳細から登録した路線も含まれます。</li>
+      <li><strong>最近見た3件の停留所</strong>（<code>moom:recientes</code>）。次回表示できるよう、識別子のみ保存します。</li>
+      <li><strong>パネルの幅</strong>（<code>moom:ancho-panel</code>）。仕切りをドラッグして設定した幅です。</li>
+      <li><strong>言語</strong>（<code>moom:idioma</code>）。スペイン語、英語、フランス語、イタリア語、ポルトガル語、ドイツ語、中国語（簡体字）、ポーランド語、日本語。上部の言語メニューで切り替えた場合のみ保存されます。</li>
+    </ul>
+    <p>これらは端末内の設定であり、ユーザーの識別や追跡には使われません。ブラウザーでサイトデータを消去すれば、いつでも削除できます。</p>
+
+    <h3>ブラウザーが接続する外部サービス</h3>
+    <p>Moomは個人データを収集しませんが、地図の描画に必要なファイルをブラウザーが外部サーバーから取得します。通常のインターネット通信と同様に、その際にIPアドレスが送信されます。該当するサービスは以下のとおりです。</p>
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>提供元</th>
+            <th>用途</th>
+            <th>受信する情報</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>地図画像</td>
+            <td>IPアドレスと表示中の地図の範囲</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>路線の時刻表画像（展開した場合のみ）</td>
+            <td>IPアドレスと閲覧中の路線</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>サイトのホスティング</td>
+            <td>アクセスログに記録されるIPアドレス</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>フォントと地図描画ライブラリの <strong>Leaflet</strong> は<strong>このサイトと同じドメイン</strong>から配信しています。地図を開く際、これらの読み込みによってGoogleやCDNにIPアドレスが送信されることはありません。</p>
+    <p>
+      <strong>到着予定時刻</strong>は、ブラウザーではなく<strong>Moomのサーバー</strong>がEMT、CRTM、Renfeに問い合わせます。
+      各事業者に伝わるのはMoomのサーバーのIPアドレスです。例外は<strong>時刻表画像</strong>です。
+      路線の時刻表を展開した場合に限り、ブラウザーがConsorcioから画像を直接取得します。
+    </p>
+
+    <h3>利用者の権利</h3>
+    <p>EU一般データ保護規則により、ご自身のデータへのアクセス、訂正、削除を求める権利があります。Moomは個人データを保持していません。ご質問は<a href="https://github.com/abrilespinosa/moom">プロジェクトのリポジトリ</a>でIssueを作成してお寄せください。</p>
+
+    <h2>利用規約</h2>
+
+    <h3>時刻は目安です</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>バスや列車に乗り遅れないために、Moomだけに頼らないでください。</strong>
+        時刻はEMT、CRTM、Renfeの公開APIに由来し、誤りや遅延があったり、取得できなかったりすることがあります。
+        郊外バスでは、走行中の車両から得た時刻なのか、時刻表だけに基づくのかを判別できません。
+      </p>
+    </div>
+    <p>
+      距離と徒歩時間は<strong>目安</strong>です。「近くの停留所」では、直線距離に街区を迂回する分を加えて計算します。
+      Metroの経路検索では、OpenStreetMapの道路を使いますが、工事や通行止めが反映されていない場合があります。
+      不明な場合は、<a href="https://www.emtmadrid.es">EMT Madrid</a>、
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>、
+      <a href="https://www.renfe.com/es/es/cercanias/cercanias-madrid">Renfe Cercanías</a>、
+      <a href="https://www.crtm.es">CRTM</a>の公式情報をご確認ください。
+    </p>
+
+    <h3>無保証</h3>
+    <p>Moomは現状のまま無料で提供され、動作、可用性、正確性は保証されません。依存するAPIの変更などにより、予告なくサービスが停止することがあります。公開者は、利用によって生じた損害について責任を負いません。</p>
+
+    <h3>適切な利用</h3>
+    <p>Moomは自由に利用できます。自動化した大量のリクエストはお控えください。外部のAPIを利用しており、そのうち一つには一日あたりの上限があります。過度な利用は、このプロジェクト外の公共サービスに影響します。</p>
+
+    <h2>知的財産</h2>
+    <p>Moomの<strong>コード</strong>は <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MITライセンス</a>で公開しています。</p>
+    <p>
+      <strong>データ</strong>には、それぞれ別の条件が適用されます。時刻表、停留所、車両位置は
+      <strong>EMT de Madrid（Mobility Labs）</strong>と
+      <strong>Consorcio Regional de Transportes de Madrid</strong>に帰属し、各オープンデータポータルの条件に従います。
+      EMTの利用条件に従い、データの出典として <strong>EMT Madrid MobilityLabs</strong> を明記します。
+      Cercaníasの時刻表、遅延、車両位置は <strong>Renfe</strong> のデータで、
+      <a href="https://data.renfe.com">data.renfe.com</a> で
+      <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a> ライセンスのもと公開されています。
+      Moomはデータを組み合わせ、マドリード市内の駅名から「Madrid-」を除いています。
+      <strong>BiciMAD</strong>の自転車と空き返却枠のデータは <strong>EMT de Madrid</strong> のGBFSフィードから取得し、
+      クリエイティブ・コモンズの非営利ライセンスに従います。地図は <strong>OpenStreetMap</strong> と <strong>CARTO</strong> によるものです。
+      徒歩経路の道路データは © OpenStreetMapの貢献者、ODbLライセンスです。
+      Rasmus Anderssonの <strong>Inter</strong>、<strong>Noto Sans SC</strong>、<strong>Noto Sans JP</strong> は SIL Open Font License 1.1 に従います。
+    </p>
+    <p>
+      Moomが使うCRTMのAPI（<code>crtm.es/widgets/api</code>）は公式サイトのウィジェット用です。
+      公開されており認証は不要ですが、<strong>公開ドキュメントや利用規約はありません</strong>。
+      Moomはキャッシュを使い、データの更新頻度に合わせて問い合わせを控えめに行っています。
+      安定性の保証や明示的な利用許可はありません。
+    </p>
+    <p>Moomは、EMT、Metro de Madrid、Renfe、CRTMの関連サービスではなく、これらの組織による支援や承認を受けていません。</p>
+
+    <footer>
+      <p>MoomはAbril Espinosaの個人プロジェクトです。ソースコードと技術情報は <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a> にあります。</p>
+    </footer>
+  </main>
+  <script>
+    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
+    // nuevo: así se recupera la vista en la que se estaba (una parada, una
+    // línea) en lugar de caer siempre en el buscador. Sin historial propio
+    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
+    document.getElementById("volver").addEventListener("click", (evento) => {
+      if (document.referrer.startsWith(location.origin) && history.length > 1) {
+        evento.preventDefault();
+        history.back();
+      }
+    });
+  </script>
+</body>
+</html>
