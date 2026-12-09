@@ -531,10 +531,36 @@ async function actualizarBicimad() {
 function disponibilidadBicimad(estacion) {
   if (!estacion.alquila && !estacion.devuelve) return [t("bicimad.fueraDeServicio")];
   if (estacion.bicis === null || estacion.anclajes === null) return [t("bicimad.desconocida")];
-  const lineas = [t("bicimad.disponibles", { bicis: estacion.bicis, anclajes: estacion.anclajes })];
+  // La virtual no tiene anclajes: su «0 bicis · 0 anclajes» parecía una base
+  // vacía y llena a la vez. Y su recuento de bicis tampoco vale: el 9-12-2026
+  // daba 0 disponibles con una bici aparcada en su zona.
+  const lineas = estacion.virtual
+    ? [t("bicimad.virtual")]
+    : [t("bicimad.disponibles", { bicis: estacion.bicis, anclajes: estacion.anclajes })];
   if (!estacion.alquila) lineas.push(t("bicimad.noAlquila"));
   if (!estacion.devuelve) lineas.push(t("bicimad.noDevuelve"));
+  // Llena no es «no puedes devolver»: BiciMAD deja aparcarla junto a la base,
+  // dentro del perímetro de su GPS (bicimad.com, «bicimad en 8 tips», 7).
+  else if (!estacion.virtual && estacion.anclajes === 0) lineas.push(t("bicimad.llena"));
+  // El feed avanza cada pocos segundos, pero una estación puede llevar horas
+  // sin dar dato propio y repetir sus últimos números (3 en servicio el
+  // 9-12-2026, de 1,4 a 3,6 h).
+  const horas = estacion.reportado ? Math.floor((Date.now() / 1000 - estacion.reportado) / 3600) : 0;
+  if (horas >= 1) lineas.push(t("bicimad.sinDatoPropio", { n: horas }));
   return lineas;
+}
+
+// «Actualizado hace N min» del feed y, si la última petición falló, que no
+// responde: sin eso la lista seguía enseñando números viejos como buenos.
+function frescuraBicimad() {
+  const partes = [];
+  if (bicimadFallo) partes.push(t("bicimad.sinDatos"));
+  if (bicimadActualizado) {
+    const minutos = Math.floor((Date.now() / 1000 - bicimadActualizado) / 60);
+    const hace = minutos < 1 ? t("llegadas.ahoraMismo") : t("llegadas.haceMinutos", { n: minutos });
+    partes.push(t("llegadas.actualizado", { hace }));
+  }
+  return partes.join(" · ");
 }
 
 function globoBicimad(estacion) {
@@ -544,11 +570,8 @@ function globoBicimad(estacion) {
   globo.append(estacion.nombre);
   disponibilidadBicimad(estacion).forEach(linea);
 
-  if (bicimadActualizado) {
-    const minutos = Math.floor((Date.now() / 1000 - bicimadActualizado) / 60);
-    const hace = minutos < 1 ? t("llegadas.ahoraMismo") : t("llegadas.haceMinutos", { n: minutos });
-    linea(t("llegadas.actualizado", { hace }));
-  }
+  const frescura = frescuraBicimad();
+  if (frescura) linea(frescura);
 
   return globo;
 }
@@ -581,9 +604,9 @@ function pintarEstacionesBicimad(texto) {
     return;
   }
 
-  listaResultados.appendChild(
-    encabezadoDeGrupo(ubicacionUsuario ? t("grupo.cerca") : t("bicimad.cercaDelMapa"))
-  );
+  const grupo = ubicacionUsuario ? t("grupo.cerca") : t("bicimad.cercaDelMapa");
+  const frescura = frescuraBicimad();
+  listaResultados.appendChild(encabezadoDeGrupo(frescura ? `${grupo} · ${frescura}` : grupo));
   elegidas.forEach((estacion) => listaResultados.appendChild(crearResultadoBicimad(estacion)));
 }
 
