@@ -304,3 +304,39 @@ def test_con_numero_de_portal_sale_la_direccion_con_su_nombre_bien_escrito(rende
     assert resultado["campo"] == "Calle de Alcalá 120"
     assert resultado["direccion"].endswith("/l:40.42624,-3.67217,Calle de Alcalá 120")
     assert resultado["recargado"]["nombre"] == "Calle de Alcalá 120"
+
+
+def test_en_safari_tocar_una_sugerencia_no_cierra_la_lista_antes(render):
+    """
+    Reportado en un iPhone el 2026-12-09: al tocar un sitio de la lista no se
+    elegía y había que escribirlo a mano. Safari no da el foco a un <button>
+    al tocarlo, así que el campo perdía el foco sin relatedTarget, el
+    focusout cerraba la lista y el click caía en una lista ya oculta.
+
+    Chrome sí enfoca el botón y no lo reproduce, así que aquí se imita a
+    Safari: si nadie cancela el mousedown, el campo se queda sin foco. Lo que
+    se mide es que la lista SIGUE A LA VISTA al llegar el click: un .click()
+    de JavaScript funcionaría incluso sobre una lista oculta.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        await abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") } });
+        const destino = document.getElementById("ruta-destino");
+        destino.focus();
+        destino.value = "museo prado";
+        destino.dispatchEvent(new Event("input"));
+        await esperarA(() => [...document.querySelectorAll("#ruta-sugerencias button")]
+            .some((b) => b.textContent.startsWith("Museo del Prado")), 10000);
+        const boton = [...document.querySelectorAll("#ruta-sugerencias button")]
+            .find((b) => b.textContent.startsWith("Museo del Prado"));
+
+        const toque = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+        boton.dispatchEvent(toque);
+        if (!toque.defaultPrevented) destino.blur();
+        const visibleAlSoltar = !document.getElementById("ruta-sugerencias").hidden;
+        if (visibleAlSoltar) boton.click();
+
+        responder({ visibleAlSoltar, campo: destino.value });
+    """)
+
+    assert resultado == {"visibleAlSoltar": True, "campo": "Museo del Prado"}

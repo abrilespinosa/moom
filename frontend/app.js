@@ -6280,6 +6280,13 @@ document.getElementById("vista-ruta-metro").addEventListener("focusout", (evento
   if (!dentro(evento.relatedTarget)) cerrarSugerencias();
 });
 
+// Safari (iPhone y Mac) no da el foco a un <button> al tocarlo: el campo
+// perdía el foco sin relatedTarget, lo de arriba cerraba la lista y el click
+// caía en una lista ya oculta. Había que escribir el destino a mano
+// (reportado el 2026-12-09). Cancelar el mousedown deja el foco en el campo
+// y el click llega igual; al teclado no le afecta, que no hace mousedown.
+listaSugerencias.addEventListener("mousedown", (evento) => evento.preventDefault());
+
 botonIntercambiar.addEventListener("click", () => {
   [estadoRuta.origen, estadoRuta.destino] = [estadoRuta.destino, estadoRuta.origen];
   inputRutaOrigen.value = etiquetaDeExtremo(estadoRuta.origen);
