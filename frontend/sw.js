@@ -50,7 +50,8 @@
 // v22: se añade privacy-gl.html.
 // v23: se añade privacy-ca-valencia.html.
 // v24: Ajustes sustituye al pie y a la pastilla del idioma.
-const VERSION = "moom-v25";
+// v26: se añaden las páginas de privacidad en griego, sueco y ucraniano.
+const VERSION = "moom-v26";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -94,6 +95,9 @@ const CONCHA = [
   "/privacy-eu.html",
   "/privacy-gl.html",
   "/privacy-ca-valencia.html",
+  "/privacy-el.html",
+  "/privacy-sv.html",
+  "/privacy-uk.html",
   "/assets/logo.svg",
   "/assets/favicon.svg",
   "/assets/fuentes/inter-latin.woff2",
