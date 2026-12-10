@@ -164,6 +164,17 @@ SEGUNDOS_VALIDEZ_CACHE = 20
 MAXIMO_ENTRADAS_CACHE = 500
 
 
+def _avisar_respuesta_inesperada(que, datos):
+    """Qué consulta falló y qué claves traía, sin volcar el JSON entero.
+
+    Antes se imprimía la respuesta completa: en Vercel eso es un bloque de
+    KB por fallo en los registros. Las claves de primer nivel bastan para ver
+    si el CRTM ha cambiado el formato; el JSON se mira a mano con curl.
+    """
+    claves = sorted(datos) if isinstance(datos, dict) else type(datos).__name__
+    print(f"Respuesta inesperada del CRTM al pedir {que}; claves: {claves}", flush=True)
+
+
 def _guardar_en_cache(cache, clave, valor):
     """
     Guarda una entrada sin dejar que el diccionario crezca sin límite.
@@ -223,8 +234,7 @@ def obtener_info_estacion(cod_stop):
     try:
         estacion = datos["stops"]["Stop"]
     except KeyError:
-        print("Respuesta inesperada al pedir info de estación, revisa el JSON:")
-        print(datos)
+        _avisar_respuesta_inesperada("info de estación", datos)
         raise
 
     # Misma rareza que en obtener_tiempos_espera y obtener_posicion_trenes:
@@ -290,8 +300,7 @@ def obtener_info_linea(cod_line):
     try:
         info = datos["lines"]["LineInformation"]
     except KeyError:
-        print("Respuesta inesperada al pedir info de línea, revisa el JSON:")
-        print(datos)
+        _avisar_respuesta_inesperada("info de línea", datos)
         raise
 
     # La misma rareza que en las otras tres funciones de este archivo: cuando
@@ -365,8 +374,7 @@ def obtener_tiempos_espera(cod_stop, stop_type=TIPO_PARADA_POR_DEFECTO):
     try:
         trenes = datos["stopTimes"]["times"].get("Time", [])
     except KeyError:
-        print("Respuesta inesperada al pedir tiempos de espera, revisa el JSON:")
-        print(datos)
+        _avisar_respuesta_inesperada("tiempos de espera", datos)
         raise
 
     # La API a veces devuelve un solo resultado como diccionario suelto
@@ -416,8 +424,7 @@ def obtener_posicion_trenes(mode_cod, cod_itinerary, cod_line, cod_stop, directi
     try:
         vehiculos = datos["vehiclesLocation"].get("VehicleLocation", [])
     except KeyError:
-        print("Respuesta inesperada al pedir posición de trenes, revisa el JSON:")
-        print(datos)
+        _avisar_respuesta_inesperada("posición de trenes", datos)
         raise
 
     if isinstance(vehiculos, dict):
