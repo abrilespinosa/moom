@@ -285,8 +285,8 @@ def test_con_numero_de_portal_sale_la_direccion_con_su_nombre_bien_escrito(rende
     """
     Con un número, el texto va a /direcciones (CartoCiudad) y los portales
     salen primero, con el nombre de la calle de OpenStreetMap: con tildes y
-    con su «de». Al recargar, la dirección se reconoce por su nombre, que no
-    está en lugares.json.
+    con su «de». La dirección de la página no lleva ni el nombre ni las
+    coordenadas del portal, solo su clave en esta pestaña.
     """
     resultado = render("""
         await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
@@ -308,7 +308,8 @@ def test_con_numero_de_portal_sale_la_direccion_con_su_nombre_bien_escrito(rende
     assert resultado["pedidas"] == ["alcala 120"], "una sola petición, tras la pausa"
     assert resultado["primeras"] == ["Direcciones", "Calle de Alcalá 120Madrid"]
     assert resultado["campo"] == "Calle de Alcalá 120"
-    assert resultado["direccion"].endswith("/l:40.42624,-3.67217,Calle de Alcalá 120")
+    assert resultado["direccion"].endswith("/portal-1")
+    assert "Alcal" not in resultado["direccion"] and "40.42" not in resultado["direccion"]
     assert resultado["recargado"]["nombre"] == "Calle de Alcalá 120"
 
 

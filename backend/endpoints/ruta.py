@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
 
 import requests
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from backend import bicimad_client, emt_client
 from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
@@ -366,6 +366,7 @@ def _estaciones_con_paseo(texto):
 
 @router.get("/ruta")
 def ruta(
+    respuesta: Response,
     origen: str,
     destino: str,
     fecha: str,
@@ -416,6 +417,9 @@ def ruta(
     en las estaciones donde se sube y los retrasos de Cercanías. Las horas
     que salen de Metro sin dato en vivo van marcadas como aproximadas.
     """
+    # Lo buscado y la ruta son de quien pregunta: ni el navegador ni el CDN
+    # deben guardarlos (auditoría de seguridad, hallazgo 22).
+    respuesta.headers["Cache-Control"] = "no-store"
     paseos_origen = _estaciones_con_paseo(origen)
     paseos_destino = _estaciones_con_paseo(destino)
     try:

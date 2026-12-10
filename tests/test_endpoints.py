@@ -564,3 +564,31 @@ def test_una_redireccion_de_emt_es_un_fallo_y_no_se_sigue():
     normal = requests.Response()
     normal.status_code = 200
     emt_client._sin_redirecciones(normal)
+
+def test_el_registro_de_un_fallo_externo_no_lleva_lo_que_se_busco(capsys):
+    """La URL de /direcciones lleva lo escrito («calle mayor 5»): al registro
+    solo van la ruta propia, el tipo de error, el código y el host."""
+    import types
+    import requests
+    from backend.main import fallo_de_api_externa
+
+    pedida = requests.Request(
+        "GET", "https://www.cartociudad.es/geocoder/api/geocoder/candidates",
+        params={"q": "calle mayor 5"},
+    ).prepare()
+    respuesta = requests.Response()
+    respuesta.status_code = 502
+    respuesta.url = pedida.url
+    respuesta.reason = "Bad Gateway"
+    respuesta.request = pedida
+    try:
+        respuesta.raise_for_status()
+    except requests.HTTPError as error:
+        excepcion = error
+
+    peticion = types.SimpleNamespace(url=types.SimpleNamespace(path="/direcciones"))
+    assert fallo_de_api_externa(peticion, excepcion).status_code == 503
+
+    registro = capsys.readouterr().out
+    assert "www.cartociudad.es" in registro and "502" in registro
+    assert "mayor" not in registro and "q=" not in registro

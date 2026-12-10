@@ -15,6 +15,7 @@ Luego puedes visitar en el navegador, por ejemplo:
 """
 
 import os
+from urllib.parse import urlsplit
 
 import requests
 from fastapi import FastAPI, Request
@@ -88,8 +89,16 @@ def fallo_de_api_externa(peticion: Request, excepcion: requests.RequestException
     # desplegado, o uvicorn redirigido a un fichero) Python la almacena en
     # un búfer: sin esto, el aviso se pierde justo en el caso en el que
     # hace falta, que es depurar un fallo en producción. Comprobado.
+    #
+    # Sin el texto de la excepción: el de requests lleva la URL entera, y la
+    # de /direcciones es lo que alguien escribió («calle mayor 5»), que
+    # acabaría en los registros de Vercel. Basta el host y el código.
+    respuesta = getattr(excepcion, "response", None)
+    pedida = getattr(excepcion, "request", None)
+    host = urlsplit(pedida.url).hostname if pedida is not None and pedida.url else "-"
+    estado = respuesta.status_code if respuesta is not None else "-"
     print(
-        f"[api externa] {peticion.url.path}: {type(excepcion).__name__}: {excepcion}",
+        f"[api externa] {peticion.url.path}: {type(excepcion).__name__} {estado} de {host}",
         flush=True,
     )
 

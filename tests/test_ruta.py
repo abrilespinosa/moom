@@ -84,6 +84,7 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
         "time": dentro_de_30,
     }])
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
+    assert r.headers["cache-control"] == "no-store"
     if _de_noche(segundos):
         pytest.skip("de noche el último tren no sale en vivo")
     directa = r.json()["rutas"][0]

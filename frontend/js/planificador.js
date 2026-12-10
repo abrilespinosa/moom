@@ -192,22 +192,36 @@ function etiquetaDeExtremo(extremo) {
   return extremo.nombre;
 }
 
+// Los portales elegidos en esta pestaña, por su clave «portal-N». Solo en
+// memoria: un portal suele ser tu casa o tu trabajo, y en la dirección de la
+// página se quedaba en el historial, se sincronizaba con la cuenta del
+// navegador y viajaba en cualquier enlace copiado (auditoría de seguridad,
+// hallazgo 8). El precio: al recargar, ese extremo se vacía.
+const PORTALES_DE_ESTA_PESTANA = new Map();
+
 // Para la dirección de la página: la estación por su id, tu ubicación como
-// «aqui» (sin coordenadas: la posición no se escribe en ningún sitio) y un
-// lugar por las suyas, que son públicas.
+// «aqui» (sin coordenadas: la posición no se escribe en ningún sitio), un
+// lugar de lugares.json por sus coordenadas, que son públicas, y un portal
+// por su clave de esta pestaña.
 function claveDeExtremo(extremo) {
   if (!extremo) return null;
   if (extremo.tipo === "estacion") return extremo.parada.id;
   if (extremo.tipo === "aqui") return "aqui";
-  const coordenadas = `l:${extremo.lat.toFixed(5)},${extremo.lon.toFixed(5)}`;
-  // Un portal no está en lugares.json: su nombre va en la dirección para
-  // poder recargar. Solo en la almohadilla, que no sale del navegador.
-  return extremo.portal ? `${coordenadas},${extremo.nombre}` : coordenadas;
+  if (extremo.portal) {
+    for (const [clave, guardado] of PORTALES_DE_ESTA_PESTANA) {
+      if (guardado === extremo) return clave;
+    }
+    const clave = `portal-${PORTALES_DE_ESTA_PESTANA.size + 1}`;
+    PORTALES_DE_ESTA_PESTANA.set(clave, extremo);
+    return clave;
+  }
+  return `l:${extremo.lat.toFixed(5)},${extremo.lon.toFixed(5)}`;
 }
 
 async function extremoDeClave(clave) {
   if (!clave) return null;
   if (clave === "aqui") return { tipo: "aqui" };
+  if (clave.startsWith("portal-")) return PORTALES_DE_ESTA_PESTANA.get(clave) ?? null;
   const coordenadas = clave.match(/^l:(-?\d+\.\d+),(-?\d+\.\d+)(?:,(.+))?$/);
   if (coordenadas) {
     const [lat, lon] = [Number(coordenadas[1]), Number(coordenadas[2])];

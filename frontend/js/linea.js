@@ -338,7 +338,9 @@ async function pedirJson(url) {
   const respuesta = await fetch(url);
 
   if (!respuesta.ok) {
-    throw new Error(`${respuesta.status} al pedir ${url}`);
+    // Solo la ruta, sin la consulta: en /direcciones?q= va lo que se
+    // escribió, y este mensaje acaba en la consola (auditoría, hallazgo 22).
+    throw new Error(`${respuesta.status} al pedir ${new URL(url, location.href).pathname}`);
   }
 
   return respuesta.json();
