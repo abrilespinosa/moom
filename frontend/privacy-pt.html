@@ -231,6 +231,10 @@
       O que escreves como origem e destino no planeador <strong>é pesquisado no teu navegador</strong>: da primeira vez descarrega-se a lista completa de locais e ruas (do OpenStreetMap) e o que escreves não sai do dispositivo. A exceção é um <strong>número de porta</strong> («alcalá 120»): esse texto, e só esse, vai para o servidor do Moom, que o pergunta ao CartoCiudad, o cadastro de ruas do Instituto Geográfico Nacional espanhol (CartoCiudad CC BY 4.0 ign.es). O CartoCiudad não recebe o teu IP nem a tua posição, apenas os do servidor. Para calcular o percurso, o servidor recebe as estações à volta de onde partes ou para onde vais e as quatro paragens de autocarro mais próximas, com os minutos a pé até cada uma, mas não a tua posição nem o nome do local. Em conjunto, esses minutos situam a zona com uma margem de algumas centenas de metros, porque as paragens de autocarro estão muito próximas: são arredondados ao minuto e o Moom não os guarda, embora, como qualquer endereço visitado, possam ficar nos registos técnicos do alojamento.
     </p>
 
+    <p>
+      Quando o mapa se centra na tua posição, o navegador pede à CARTO as imagens dessa zona. A CARTO não recebe as tuas coordenadas, mas recebe o teu IP e as ruas que aparecem no mapa, que são mais ou menos as de onde estás. Acontece também ao abrir o Moom, se já tinhas dado autorização.
+    </p>
+
     <h3>O que fica guardado no navegador</h3>
     <p>
       O Moom <strong>não utiliza cookies</strong>. Guarda quatro informações
@@ -404,17 +408,6 @@
       </p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

@@ -233,6 +233,10 @@
       مثل أي عنوان ويب تتم زيارته.
     </p>
 
+    <p>
+      عندما تتوسط الخريطة موقعك، يطلب متصفحك من CARTO صور الخريطة لتلك المنطقة. لا تتلقى CARTO إحداثياتك، لكنها تتلقى عنوان IP الخاص بك والشوارع الظاهرة على الخريطة، أي مكانك تقريبًا. ويحدث ذلك أيضًا عند فتح Moom إذا كنت قد منحت الإذن من قبل.
+    </p>
+
     <h3>ما يخزنه متصفحك</h3>
     <p><strong>لا يستخدم Moom ملفات تعريف الارتباط</strong>. يحفظ المتصفح أربعة أشياء في مساحة <code>localStorage</code> المحلية ولا يرسلها إلى أي خادم:</p>
     <ul>
@@ -330,17 +334,6 @@
       <p>Moom مشروع شخصي لـ Abril Espinosa. الشيفرة والتفاصيل التقنية في <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

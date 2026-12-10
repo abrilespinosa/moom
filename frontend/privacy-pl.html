@@ -217,6 +217,10 @@
       To, co wpisujesz jako start i cel w planerze, <strong>jest wyszukiwane w przeglądarce</strong>: za pierwszym razem pobierana jest pełna lista miejsc i ulic (z OpenStreetMap), a wpisany tekst nie opuszcza urządzenia. Wyjątkiem jest <strong>numer domu</strong> („alcalá 120”): ten tekst, i tylko on, trafia na serwer Moom, który pyta CartoCiudad, rejestr ulic hiszpańskiego Narodowego Instytutu Geograficznego (CartoCiudad CC BY 4.0 ign.es). CartoCiudad nie otrzymuje twojego IP ani pozycji, tylko adres serwera. Do obliczenia trasy serwer otrzymuje stacje w pobliżu miejsca startu lub celu oraz cztery najbliższe przystanki autobusowe wraz z liczbą minut pieszo do każdego z nich, ale nie twoją pozycję ani nazwę miejsca. Razem te minuty wskazują okolicę z dokładnością do kilkuset metrów, bo przystanki autobusowe leżą blisko siebie: są zaokrąglane do minuty i Moom ich nie przechowuje, choć jak każdy odwiedzony adres mogą zostać w dziennikach technicznych dostawcy hostingu.
     </p>
 
+    <p>
+      Gdy mapa wyśrodkowuje się na twojej pozycji, przeglądarka pobiera z CARTO obrazy mapy tej okolicy. CARTO nie dostaje twoich współrzędnych, ale dostaje twój adres IP i informację, jakie ulice widać na mapie, czyli mniej więcej gdzie jesteś. Dzieje się tak również przy otwieraniu Moom, jeśli zgoda została już wcześniej udzielona.
+    </p>
+
     <h3>Co zapisuje przeglądarka</h3>
     <p>Moom <strong>nie używa plików cookie</strong>. Przeglądarka zapisuje lokalnie w <code>localStorage</code> cztery rzeczy. Nie są one przesyłane na żaden serwer:</p>
     <ul>
@@ -324,17 +328,6 @@
       <p>Moom to projekt osobisty Abril Espinosa. Kod i szczegóły techniczne znajdują się w <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

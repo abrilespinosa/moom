@@ -6,6 +6,7 @@ import datetime
 import html
 import re
 import time
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -50,6 +51,26 @@ def _fecha_emt(texto):
 
 
 ETIQUETAS_HTML = re.compile(r"<[^>]+>")
+
+
+def _enlace_seguro(url):
+    """El enlace del aviso solo si es http(s) y de la EMT; si no, None.
+
+    Va a un href en el navegador, así que un «javascript:» sería código
+    ejecutándose en Moom. No se exige https: los PDF están en
+    feeds.emtmadrid.es:8082, que solo habla http (comprobado el 2026-12-09:
+    por https falla el saludo TLS) y los 49 avisos de ese día lo usaban.
+    """
+    try:
+        partes = urlsplit(url or "")
+        host = partes.hostname or ""
+    except ValueError:
+        return None
+    if partes.scheme not in ("http", "https"):
+        return None
+    if host != "emtmadrid.es" and not host.endswith(".emtmadrid.es"):
+        return None
+    return url
 
 
 def _sin_html(texto):
@@ -137,7 +158,7 @@ def listar_incidencias(respuesta: Response):
             "hasta": i.get("rssTo", ""),
             "estado": _estado_de(i, ahora),
             # El PDF oficial con el detalle y los planos del desvío.
-            "masInfo": (i.get("moreInfo") or {}).get("@url"),
+            "masInfo": _enlace_seguro((i.get("moreInfo") or {}).get("@url")),
         }
         for i in _cache_incidencias
     ]

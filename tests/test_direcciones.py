@@ -55,6 +55,7 @@ def test_el_endpoint_pregunta_todas_las_variantes(monkeypatch):
     modulo._cache.clear()
     respuesta = cliente.get("/direcciones", params={"q": "gran  via 28"})
     assert respuesta.status_code == 200
+    assert respuesta.headers["cache-control"] == "no-store"
     assert respuesta.json()["direcciones"][0]["nombre"] == "Calle Gran Via 28"
     assert sorted(preguntas) == sorted(modulo.variantes("gran via 28"))
 

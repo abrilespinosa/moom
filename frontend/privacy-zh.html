@@ -213,6 +213,10 @@
       你在路线规划中输入的起点和终点<strong>在浏览器中搜索</strong>：首次使用时会下载完整的地点和街道列表（来自 OpenStreetMap），你输入的内容不会离开设备。例外是<strong>门牌号</strong>（如“alcalá 120”）：只有这段文字会发送到 Moom 服务器，由服务器向西班牙国家地理研究所的街道目录 CartoCiudad 查询（CartoCiudad CC BY 4.0 ign.es）。CartoCiudad 收到的是服务器的 IP，不是你的 IP 或位置。计算路线时，服务器会收到出发地或目的地周边的车站和最近的四个公交站点，以及步行到每个站点所需的分钟数，但不会收到你的位置或地点名称。这些分钟数合在一起，可以推断所在区域，精确到附近的街道，因为公交站点数量多：它们会四舍五入到分钟，Moom 不保存，但和其他访问网址一样，可能留在托管服务商的技术日志中。
     </p>
 
+    <p>
+      当地图以你的位置为中心时，浏览器会向 CARTO 请求该区域的地图图片。CARTO 不会收到你的坐标，但会收到你的 IP 地址以及地图上显示的街道，也就是你大致所在的位置。如果你之前已经授予权限，打开 Moom 时也会这样。
+    </p>
+
     <h3>浏览器会保存什么</h3>
     <p>Moom <strong>不使用 Cookie</strong>。浏览器通过 <code>localStorage</code> 在本地保存以下四项，这些信息不会发送到服务器：</p>
     <ul>
@@ -317,17 +321,6 @@
       <p>Moom 是 Abril Espinosa 的个人项目。源代码和技术细节见 <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>。</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

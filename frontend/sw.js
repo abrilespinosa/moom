@@ -50,7 +50,7 @@
 // v22: se añade privacy-gl.html.
 // v23: se añade privacy-ca-valencia.html.
 // v24: Ajustes sustituye al pie y a la pastilla del idioma.
-const VERSION = "moom-v24";
+const VERSION = "moom-v25";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -77,6 +77,7 @@ const CONCHA = [
   "/js/direcciones.js",
   "/js/arranque.js",
   "/privacidad.html",
+  "/volver.js",
   "/privacy.html",
   "/confidentialite.html",
   "/privacy-it.html",
@@ -104,6 +105,12 @@ const CONCHA = [
 // nombre: tipografías e imágenes.
 const INMUTABLE = /\.(woff2|png|svg)$/;
 
+// Solo se guarda la concha y lo inmutable; el resto (páginas legales, datos
+// del planificador, celdas peatonales…) va a la red sin quedarse en el
+// teléfono. Las celdas peatonales sobre todo: cuáles se pidieron dice por
+// dónde anda la persona, y antes se acumulaban aquí sin límite.
+const RUTAS_CONCHA = new Set(CONCHA);
+
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
     caches
@@ -121,7 +128,10 @@ self.addEventListener("activate", (evento) => {
       .keys()
       .then((nombres) =>
         Promise.all(
-          nombres.filter((n) => n !== VERSION).map((n) => caches.delete(n))
+          // Solo las nuestras: el origen podría tener otras cachés.
+          nombres
+            .filter((n) => n.startsWith("moom-") && n !== VERSION)
+            .map((n) => caches.delete(n))
         )
       )
       .then(() => self.clients.claim())
@@ -146,9 +156,11 @@ self.addEventListener("fetch", (evento) => {
 
   if (INMUTABLE.test(url.pathname)) {
     evento.respondWith(cachePrimero(peticion));
-  } else {
+  } else if (RUTAS_CONCHA.has(url.pathname) && !url.search) {
     evento.respondWith(redPrimero(peticion));
   }
+  // Lo demás: sin respondWith, el navegador lo pide como si no hubiera
+  // service worker.
 });
 
 async function cachePrimero(peticion) {
@@ -160,7 +172,7 @@ async function cachePrimero(peticion) {
 
   const respuesta = await fetch(peticion);
 
-  if (respuesta.ok) {
+  if (respuesta.ok && !/no-store/.test(respuesta.headers.get("cache-control") ?? "")) {
     const cache = await caches.open(VERSION);
     cache.put(peticion, respuesta.clone());
   }
@@ -174,7 +186,7 @@ async function redPrimero(peticion) {
 
     // Solo se guarda lo que salió bien. Cachear un 404 o un 500 lo serviría
     // después aunque el servidor ya estuviera arreglado.
-    if (respuesta.ok) {
+    if (respuesta.ok && !/no-store/.test(respuesta.headers.get("cache-control") ?? "")) {
       const cache = await caches.open(VERSION);
       cache.put(peticion, respuesta.clone());
     }

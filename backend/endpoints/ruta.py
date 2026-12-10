@@ -2,6 +2,7 @@
 El planificador multimodal (/ruta). Cómo funciona: docs/planificador.md.
 """
 
+import calendar
 import datetime
 import time
 import unicodedata
@@ -9,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from functools import lru_cache
 
 import requests
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from backend import bicimad_client, emt_client
 from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
@@ -104,6 +105,22 @@ def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
     ejecutor.shutdown(wait=False, cancel_futures=True)
     resultados = [f.result() if f.done() and not f.exception() else None for f in futuros]
     return resultados, bool(sin_acabar)
+
+
+def _medianoche_de_madrid(dia):
+    """Las 00:00 de `dia` en Madrid, en epoch, sin tzdata (no está en Vercel).
+
+    Regla de la UE: hora de verano (UTC+2) desde el último domingo de marzo
+    hasta el último de octubre, cambiando a la 01:00 UTC; a medianoche del
+    domingo de marzo aún es invierno y a la del de octubre aún es verano.
+    El test la compara día a día con zoneinfo.
+    """
+    def ultimo_domingo(mes):
+        fin = datetime.date(dia.year, mes, 31)
+        return fin - datetime.timedelta(days=(fin.weekday() + 1) % 7)
+
+    verano = ultimo_domingo(3) < dia <= ultimo_domingo(10)
+    return calendar.timegm(dia.timetuple()) - (7200 if verano else 3600)
 
 
 @lru_cache(maxsize=4)
@@ -349,6 +366,7 @@ def _estaciones_con_paseo(texto):
 
 @router.get("/ruta")
 def ruta(
+    respuesta: Response,
     origen: str,
     destino: str,
     fecha: str,
@@ -399,6 +417,9 @@ def ruta(
     en las estaciones donde se sube y los retrasos de Cercanías. Las horas
     que salen de Metro sin dato en vivo van marcadas como aproximadas.
     """
+    # Lo buscado y la ruta son de quien pregunta: ni el navegador ni el CDN
+    # deben guardarlos (auditoría de seguridad, hallazgo 22).
+    respuesta.headers["Cache-Control"] = "no-store"
     paseos_origen = _estaciones_con_paseo(origen)
     paseos_destino = _estaciones_con_paseo(destino)
     try:
@@ -421,10 +442,18 @@ def ruta(
             raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
 
     ahora = int(time.time())
-    # Madrid está a una o dos horas justas de UTC, así que su medianoche cae
-    # en hora en punto: redondear quita el desfase entre el reloj del
-    # navegador y el del servidor, y deja una clave estable para la caché.
-    medianoche = round((ahora - segundos) / 3600) * 3600
+    # La medianoche sale de la fecha, no del reloj del navegador. Antes era
+    # round((ahora - segundos) / 3600) * 3600, y la fecha y esa medianoche
+    # son la clave de _patrones_fijos, que cuesta ~0,3 s de CPU y unos 100 MB
+    # por entrada: con cualquier fecha o cualquier `segundos` se podía obligar
+    # a rehacerla en cada petición (auditoría de seguridad, hallazgos 17 y
+    # 21). Ahora hay una medianoche por fecha, y la fecha tiene que ser la de
+    # ahora: con segundos <= 25 h quedan dos o tres posibles, que caben en la
+    # caché. Las 3 h de margen son para un reloj de móvil desviado, que antes
+    # funcionaba y no debe pasar a dar error.
+    medianoche = _medianoche_de_madrid(dia)
+    if abs((ahora - segundos) - medianoche) > 3 * 3600:
+        raise HTTPException(status_code=422, detail="fecha y segundos no corresponden a ahora en Madrid")
 
     # Sin el horario de Cercanías se planifica igual con Metro y Metro
     # Ligero, y se dice: mejor una ruta sin Cercanías que ninguna.
@@ -459,7 +488,13 @@ def ruta(
     tareas = [lambda e=e, f=f: f(e) for e, f in consultas]
     if hay_cercanias:
         tareas.append(_retrasos_cercanias)
-    resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO) if tareas else ([], False)
+    # BiciMAD va en el mismo lote y con el mismo plazo: antes se pedía después
+    # y sin plazo, así que si tardaba, tardaba toda la ruta aunque no llevase
+    # bici (auditoría de seguridad, hallazgo 21). Si no llega, esta respuesta
+    # sale sin bici y la completa la trae (su cliente la guarda 30 s).
+    tareas.append(_trayectos_bici_ahora)
+    resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO)
+    bici = resultados.pop() or {}
     en_vivo = {e: r for (e, _), r in zip(consultas, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
@@ -483,7 +518,6 @@ def ruta(
     # sin ella iguala o mejora en hora y en número de tramos. Los tramos de
     # transporte de estas rutas se afinan con lo que ya se consultó en vivo.
     en_bici = []
-    bici = _trayectos_bici_ahora()
     if bici:
         crudas = raptor(patrones, pasillos_sin(PASILLOS, estaciones_tachadas), origenes, paseos_destino,
                         cerrado=cerrado, bici=bici)

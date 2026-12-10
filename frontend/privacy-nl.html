@@ -222,6 +222,10 @@
       Ze worden op hele minuten afgerond en Moom bewaart ze niet. Zoals bij elk bezocht webadres kunnen ze wel in de technische logboeken van de hostingprovider terechtkomen.
     </p>
 
+    <p>
+      Als de kaart op je locatie wordt gecentreerd, vraagt je browser bij CARTO de kaartbeelden van dat gebied op. CARTO krijgt je coördinaten niet, maar wel je IP-adres en welke straten er op de kaart te zien zijn, en dat is ongeveer waar je bent. Dat gebeurt ook bij het openen van Moom als je al toestemming had gegeven.
+    </p>
+
     <h3>Wat je browser bewaart</h3>
     <p>Moom <strong>gebruikt geen cookies</strong>. Je browser bewaart vier dingen lokaal in <code>localStorage</code>. Ze worden niet naar een server verstuurd:</p>
     <ul>
@@ -322,17 +326,6 @@
       <p>Moom is een persoonlijk project van Abril Espinosa. De code en technische details staan op <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

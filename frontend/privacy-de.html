@@ -231,6 +231,10 @@
       Was du im Routenplaner als Start und Ziel eingibst, <strong>wird in deinem Browser gesucht</strong>: Beim ersten Mal wird die vollständige Liste der Orte und Straßen (aus OpenStreetMap) heruntergeladen, und deine Eingabe verlässt das Gerät nicht. Ausnahme ist eine <strong>Hausnummer</strong> („alcalá 120“): Dieser Text, und nur dieser, geht an den Moom-Server, der CartoCiudad fragt, das Straßenverzeichnis des spanischen Nationalen Geographischen Instituts (CartoCiudad CC BY 4.0 ign.es). CartoCiudad erhält weder deine IP noch deine Position, sondern die des Servers. Für die Route erhält der Server die Stationen rund um deinen Start- oder Zielort und die vier nächsten Bushaltestellen mit den Gehminuten zu jeder, aber weder deine Position noch den Namen des Ortes. Zusammen verorten diese Minuten die Gegend auf wenige hundert Meter genau, weil Bushaltestellen dicht beieinanderliegen: Sie werden auf die Minute gerundet und von Moom nicht gespeichert, können aber wie jede aufgerufene Adresse in den technischen Protokollen des Hosters bleiben.
     </p>
 
+    <p>
+      Wenn sich die Karte auf deinen Standort zentriert, fragt dein Browser bei CARTO die Kartenbilder dieser Gegend ab. CARTO erhält nicht deine Koordinaten, aber deine IP-Adresse und welche Straßen auf der Karte zu sehen sind, also ungefähr, wo du bist. Das passiert auch beim Öffnen von Moom, wenn du die Erlaubnis schon erteilt hattest.
+    </p>
+
     <h3>Was dein Browser speichert</h3>
     <p>
       Moom <strong>verwendet keine Cookies</strong>. Vier Angaben werden im
@@ -403,17 +407,6 @@
       </p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

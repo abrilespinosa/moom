@@ -6,7 +6,7 @@ planificador. Lo demás (lugares y calles sin número) se busca en el navegador.
 import re
 import time
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from backend.cartociudad_client import buscar_candidatos
 from backend.comun import en_paralelo
@@ -91,12 +91,15 @@ def portales_de(candidatos, numero):
 
 
 @router.get("/direcciones")
-def direcciones(q: str = Query(..., min_length=3, max_length=100)):
+def direcciones(respuesta: Response, q: str = Query(..., min_length=3, max_length=100)):
     """
     Portales que casan con lo escrito («alcalá 120», «calle mayor 5, alcalá
     de henares»), sacados de CartoCiudad. Solo si lleva número: sin él, el
     navegador ya tiene las calles en su lista.
     """
+    # Lo buscado y la ruta son de quien pregunta: ni el navegador ni el CDN
+    # deben guardarlos (auditoría de seguridad, hallazgo 22).
+    respuesta.headers["Cache-Control"] = "no-store"
     texto = " ".join(q.split())
     numero = numero_escrito(texto)
     if numero is None:
@@ -108,7 +111,7 @@ def direcciones(q: str = Query(..., min_length=3, max_length=100)):
         return {"direcciones": guardado[1]}
 
     respuestas = en_paralelo(*[lambda forma=forma: buscar_candidatos(forma) for forma in variantes(texto)])
-    resultado = portales_de([c for respuesta in respuestas for c in respuesta], numero)
+    resultado = portales_de([c for lista in respuestas for c in lista], numero)
 
     if len(_cache) >= MAXIMO_EN_CACHE:
         _cache.clear()

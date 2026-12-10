@@ -19,5 +19,6 @@ from fastapi import FastAPI
 
 from backend.main import app as api_moom
 
-app = FastAPI()
+# Sin docs propias: las de la app montada ya se apagan en backend/main.py.
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/api", api_moom)

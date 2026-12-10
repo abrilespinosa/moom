@@ -216,6 +216,10 @@
       経路検索で入力した出発地と目的地は<strong>ブラウザー内で検索します</strong>。初回に場所と通りの一覧（OpenStreetMap）をまとめてダウンロードし、入力内容は端末の外に出ません。例外は<strong>番地</strong>（「alcalá 120」など）で、その文字列だけがMoomのサーバーに送られ、サーバーがスペイン国立地理院の住所データベースCartoCiudadに問い合わせます（CartoCiudad CC BY 4.0 ign.es）。CartoCiudadが受け取るのはサーバーのIPで、あなたのIPや現在地ではありません。経路の計算では、出発地または目的地の周辺の駅と最寄りの4つのバス停、そしてそれぞれまでの徒歩分数がサーバーに送られますが、現在地や場所の名前は送られません。これらの分数を組み合わせると、近くの通りまで地域が推測できます。バス停は駅より多いためです。分単位に丸め、Moomは保存しませんが、他のアクセス先と同様にホスティング事業者の技術ログに残る場合があります。
     </p>
 
+    <p>
+      地図があなたの位置を中心に表示されると、ブラウザーはその周辺の地図画像を CARTO に要求します。CARTO に座標は送られませんが、IP アドレスと地図に表示されている通り、つまりおおよその現在地は伝わります。以前に許可している場合は、Moom を開いたときにも同じことが起こります。
+    </p>
+
     <h3>ブラウザーに保存する情報</h3>
     <p>Moomは<strong>Cookieを使いません</strong>。次の4項目をブラウザーの <code>localStorage</code> に保存します。これらの情報はサーバーに送信されません。</p>
     <ul>
@@ -322,17 +326,6 @@
       <p>MoomはAbril Espinosaの個人プロジェクトです。ソースコードと技術情報は <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a> にあります。</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

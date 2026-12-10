@@ -222,6 +222,10 @@
       però poden quedar als registres tècnics de l’allotjament, com qualsevol adreça web visitada.
     </p>
 
+    <p>
+      Quan el mapa se centra en la teva posició, el navegador demana a CARTO les imatges d’aquella zona. CARTO no rep les teves coordenades, però sí la teva IP i quins carrers es veuen al mapa, que són més o menys els d’on ets. També passa en obrir Moom si ja havies donat el permís.
+    </p>
+
     <h3>Què desa el navegador</h3>
     <p>Moom <strong>no fa servir galetes</strong>. El navegador desa quatre coses localment a <code>localStorage</code> i no les envia a cap servidor:</p>
     <ul>
@@ -318,17 +322,6 @@
       <p>Moom és un projecte personal d’Abril Espinosa. El codi i els detalls tècnics són a <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

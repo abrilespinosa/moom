@@ -221,6 +221,10 @@
       Minutura biribiltzen dira, eta Moom-ek ez ditu gordetzen. Hala ere, ostatatze-hornitzailearen erregistro teknikoetan gera daitezke, bisitatutako beste edozein web-helbide bezala.
     </p>
 
+    <p>
+      Mapa zure kokapenean zentratzen denean, nabigatzaileak eremu horretako mapa-irudiak eskatzen dizkio CARTOri. CARTOk ez ditu zure koordenatuak jasotzen, baina bai zure IPa eta mapan zein kale ikusten diren, hau da, gutxi gorabehera non zauden. Moom irekitzean ere gertatzen da, baimena lehendik emanda bazenuen.
+    </p>
+
     <h3>Nabigatzaileak gordetzen duena</h3>
     <p>Moom-ek <strong>ez du cookierik erabiltzen</strong>. Nabigatzaileak lau gauza gordetzen ditu lokalean, <code>localStorage</code> bidez, zerbitzarietara bidali gabe:</p>
     <ul>
@@ -314,17 +318,6 @@
       <p>Moom Abril Espinosaren proiektu pertsonala da. Kodea eta xehetasun teknikoak hemen daude: <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

@@ -220,6 +220,10 @@
       centos de metros, porque as paradas están moi xuntas. Redondéanse ao minuto e Moom non os garda, pero poden quedar nos rexistros técnicos de aloxamento, coma calquera enderezo visitado.
     </p>
 
+    <p>
+      Cando o mapa se centra na túa posición, o navegador pídelle a CARTO as imaxes desa zona. CARTO non recibe as túas coordenadas, pero si a túa IP e que rúas se ven no mapa, que son máis ou menos as de onde estás. Pasa tamén ao abrir Moom se xa deras o permiso.
+    </p>
+
     <h3>O que garda o navegador</h3>
     <p>Moom <strong>non usa cookies</strong>. O navegador garda catro cousas localmente en <code>localStorage</code>, sen envialas a ningún servidor:</p>
     <ul>
@@ -313,17 +317,6 @@
       <p>Moom é un proxecto persoal de Abril Espinosa. O código e os detalles técnicos están en <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

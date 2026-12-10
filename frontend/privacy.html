@@ -230,6 +230,10 @@
       What you type as origin and destination in the route planner <strong>is searched in your browser</strong>: the first time, the whole list of places and streets (from OpenStreetMap) is downloaded, and what you type never leaves your device. The exception is a <strong>street number</strong> («alcalá 120»): that text, and only that, goes to the Moom server, which asks CartoCiudad, the street directory of Spain’s National Geographic Institute (CartoCiudad CC BY 4.0 ign.es). CartoCiudad receives neither your IP nor your position, only the server’s. To calculate the route, the server receives the stations around where you start or where you are going and the four nearest bus stops, with the walking minutes to each one, but not your position or the name of the place. Taken together, those minutes place the area to within a few hundred metres, because bus stops are close together: they are rounded to the minute and Moom does not keep them, although, like any visited address, they may remain in the hosting provider's technical logs.
     </p>
 
+    <p>
+      When the map centres on your position, your browser asks CARTO for the map images of that area. CARTO does not receive your coordinates, but it does receive your IP and which streets are on screen, which are roughly the ones around you. This also happens when you open Moom if you had already given permission.
+    </p>
+
     <h3>What is stored in your browser</h3>
     <p>
       Moom <strong>doesn't use cookies</strong>. It stores four things with
@@ -412,15 +416,6 @@
       </p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo, igual que en privacidad.html.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>

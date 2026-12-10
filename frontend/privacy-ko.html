@@ -222,6 +222,10 @@
       다만 다른 웹 요청과 마찬가지로 호스팅 업체의 기술 로그에 남을 수 있습니다.
     </p>
 
+    <p>
+      지도가 내 위치를 중심으로 표시되면 브라우저가 CARTO에 그 주변의 지도 이미지를 요청합니다. CARTO는 좌표를 받지 않지만 IP 주소와 지도에 보이는 거리를 받으므로 대략적인 위치를 알 수 있습니다. 이전에 권한을 허용했다면 Moom을 열 때도 마찬가지입니다.
+    </p>
+
     <h3>브라우저에 저장하는 정보</h3>
     <p>Moom은 <strong>쿠키를 사용하지 않습니다</strong>. 다음 네 항목은 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다.</p>
     <ul>
@@ -320,17 +324,6 @@
       <p>Moom은 Abril Espinosa의 개인 프로젝트입니다. 소스 코드와 기술 정보는 <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>에서 볼 수 있습니다.</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>
