@@ -317,17 +317,6 @@
       <p>Moom 是 Abril Espinosa 的个人项目。源代码和技术细节见 <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>。</p>
     </footer>
   </main>
-  <script>
-    // Si se llegó desde la aplicación, volver ATRÁS en vez de abrirla de
-    // nuevo: así se recupera la vista en la que se estaba (una parada, una
-    // línea) en lugar de caer siempre en el buscador. Sin historial propio
-    // (enlace compartido, pestaña nueva) el enlace normal lleva al inicio.
-    document.getElementById("volver").addEventListener("click", (evento) => {
-      if (document.referrer.startsWith(location.origin) && history.length > 1) {
-        evento.preventDefault();
-        history.back();
-      }
-    });
-  </script>
+  <script src="volver.js"></script>
 </body>
 </html>
