@@ -22,6 +22,7 @@ Lo comprobado el 2026-12-09 contra /candidates:
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from backend.http_acotado import json_acotado
 
 URL_CANDIDATOS = "https://www.cartociudad.es/geocoder/api/geocoder/candidates"
 
@@ -37,10 +38,11 @@ TIMEOUT_SEGUNDOS = (5, 8)
 def buscar_candidatos(texto, limite=15):
     """El JSON crudo de /candidates: una lista de candidatos de toda España."""
     respuesta = _sesion.get(
-        URL_CANDIDATOS, params={"q": texto, "limit": limite}, timeout=TIMEOUT_SEGUNDOS
+        URL_CANDIDATOS, params={"q": texto, "limit": limite}, timeout=TIMEOUT_SEGUNDOS,
+        stream=True,
     )
     respuesta.raise_for_status()
-    return respuesta.json()
+    return json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
 
 if __name__ == "__main__":

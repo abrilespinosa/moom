@@ -51,6 +51,7 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from backend.http_acotado import json_acotado
 
 BASE_URL = "https://www.crtm.es/widgets/api"
 
@@ -226,10 +227,10 @@ def obtener_info_estacion(cod_stop):
     url = f"{BASE_URL}/GetStops.php"
     parametros = {"codStop": cod_stop}
 
-    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
 
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
     try:
         estacion = datos["stops"]["Stop"]
@@ -292,10 +293,10 @@ def obtener_info_linea(cod_line):
     url = f"{BASE_URL}/GetLinesInformation.php"
     parametros = {"activeItinerary": 1, "codLine": cod_line}
 
-    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
 
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
     try:
         info = datos["lines"]["LineInformation"]
@@ -366,10 +367,10 @@ def obtener_tiempos_espera(cod_stop, stop_type=TIPO_PARADA_POR_DEFECTO):
         "stopTimesByIti": cod_stop,
     }
 
-    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
 
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
     try:
         trenes = datos["stopTimes"]["times"].get("Time", [])
@@ -416,10 +417,10 @@ def obtener_posicion_trenes(mode_cod, cod_itinerary, cod_line, cod_stop, directi
         "direction": direction,
     }
 
-    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, params=parametros, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
 
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
     try:
         vehiculos = datos["vehiclesLocation"].get("VehicleLocation", [])

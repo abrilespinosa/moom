@@ -13,6 +13,7 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from backend.http_acotado import json_acotado
 
 URL_CATALOGO = "https://madrid.publicbikesystem.net/customer/gbfs/v2/es/station_information"
 URL_DISPONIBILIDAD = "https://madrid.publicbikesystem.net/customer/gbfs/v2/es/station_status"
@@ -43,9 +44,9 @@ def _pedir(url, validez):
     if guardado and time.time() - guardado[0] < validez:
         return guardado[1]
 
-    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
     _cache[url] = (time.time(), datos)
     return datos
 

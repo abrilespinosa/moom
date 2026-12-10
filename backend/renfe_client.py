@@ -32,6 +32,7 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from backend.http_acotado import MAXIMO_BYTES, json_acotado
 
 URL_ACTUALIZACIONES = "https://gtfsrt.renfe.com/trip_updates.json"
 URL_POSICIONES = "https://gtfsrt.renfe.com/vehicle_positions.json"
@@ -77,9 +78,12 @@ def _pedir(url, validez):
     if guardado and time.time() - guardado[0] < validez:
         return guardado[1]
 
-    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS)
+    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS, stream=True)
     respuesta.raise_for_status()
-    datos = respuesta.json()
+    # El horario (1,5 MB el 2026-12-10) crece con los trenes del día: más
+    # margen que el resto, que ronda los 150 KB.
+    maximo = 20 * 1024 * 1024 if url == URL_HORARIO else MAXIMO_BYTES
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS), maximo)
     _cache[url] = (time.time(), datos)
     return datos
 

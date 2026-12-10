@@ -23,6 +23,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from dotenv import load_dotenv
+from backend.http_acotado import json_acotado
 
 load_dotenv()
 
@@ -166,12 +167,12 @@ def obtener_token():
     }
 
     respuesta = _sesion.get(
-        LOGIN_URL, headers=headers, timeout=TIMEOUT_SEGUNDOS, allow_redirects=False
+        LOGIN_URL, headers=headers, timeout=TIMEOUT_SEGUNDOS, allow_redirects=False, stream=True
     )
     _sin_redirecciones(respuesta)
     respuesta.raise_for_status()
 
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
 
     try:
         token = datos["data"][0]["accessToken"]
@@ -239,12 +240,12 @@ def obtener_llegadas_parada(stop_id):
 
     respuesta = _sesion.post(
         url, headers=headers, json=cuerpo, timeout=TIMEOUT_SEGUNDOS,
-        allow_redirects=False,
+        allow_redirects=False, stream=True,
     )
     _sin_redirecciones(respuesta)
     respuesta.raise_for_status()
     
-    datos = respuesta.json()
+    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
     
     _guardar_en_cache(_cache_paradas, stop_id, (datos, time.time()))
 
