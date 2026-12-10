@@ -67,10 +67,16 @@ let LINEAS_POR_ID = new Map();
 // después del callejero; hasta entonces las fichas salen sin distintivos.
 let LINEAS_DE_PARADA = new Map();
 
-// Filtro de fuente activo: "todos", "EMT" (urbano) o "CRTM" (interurbano).
-// Lo consulta actualizarVisibilidadParadas() para decidir qué paradas
-// dibujar, junto con el zoom y el área visible.
-let filtroActivo = "todos";
+// Las redes marcadas en los chips: "EMT", "CRTM", "METRO", "CERCANIAS",
+// "BICIMAD". Vacío es «Todos». Se pueden marcar varias a la vez (decisión de
+// Abril, 2026-12-10): cada toque enciende o apaga una. Se pregunta con
+// redActiva(), nunca mirando el conjunto a mano: vacío significa TODAS.
+const redesActivas = new Set();
+const REDES_DE_LOS_CHIPS = ["EMT", "CRTM", "METRO", "CERCANIAS", "BICIMAD"];
+
+function redActiva(red) {
+  return redesActivas.size === 0 || redesActivas.has(red);
+}
 
 // Interruptor independiente del modo: se cruzan, no se sustituyen.
 let soloAccesibles = false;
@@ -505,23 +511,32 @@ botonAccesibles.addEventListener("click", () => {
   actualizarResultadosBusqueda();
 });
 
-// Un solo listener sirve para los tres botones: leemos data-filtro
-// del botón pulsado en vez de tener una función distinta por botón.
+// Un solo listener sirve para todos los chips: leemos data-filtro del botón
+// pulsado en vez de tener una función distinta por botón.
 botonesFiltro.forEach((boton) => {
   boton.addEventListener("click", () => {
-    filtroActivo = boton.dataset.filtro;
+    const red = boton.dataset.filtro;
+    if (red === "todos") {
+      redesActivas.clear();
+    } else if (redesActivas.has(red)) {
+      redesActivas.delete(red);
+    } else {
+      redesActivas.add(red);
+    }
+    // Marcarlas todas es lo mismo que «Todos», y así se enseña: si no, había
+    // dos formas de decir lo mismo y «Todos» apagado parecía otra cosa.
+    if (redesActivas.size === REDES_DE_LOS_CHIPS.length) {
+      redesActivas.clear();
+    }
 
-    // Solo un botón puede estar "activo" (resaltado) a la vez.
-    //
     // aria-pressed además del resaltado: sin él, un lector de pantalla
-    // anuncia los cuatro igual y el estado activo, que aquí se comunica solo
-    // con elevación y color, no llega de ninguna forma.
+    // anuncia todos igual y el estado activo, que aquí se comunica solo con
+    // elevación y color, no llega de ninguna forma.
     botonesFiltro.forEach((b) => {
-      b.classList.remove("activo");
-      b.setAttribute("aria-pressed", "false");
+      const activo = b.dataset.filtro === "todos" ? redesActivas.size === 0 : redesActivas.has(b.dataset.filtro);
+      b.classList.toggle("activo", activo);
+      b.setAttribute("aria-pressed", String(activo));
     });
-    boton.classList.add("activo");
-    boton.setAttribute("aria-pressed", "true");
 
     actualizarVisibilidadParadas();
 
