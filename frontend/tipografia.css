@@ -15,11 +15,11 @@
    no cargan la interfaz del mapa (privacidad.html) puedan usar la tipografía
    sin arrastrar 34 KB de maquetación que no les sirve de nada.
 
-   DOS archivos y no seis: Google sirve Inter como fuente VARIABLE, así que el
+   Google sirve Inter como fuente VARIABLE, así que el
    mismo woff2 vale para todos los grosores. Se comprobó bajando los tres pesos
    por separado y viendo que los tres tenían el mismo MD5. De ahí el
    "font-weight: 100 900": no es un grosor concreto, es el rango que el archivo
-   sabe generar. Bajarlos por separado eran 391 KB para servir 132. */
+   sabe generar. */
 
 @font-face {
   font-family: "Inter";
@@ -35,13 +35,7 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* El segundo subconjunto solo se descarga si aparece algún carácter suyo. Se
-   conserva porque los nombres de parada del GTFS traen alguna rareza, pero la
-   inmensa mayoría de las visitas no llegarán a pedirlo.
-
-   No se bajan los subconjuntos cirílico, griego ni vietnamita: la interfaz
-   está en español y el callejero de Madrid no los usa, así que serían otros
-   250 KB para caracteres que no se van a pintar nunca. */
+/* Cada subconjunto solo se descarga si aparecen caracteres de su alfabeto. */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -51,6 +45,24 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
     U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
     U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fuentes/inter-greek.woff2") format("woff2");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fuentes/inter-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 /* Inter conserva el alfabeto latino y las cifras. El navegador solo pide

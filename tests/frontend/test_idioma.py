@@ -743,3 +743,76 @@ def test_en_valenciano_se_adapta_el_texto_y_se_comparte_el_catalan(render):
 def test_en_espanol_por_defecto_en_los_tests(render):
     resultado = render("""responder({ idioma: IDIOMA, placeholder: document.getElementById("input-buscar").placeholder });""")
     assert resultado == {"idioma": "es", "placeholder": "Buscar parada o línea..."}
+
+
+@pytest.mark.parametrize(
+    "idioma, preferido, buscador, grupo, dias, paradas, duracion",
+    [
+        ("el", "el-GR", "Αναζήτηση στάσης ή γραμμής…", "Στάσεις", "Παρ, Σάβ",
+         ["1 στάση", "2 στάσεις", "5 στάσεις", "21 στάσεις"], "1 ώ. 5 λεπ."),
+        ("sv", "sv-SE", "Sök hållplats eller linje…", "Hållplatser", "Fre, Lör",
+         ["1 hållplats", "2 hållplatser", "5 hållplatser", "21 hållplatser"], "1 tim 5 min"),
+        ("uk", "uk-UA", "Пошук зупинки або лінії…", "Зупинки", "Пт, Сб",
+         ["1 зупинка", "2 зупинки", "5 зупинок", "21 зупинка"], "1 год 5 хв"),
+    ],
+    ids=["griego", "sueco", "ucraniano"],
+)
+def test_en_griego_sueco_y_ucraniano(
+    render, idioma, preferido, buscador, grupo, dias, paradas, duracion,
+):
+    resultado = render(f"""
+        localStorage.removeItem(CLAVE_IDIOMA);
+        Object.defineProperty(navigator, "languages", {{ value: ["{preferido}"] }});
+        IDIOMA = idiomaInicial();
+        aplicarTextosFijos();
+
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+
+        await document.fonts.ready;
+        const privacidad = PAGINA_PRIVACIDAD[IDIOMA];
+        const paginaLegal = await fetch(privacidad);
+        const legal = new DOMParser().parseFromString(await paginaLegal.text(), "text/html");
+        const filtros = document.getElementById("filtros-fuente");
+        filtros.style.flex = "0 0 288px";
+        const etiquetasCortadas = [...filtros.querySelectorAll(".filtro-etiqueta")]
+            .filter((etiqueta) => etiqueta.scrollWidth > etiqueta.clientWidth)
+            .map((etiqueta) => etiqueta.textContent);
+        const anchoFiltros = Math.round(filtros.getBoundingClientRect().width);
+
+        responder({{
+          lang: document.documentElement.lang,
+          opcion: document.getElementById("boton-idioma").value,
+          buscador: document.getElementById("input-buscar").placeholder,
+          grupos: [...document.querySelectorAll("#lista-resultados .grupo-resultados")]
+            .map((grupo) => grupo.textContent),
+          parada: document.querySelector("#lista-resultados li:not(.grupo-resultados)").textContent,
+          dias: diasEnIdioma("V, S"),
+          paradas: [1, 2, 5, 21].map((n) => t("linea.paradas", {{ n }})),
+          duracion: duracionLegible(65),
+          faltan: Object.keys(TEXTOS.es).filter((clave) => !Object.hasOwn(TEXTOS[IDIOMA], clave)),
+          precio: cifraEnIdioma("1,50 € a 2,00 €"),
+          privacidad,
+          idiomaLegal: legal.documentElement.lang,
+          etiquetasCortadas,
+          anchoFiltros,
+          fuente: performance.getEntriesByType("resource").map((recurso) => recurso.name),
+        }});
+    """, ventana=(500, 780))
+    assert resultado["lang"] == resultado["opcion"] == idioma
+    assert resultado["buscador"] == buscador
+    assert grupo in resultado["grupos"]
+    assert "Cibeles" in resultado["parada"]
+    assert resultado["dias"] == dias
+    assert resultado["paradas"] == paradas
+    assert resultado["duracion"] == duracion
+    assert resultado["faltan"] == []
+    assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["privacidad"] == f"privacy-{idioma}.html"
+    assert resultado["idiomaLegal"] == idioma
+    assert resultado["anchoFiltros"] <= 288
+    assert resultado["etiquetasCortadas"] == []
+    if idioma in ("el", "uk"):
+        fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2"}[idioma]
+        assert any(recurso.endswith(fuente) for recurso in resultado["fuente"])
