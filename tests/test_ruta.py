@@ -446,3 +446,47 @@ def test_la_bici_va_aparte_y_nunca_entre_las_de_transporte(sin_red, monkeypatch)
 def test_las_estaciones_de_bicimad_estan_cerca_de_madrid():
     for lat, lon, nombre in ruta.cargar_bicimad()["estaciones"].values():
         assert 40.3 < lat < 40.55 and -3.85 < lon < -3.5, nombre
+
+
+def test_si_bicimad_tarda_la_ruta_no_le_espera(monkeypatch, sin_red):
+    """BiciMAD va con el mismo plazo que el resto de datos en vivo: antes se
+    pedía después y sin plazo, y una BiciMAD lenta retrasaba toda la ruta."""
+    def bici_lenta():
+        time.sleep(3)
+        return {}
+
+    monkeypatch.setattr(ruta, "_trayectos_bici_ahora", bici_lenta)
+    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [])
+    fecha, segundos = _ahora_en_madrid()
+    inicio = time.monotonic()
+    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
+    assert r.status_code == 200
+    assert time.monotonic() - inicio < ruta.PLAZO_EN_VIVO + 1
+
+
+def test_la_medianoche_de_madrid_sin_tzdata_casa_con_zoneinfo():
+    from zoneinfo import ZoneInfo
+
+    madrid = ZoneInfo("Europe/Madrid")
+    dia = datetime.date(2024, 1, 1)
+    while dia < datetime.date(2031, 1, 1):
+        esperada = datetime.datetime(dia.year, dia.month, dia.day, tzinfo=madrid).timestamp()
+        assert ruta._medianoche_de_madrid(dia) == esperada, dia
+        dia += datetime.timedelta(days=1)
+
+
+@pytest.mark.parametrize("fecha", ["0001-01-01", "9999-12-31", "2020-06-01"])
+def test_una_fecha_que_no_es_hoy_se_rechaza(fecha, sin_red):
+    _, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
+    assert r.status_code == 422
+
+
+def test_un_reloj_de_movil_desviado_sigue_dando_ruta(sin_red):
+    """Con el reloj 40 min adelantado, antes la medianoche redondeada caía en
+    otra hora; ahora sale de la fecha y la ruta se calcula igual."""
+    fecha, segundos = _ahora_en_madrid()
+    if segundos < 3600:
+        pytest.skip("justo tras la medianoche el desfase cambiaría de día")
+    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos + 40 * 60})
+    assert r.status_code == 200
