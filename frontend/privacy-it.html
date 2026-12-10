@@ -231,6 +231,10 @@
       Ciò che scrivi come partenza e destinazione nel pianificatore <strong>viene cercato nel tuo browser</strong>: la prima volta si scarica l’elenco completo di luoghi e vie (da OpenStreetMap) e ciò che scrivi non lascia il dispositivo. L’eccezione è un <strong>numero civico</strong> («alcalá 120»): quel testo, e solo quello, va al server di Moom, che lo chiede a CartoCiudad, lo stradario dell’Istituto Geografico Nazionale spagnolo (CartoCiudad CC BY 4.0 ign.es). CartoCiudad non riceve il tuo IP né la tua posizione, ma quelli del server. Per calcolare il percorso, il server riceve le stazioni intorno al punto di partenza o di arrivo e le quattro fermate dell’autobus più vicine, con i minuti a piedi fino a ciascuna, ma non la tua posizione né il nome del luogo. Insieme, quei minuti collocano la zona con un margine di qualche centinaio di metri, perché le fermate dell’autobus sono molto vicine tra loro: sono arrotondati al minuto e Moom non li conserva, anche se, come ogni indirizzo visitato, possono restare nei registri tecnici del fornitore di hosting.
     </p>
 
+    <p>
+      Quando la mappa si centra sulla tua posizione, il browser chiede a CARTO le immagini di quella zona. CARTO non riceve le tue coordinate, ma riceve il tuo IP e le strade visibili sulla mappa, che sono più o meno quelle dove ti trovi. Succede anche all’apertura di Moom se avevi già dato il permesso.
+    </p>
+
     <h3>Cosa viene salvato nel browser</h3>
     <p>
       Moom <strong>non usa cookie</strong>. Salva quattro informazioni con
