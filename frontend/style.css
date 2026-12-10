@@ -1892,6 +1892,22 @@ body {
        en el que la pantalla entera se recoloca de todas formas. */
   }
 
+  /* Con la hoja desplegada, fuera el zoom y los botones del mapa: el borde
+     de la hoja llega a su altura (y=72–91 frente a 74–154, medido) y se
+     montaban encima. visibility y no display, para que no cambie nada de
+     sitio y vuelvan igual al bajar la hoja. La atribución se queda: la
+     licencia pide que se vea. */
+  body.hoja-desplegada .leaflet-control-zoom,
+  body.hoja-desplegada #controles-mapa {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .leaflet-control-zoom,
+  #controles-mapa {
+    transition: opacity 150ms ease, visibility 150ms;
+  }
+
   /* Los botones van a la derecha en cualquier idioma (right y no
      inset-inline-end, arriba), así que el globo va a su izquierda también en
      árabe: con inset-inline-end saldría por fuera de la pantalla. Con el
