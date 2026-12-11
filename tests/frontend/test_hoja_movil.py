@@ -307,3 +307,37 @@ def test_en_movil_las_fichas_se_pulsan_enteras(render):
     """, ventana=MOVIL)
 
     assert resultado == {"bordePulsable": True, "sentido": True}
+
+
+def test_con_la_hoja_desplegada_no_hay_botones_del_mapa_encima(render):
+    """
+    Desplegada, el borde de la hoja sube hasta el zoom y los botones de
+    ubicación y accesibilidad, que se montaban encima del panel (reportado el
+    2026-12-10). Se ocultan ahí y vuelven al recogerla. Se mide lo que se ve
+    (visibility calculada y si pisan la hoja), no la clase.
+    """
+    resultado = render("""
+        // leaflet_falso.js no dibuja el zoom: uno de mentira en su sitio
+        // (arriba a la izquierda), para probar la regla CSS que lo oculta.
+        const zoom = Object.assign(document.createElement("div"), { className: "leaflet-control-zoom" });
+        Object.assign(zoom.style, { position: "fixed", top: "74px", left: "10px", width: "34px", height: "80px" });
+        document.body.append(zoom);
+        document.querySelectorAll(".leaflet-control-zoom, #controles-mapa, #panel")
+            .forEach((e) => (e.style.transition = "none"));
+        const tapa = () => {
+            const borde = document.getElementById("panel").getBoundingClientRect().top;
+            return [".leaflet-control-zoom", "#controles-mapa"].filter((sel) => {
+                const e = document.querySelector(sel);
+                return getComputedStyle(e).visibility === "visible" && e.getBoundingClientRect().bottom > borde;
+            });
+        };
+        const visibles = () => [".leaflet-control-zoom", "#controles-mapa"]
+            .filter((sel) => getComputedStyle(document.querySelector(sel)).visibility === "visible");
+        fijarEstadoHoja("desplegada");
+        const desplegada = { encima: tapa(), visibles: visibles() };
+        fijarEstadoHoja("recogida");
+        responder({ desplegada, recogida: { encima: tapa(), visibles: visibles() } });
+    """, ventana=MOVIL)
+
+    assert resultado["desplegada"] == {"encima": [], "visibles": []}
+    assert resultado["recogida"] == {"encima": [], "visibles": [".leaflet-control-zoom", "#controles-mapa"]}

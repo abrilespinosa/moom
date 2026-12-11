@@ -277,6 +277,10 @@ function colocarHoja(desplazamiento) {
 function fijarEstadoHoja(posicion) {
   posicionHoja = posicion;
   panel.classList.toggle("desplegada", posicion === "desplegada");
+  // Desplegada, el borde de la hoja sube hasta el zoom y los botones del
+  // mapa y se montaban encima (reportado el 2026-12-10). Ahí del mapa queda
+  // una franja, así que se ocultan (CSS) y vuelven al bajarla.
+  document.body.classList.toggle("hoja-desplegada", posicion === "desplegada");
   colocarHoja(desplazamientoDe(posicion));
   // Los botones del mapa van pegados encima de la hoja recogida (CSS). En la
   // mínima se quedarían flotando a media pantalla, así que bajan con ella.
