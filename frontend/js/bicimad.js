@@ -21,18 +21,36 @@ let bicimadActualizado = null; // epoch del feed, en segundos
 let bicimadFallo = false; // la última petición falló: la lista lo dice
 
 function bicimadDebeVerse() {
-  // Con «Todos» va junto a las paradas; con su chip (decisión de la autora,
-  // 2026-12-07) va sola: ninguna parada pasa el filtro «BICIMAD».
-  return (
-    mapa.getZoom() >= ZOOM_MINIMO_PARADAS &&
-    (filtroActivo === "todos" || filtroActivo === "BICIMAD") &&
-    !planificadorVisible
-  );
+  // Con «Todos» va junto a las paradas; con su chip sola o junto a las redes
+  // que se hayan marcado (decisiones de la autora, 2026-12-07 y 2026-12-10).
+  return mapa.getZoom() >= ZOOM_MINIMO_PARADAS && redActiva("BICIMAD") && !planificadorVisible;
 }
 
-// La lista del panel solo existe con el chip puesto y el buscador delante.
+// Las estaciones entran en la lista del panel solo con su chip marcado: con
+// «Todos» se quedan en el mapa, como siempre.
 function listaBicimadVisible() {
-  return filtroActivo === "BICIMAD" && vistaVisibleAhora() === "busqueda";
+  return redesActivas.has("BICIMAD") && vistaVisibleAhora() === "busqueda";
+}
+
+// Su chip y ningún otro: la lista es entera de bicis.
+function soloBicimad() {
+  return redesActivas.size === 1 && redesActivas.has("BICIMAD");
+}
+
+// Las estaciones cargadas, de la más cercana a `desde` a la más lejana, que
+// tengan `texto` en el nombre. null si aún no ha llegado ninguna: quien
+// llama distingue «cargando» de «ninguna casa con lo escrito».
+function estacionesBicimadPorCercania(desde, texto) {
+  const estaciones = [...marcadoresBicimad.values()].map((marcador) => marcador.estacion);
+  if (estaciones.length === 0) {
+    pedirBicimad();
+    return null;
+  }
+  return estaciones
+    .filter((estacion) => estacion.nombre.toLowerCase().includes(texto))
+    .map((estacion) => ({ estacion, metros: distanciaEnMetros(desde, estacion) }))
+    .sort((a, b) => a.metros - b.metros)
+    .map((x) => x.estacion);
 }
 
 // Como mucho una vez por minuto. La comparten la capa del mapa y la lista.
@@ -147,21 +165,14 @@ const MAXIMO_ESTACIONES_BICIMAD = 8;
 // Las más cercanas a ti o, sin ubicación, al centro del mapa. Lo escrito en
 // el buscador filtra por nombre.
 function pintarEstacionesBicimad(texto) {
-  const estaciones = [...marcadoresBicimad.values()].map((marcador) => marcador.estacion);
-  if (estaciones.length === 0) {
-    listaResultados.appendChild(encabezadoDeGrupo(t(bicimadFallo ? "bicimad.sinDatos" : "bicimad.cargando")));
-    pedirBicimad();
-    return;
-  }
-
   const centroMapa = mapa.getCenter();
   const desde = ubicacionUsuario ?? { lat: centroMapa.lat, lon: centroMapa.lng };
-  const elegidas = estaciones
-    .filter((estacion) => estacion.nombre.toLowerCase().includes(texto))
-    .map((estacion) => ({ estacion, metros: distanciaEnMetros(desde, estacion) }))
-    .sort((a, b) => a.metros - b.metros)
-    .slice(0, MAXIMO_ESTACIONES_BICIMAD)
-    .map((x) => x.estacion);
+  const ordenadas = estacionesBicimadPorCercania(desde, texto);
+  if (ordenadas === null) {
+    listaResultados.appendChild(encabezadoDeGrupo(t(bicimadFallo ? "bicimad.sinDatos" : "bicimad.cargando")));
+    return;
+  }
+  const elegidas = ordenadas.slice(0, MAXIMO_ESTACIONES_BICIMAD);
 
   if (elegidas.length === 0) {
     listaResultados.appendChild(encabezadoDeGrupo(t("grupo.sinResultados")));
