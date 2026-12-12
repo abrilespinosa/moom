@@ -405,14 +405,30 @@ async function pintarSugerencias(campo) {
     );
   }
 
+  // Combobox con lista de opciones: el foco se queda en el campo y las
+  // flechas mueven la opción activa (aria-activedescendant, en a-pie.js).
+  // Antes los campos decían «combobox» pero Flecha abajo saltaba a una lista
+  // de botones sueltos: el lector anunciaba un control y se manejaba otro.
+  // Siguen siendo <button> para no tocar el arreglo de Safari ni el CSS.
   listaSugerencias.innerHTML = "";
+  campo.removeAttribute("aria-activedescendant");
+  let numero = 0;
   grupos.forEach(([titulo, extremos]) => {
     if (extremos.length === 0) return;
-    if (titulo) listaSugerencias.appendChild(elemento("li", "grupo-sugerencias", titulo));
+    if (titulo) {
+      const encabezado = elemento("li", "grupo-sugerencias", titulo);
+      encabezado.setAttribute("role", "presentation");
+      listaSugerencias.appendChild(encabezado);
+    }
     extremos.forEach((extremo) => {
       const item = elemento("li");
+      item.setAttribute("role", "presentation");
       const boton = elemento("button");
       boton.type = "button";
+      boton.id = `sugerencia-${numero++}`;
+      boton.tabIndex = -1;
+      boton.setAttribute("role", "option");
+      boton.setAttribute("aria-selected", "false");
       boton.appendChild(elemento("span", "", extremo.tipo === "estacion" ? extremo.parada.nombre : etiquetaDeExtremo(extremo)));
       const detalle = extremo.tipo === "estacion" ? t(`red.${redDe(extremo.parada)}`) : extremo.zona;
       if (detalle) boton.appendChild(elemento("small", "", detalle));
@@ -429,7 +445,10 @@ async function pintarSugerencias(campo) {
 function cerrarSugerencias() {
   campoDeSugerencias = null;
   listaSugerencias.hidden = true;
-  [inputRutaOrigen, inputRutaDestino].forEach((campo) => campo.setAttribute("aria-expanded", "false"));
+  [inputRutaOrigen, inputRutaDestino].forEach((campo) => {
+    campo.setAttribute("aria-expanded", "false");
+    campo.removeAttribute("aria-activedescendant");
+  });
 }
 
 function elegirExtremo(campo, extremo) {

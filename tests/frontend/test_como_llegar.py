@@ -561,3 +561,101 @@ def test_las_rutas_recientes_salen_sin_destino_y_sin_portales(render):
     assert resultado["guardado"] == [{"origen": {"id": "est_4_323"}, "destino": {"id": "cer_18001"}}]
     assert len(resultado["botones"]) == 1 and "→" in resultado["botones"][0]
     assert resultado["hash"] == "#/como-llegar/est_4_323/cer_18001"
+
+
+def test_borrar_el_destino_descarta_la_ruta_que_llega_tarde(render):
+    """
+    Reproducido en Chrome el 2026-12-09: con /ruta lento, borrar el destino
+    antes de la respuesta dejaba el campo vacío y las tarjetas del viaje
+    anterior debajo, y la ruta pintada en el mapa.
+    """
+    resultado = render(f"""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+
+        // /ruta se queda colgado hasta soltarlo a mano.
+        const fetchDeVerdad = window.fetch;
+        let soltar = null;
+        window.fetch = (url, ...resto) => {{
+            if (!String(url).includes("/ruta?")) return fetchDeVerdad(url, ...resto);
+            return new Promise((resolver) => {{
+                soltar = () => resolver(fetchDeVerdad(url, ...resto));
+            }});
+        }};
+
+        document.getElementById("boton-como-llegar").click();
+        await esperarA(() => vistaVisible() === "vista-ruta-metro");
+        const escribir = (id, texto) => {{
+            const campo = document.getElementById(id);
+            campo.value = texto;
+            campo.dispatchEvent(new Event("input", {{ bubbles: true }}));
+        }};
+        escribir("ruta-origen", "Alsacia");
+        escribir("ruta-destino", "Recoletos (Cercanías)");
+        await esperarA(() => soltar);
+
+        escribir("ruta-destino", "");
+        soltar();
+        // Margen para que la respuesta llegue y, si nada la para, se pinte.
+        await new Promise((r) => setTimeout(r, 500));
+
+        responder({{
+            tarjetas: document.querySelectorAll(".ruta-tarjeta").length,
+            lineasEnMapa: {LINEAS_EN_MAPA},
+        }});
+    """)
+
+    assert resultado == {"tarjetas": 0, "lineasEnMapa": 0}
+
+
+def test_las_sugerencias_se_manejan_como_un_combobox(render):
+    """
+    Los campos decían «combobox» pero Flecha abajo sacaba el foco a una lista
+    de botones. Ahora el foco se queda en el campo: las flechas mueven la
+    opción activa en los dos sentidos, Enter la elige y Escape cierra.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0 && TODAS_LAS_LINEAS.length > 0);
+        await abrirRutaMetro({ origen: { tipo: "estacion", parada: PARADAS_POR_ID.get("est_4_323") } });
+        const destino = document.getElementById("ruta-destino");
+        destino.focus();
+        destino.value = "museo";
+        destino.dispatchEvent(new Event("input"));
+        await esperarA(() => document.querySelectorAll('#ruta-sugerencias [role="option"]').length > 1, 10000);
+        const opciones = [...document.querySelectorAll('#ruta-sugerencias [role="option"]')];
+        const tecla = (key) => destino.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+        const activa = () => destino.getAttribute("aria-activedescendant");
+
+        tecla("ArrowUp");
+        const arribaDesdeElCampo = activa();
+        tecla("ArrowDown");
+        const abajoDaLaVuelta = activa();
+        tecla("ArrowDown");
+        const segunda = activa();
+        const marcadas = opciones.filter((o) => o.getAttribute("aria-selected") === "true").map((o) => o.id);
+        const elegida = document.getElementById(segunda).querySelector("span").textContent;
+        tecla("Enter");
+        const campoTrasEnter = destino.value;
+
+        destino.value = "museo";
+        destino.dispatchEvent(new Event("input"));
+        await esperarA(() => !document.getElementById("ruta-sugerencias").hidden, 10000);
+        tecla("Escape");
+
+        responder({
+            rol: document.getElementById("ruta-sugerencias").getAttribute("role"),
+            arribaEsLaUltima: arribaDesdeElCampo === opciones.at(-1).id,
+            abajoEsLaPrimera: abajoDaLaVuelta === opciones[0].id,
+            segundaEsLaSegunda: segunda === opciones[1].id,
+            marcadas: marcadas.length,
+            elegidaEnElCampo: campoTrasEnter === elegida,
+            focoEnElCampo: document.activeElement === destino,
+            cerradaConEscape: document.getElementById("ruta-sugerencias").hidden,
+            sinActivaTrasCerrar: activa() === null,
+        });
+    """)
+
+    assert resultado == {
+        "rol": "listbox", "arribaEsLaUltima": True, "abajoEsLaPrimera": True,
+        "segundaEsLaSegunda": True, "marcadas": 1, "elegidaEnElCampo": True,
+        "focoEnElCampo": True, "cerradaConEscape": True, "sinActivaTrasCerrar": True,
+    }

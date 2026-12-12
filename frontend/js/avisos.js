@@ -283,7 +283,7 @@ botonIncidencias.addEventListener("click", () => {
 });
 
 botonVolverIncidencias.addEventListener("click", () => {
-  escribirRuta(RUTAS.busqueda());
+  escribirRuta(rutaDeVista(vistaAntesDeIncidencias));
   mostrarVista(vistaAntesDeIncidencias);
   subtituloHeader.textContent =
     vistaAntesDeIncidencias === "linea"
