@@ -38,6 +38,8 @@ backend/data/**/calendar_dates.txt
 # volvería a colar.
 CLAUDE.md
 claude_context.md
+AGENTS.md
+docs/codex-idiomas.md
 .vercel
 
 # Kit de marca y notas de diseño (críticas, decisiones): documentos de trabajo
@@ -47,3 +49,13 @@ claude_context.md
 
 # Lista local de arreglos pendientes
 /docs/arreglos-pendientes.md
+
+# Lista local de cosas pendientes (checklist general del proyecto)
+/docs/pendientes.md
+
+# Auditorías locales (seguridad y técnica)
+/docs/auditoria-seguridad.md
+/docs/auditoria-tecnica.md
+
+# Investigación de datos públicos y planes de AWS: notas personales
+/docs/datos-publicos-y-aws.md

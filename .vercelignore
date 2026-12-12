@@ -25,3 +25,9 @@ backend/data/metro/
 # Notas de trabajo personales, igual que en .gitignore.
 CLAUDE.md
 claude_context.md
+AGENTS.md
+docs/codex-idiomas.md
+docs/pendientes.md
+docs/auditoria-seguridad.md
+docs/auditoria-tecnica.md
+docs/datos-publicos-y-aws.md
