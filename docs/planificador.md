@@ -551,6 +551,22 @@ Lo que hace, en el orden en que pasa:
    escritorio no cambia nada: el panel lateral ya tiene sitio y tocar una
    tarjeta la despliega como siempre. La clase se quita al salir de la vista
    (`mostrarVista`) y al volver a entrar (`abrirRutaMetro`).
+   **Volver y el gesto de atrás van paso a paso** (reportado por Abril,
+   2026-12-11; antes sacaban del planificador y la ruta se perdía): elegir
+   una ruta escribe `#/como-llegar/<origen>/<destino>/mapa`, una entrada
+   propia del historial. Volver, «Otras rutas» y «Ver pasos» la deshacen con
+   `history.back()` (`volverALaListaDeRutas()`), y el router, si la ruta en
+   pantalla es la misma, solo cambia de modo sin recalcular. Sobre el mapa la
+   hoja recogida mide lo que el resumen (`ajustarHojaAlResumen()`, en px y
+   como mucho el 60 %): con el 46 % fijo quedaba media pantalla en blanco.
+10. **«Cómo llegar» reabre la última ruta** de la visita, si había origen y
+   destino, en vez de empezar de cero.
+11. **Rutas recientes** (decisión de Abril, 2026-12-11): las tres últimas
+   calculadas, en `localStorage` (`moom:rutas-recientes`), bajo los campos
+   mientras falta origen o destino. Se guarda la estación por id, «Tu
+   ubicación» sin coordenadas y un lugar o calle por nombre y coordenadas
+   (públicos); **los portales no**, por lo mismo que no van en la URL. Está
+   en las 20 páginas de privacidad.
 
 Tests: `tests/frontend/test_como_llegar.py` y
 `tests/frontend/test_paseo_a_la_estacion.py`. Las rápidas se miran con un

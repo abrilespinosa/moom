@@ -235,6 +235,81 @@ async function extremoDeClave(clave) {
   return parada && esPlanificable(parada) ? { tipo: "estacion", parada } : null;
 }
 
+// --- RUTAS RECIENTES (decisión de Abril, 2026-12-11) ---
+//
+// Las tres últimas que se calcularon, en localStorage, como las paradas
+// recientes. Salen bajo los campos mientras falta el origen o el destino.
+// Se guarda lo justo para rehacer cada extremo: la estación por su id, «Tu
+// ubicación» sin coordenadas, y un lugar o calle de lugares.json por su
+// nombre y sus coordenadas, que son públicos. Los portales NO se guardan:
+// suelen ser tu casa o tu trabajo (ver PORTALES_DE_ESTA_PESTANA).
+const CLAVE_RUTAS_RECIENTES = "moom:rutas-recientes";
+const MAXIMO_RUTAS_RECIENTES = 3;
+
+function extremoParaGuardar(extremo) {
+  if (extremo.tipo === "estacion") return { id: extremo.parada.id };
+  if (extremo.tipo === "aqui") return { aqui: true };
+  if (extremo.portal) return null;
+  return { nombre: extremo.nombre, lat: extremo.lat, lon: extremo.lon, zona: extremo.zona ?? null };
+}
+
+function extremoGuardado(guardado) {
+  if (guardado?.aqui) return { tipo: "aqui" };
+  if (guardado?.id) {
+    // Una estación que ya no existe tras un volcado se omite al pintar.
+    const parada = PARADAS_POR_ID.get(guardado.id);
+    return parada && esPlanificable(parada) ? { tipo: "estacion", parada } : null;
+  }
+  if (guardado?.nombre) return { tipo: "lugar", ...guardado };
+  return null;
+}
+
+function rutasRecientesGuardadas() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE_RUTAS_RECIENTES));
+    return Array.isArray(guardado) ? guardado : [];
+  } catch (error) {
+    // JSON corrupto, o localStorage no disponible (navegación privada).
+    return [];
+  }
+}
+
+function recordarRutaReciente(origen, destino) {
+  const nueva = { origen: extremoParaGuardar(origen), destino: extremoParaGuardar(destino) };
+  if (!nueva.origen || !nueva.destino) return;
+  // La recién calculada va primero; si ya estaba, sube en vez de repetirse.
+  const igual = JSON.stringify(nueva);
+  const rutas = [nueva, ...rutasRecientesGuardadas().filter((r) => JSON.stringify(r) !== igual)];
+  try {
+    localStorage.setItem(CLAVE_RUTAS_RECIENTES, JSON.stringify(rutas.slice(0, MAXIMO_RUTAS_RECIENTES)));
+  } catch (error) {
+    // Almacenamiento lleno o bloqueado: no habrá atajo, nada más.
+    console.error("No se pudo recordar la ruta reciente:", error);
+  }
+}
+
+// Debajo del mensaje de «elige origen y destino», con las fichas de las
+// sugerencias. Tocar una la calcula saliendo ahora.
+function pintarRutasRecientes() {
+  const rutas = rutasRecientesGuardadas()
+    .map((r) => ({ origen: extremoGuardado(r.origen), destino: extremoGuardado(r.destino) }))
+    .filter((r) => r.origen && r.destino);
+  if (rutas.length === 0) return;
+  const lista = elemento("ul", "ruta-sugerencias ruta-recientes");
+  lista.appendChild(elemento("li", "grupo-sugerencias", t("grupo.recientes")));
+  rutas.forEach(({ origen, destino }) => {
+    const item = elemento("li");
+    const boton = elemento("button");
+    boton.type = "button";
+    const flecha = document.documentElement.dir === "rtl" ? "←" : "→";
+    boton.appendChild(elemento("span", "", `${etiquetaDeExtremo(origen)} ${flecha} ${etiquetaDeExtremo(destino)}`));
+    boton.addEventListener("click", () => abrirRutaMetro({ origen, destino }));
+    item.appendChild(boton);
+    lista.appendChild(item);
+  });
+  resultadoRuta.appendChild(lista);
+}
+
 // --- NÚMEROS DE PORTAL (CartoCiudad, por el backend) ---
 //
 // Lo único que no está en lugares.json. Solo cuando lo escrito lleva un

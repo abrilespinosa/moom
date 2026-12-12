@@ -18,9 +18,12 @@ const RUTAS = {
   planos: () => "#/planos",
   ajustes: () => "#/ajustes",
   // Con origen y destino cuando ya los hay; sin ellos, la vista vacía.
-  rutaMetro: (origen, destino) =>
+  // «/mapa» es la ruta elegida sobre el mapa en el móvil: una entrada propia
+  // del historial para que Volver y el gesto de atrás vuelvan a la lista de
+  // rutas en vez de salir del planificador y perderla (reportado 2026-12-11).
+  rutaMetro: (origen, destino, enMapa = false) =>
     origen && destino
-      ? `#/como-llegar/${encodeURIComponent(origen)}/${encodeURIComponent(destino)}`
+      ? `#/como-llegar/${encodeURIComponent(origen)}/${encodeURIComponent(destino)}${enMapa ? "/mapa" : ""}`
       : "#/como-llegar",
   busqueda: () => "#/",
 };
@@ -54,11 +57,12 @@ function leerRuta() {
     id: partes[1] ? decodeURIComponent(partes[1]) : null,
     // Solo la usa como-llegar, que lleva origen y destino.
     otroId: partes[2] ? decodeURIComponent(partes[2]) : null,
+    enMapa: partes[3] === "mapa",
   };
 }
 
 async function irADondeDigaLaRuta() {
-  const { tipo, id, otroId } = leerRuta();
+  const { tipo, id, otroId, enMapa } = leerRuta();
 
   if (tipo === "parada" && id) {
     // Hay que esperar a que estén las paradas: PARADAS_POR_ID se rellena de
@@ -96,6 +100,18 @@ async function irADondeDigaLaRuta() {
   }
 
   if (tipo === "como-llegar") {
+    // La misma ruta que ya está en pantalla, con o sin «/mapa»: es el gesto
+    // de atrás (o adelante) entre la lista y el mapa. Solo cambia el modo;
+    // volver a abrirla recalcularía y se perdería la tarjeta elegida.
+    if (
+      vistaVisibleAhora() === "rutaMetro" &&
+      estadoRuta.rutas.length > 0 &&
+      id === claveDeExtremo(estadoRuta.origen) &&
+      otroId === claveDeExtremo(estadoRuta.destino)
+    ) {
+      if (enMapa !== rutaEnMapa()) verRutaEnMapa(enMapa);
+      return;
+    }
     await esperarAQueCarguenLasParadas();
     const [origen, destino] = await Promise.all([extremoDeClave(id), extremoDeClave(otroId)]);
     abrirRutaMetro({ origen, destino });
