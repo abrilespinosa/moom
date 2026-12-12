@@ -222,6 +222,7 @@ async function calcularRutaMetro() {
   if (!origen || !destino) {
     limpiarRutaEnMapa();
     pintarMensajeRuta(t("ruta.eligeEstaciones"));
+    pintarRutasRecientes();
     return;
   }
   if (origen.tipo === "estacion" && destino.tipo === "estacion" && origen.parada.id === destino.parada.id) {
@@ -277,6 +278,7 @@ async function calcularRutaMetro() {
   estadoRuta.paseosOrigen = new Map(salidas.map((s) => [s.parada.id, s]));
   estadoRuta.paseosDestino = new Map(llegadas.map((s) => [s.parada.id, s]));
   estadoRuta.elegidaPorTi = false;
+  recordarRutaReciente(origen, destino);
   recibirRutas(datos);
 
   // Faltaban trenes en vivo por llegar: se piden todos y se reordena. Si
@@ -438,7 +440,6 @@ function pintarRutas() {
         }
         estadoRuta.abierta = clave;
         estadoRuta.elegidaPorTi = true;
-        pintarRutas();
         verRutaEnMapa(true);
         return;
       }
@@ -461,6 +462,8 @@ function pintarRutas() {
     resultadoRuta.appendChild(aviso);
   }
 
+  // Antes de encuadrar: el encuadre deja libre lo que tapa la hoja.
+  if (rutaEnMapa()) ajustarHojaAlResumen();
   const enMapa = rutas.find((ruta) => claveDeRuta(ruta) === estadoRuta.abierta) ?? rutas[0];
   if (enMapa) dibujarRutaEnMapa(enMapa);
 }
@@ -909,7 +912,7 @@ function limpiarRutaEnMapa() {
 // origen y destino son extremos (ver estadoRuta) o null para dejarlo vacío.
 async function abrirRutaMetro({ origen = null, destino = null } = {}) {
   // Siempre entra a pantalla completa, con los campos a la vista.
-  document.body.classList.remove("ruta-en-mapa");
+  quitarRutaDelMapa();
   const actual = vistaVisibleAhora();
   if (actual !== "rutaMetro") {
     vistaAntesDeRuta = actual;
@@ -962,6 +965,12 @@ botonIrDesde.addEventListener("click", () => {
 });
 
 botonVolverRuta.addEventListener("click", () => {
+  // Desde la ruta sobre el mapa, Volver es un paso atrás: a la lista de
+  // rutas, no fuera del planificador (decisión de Abril, 2026-12-11).
+  if (rutaEnMapa()) {
+    volverALaListaDeRutas();
+    return;
+  }
   // La ruta del mapa la borra mostrarVista() al salir, sea cual sea el camino.
   if (paradaAntesDeRuta) {
     const parada = paradaAntesDeRuta;
@@ -1022,7 +1031,16 @@ botonIntercambiar.addEventListener("click", () => {
 
 // La entrada principal (decisión de Abril, 2026-12-08): junto al buscador.
 // Sale desde tu estación más cercana si sabemos dónde estás.
-botonComoLlegar.addEventListener("click", () => irEnMetroA(null));
+// Si ya se había mirado una ruta en esta visita, vuelve a ella en vez de
+// empezar de cero: salir con Volver no debe hacerla perder (2026-12-11).
+botonComoLlegar.addEventListener("click", () => {
+  const { origen, destino } = estadoRuta;
+  if (origen && destino) {
+    abrirRutaMetro({ origen, destino });
+  } else {
+    irEnMetroA(null);
+  }
+});
 
 botonTachar.addEventListener("click", tacharEstacion);
 inputTachar.addEventListener("keydown", (evento) => {
@@ -1042,19 +1060,61 @@ function rutaEnMapa() {
 }
 
 function verRutaEnMapa(enMapa) {
-  document.body.classList.toggle("ruta-en-mapa", enMapa);
+  if (enMapa) {
+    document.body.classList.add("ruta-en-mapa");
+  } else {
+    quitarRutaDelMapa();
+  }
   panel.scrollTop = 0;
   vistaRutaMetro.scrollTop = 0;
+  if (enMapa) {
+    // A pantalla completa el mapa no se ve, pero sigue midiendo lo mismo: no
+    // haría falta. Se llama por si se giró el teléfono mientras tanto.
+    mapa.invalidateSize();
+    // Una entrada propia en el historial: el gesto de atrás vuelve a la
+    // lista (ver RUTAS.rutaMetro).
+    escribirRuta(RUTAS.rutaMetro(claveDeExtremo(estadoRuta.origen), claveDeExtremo(estadoRuta.destino), true));
+    // Repinta ya en modo mapa: mide la hoja con solo el resumen y encuadra.
+    pintarRutas();
+  }
   fijarEstadoHoja("recogida");
-  // A pantalla completa el mapa no se ve, pero sigue midiendo lo mismo: no
-  // haría falta. Se llama por si se giró el teléfono mientras tanto.
-  if (enMapa) mapa.invalidateSize();
+}
+
+// Al salir del planificador o volver a su pantalla completa. La altura a
+// medida de la hoja solo vale para el resumen de la ruta.
+function quitarRutaDelMapa() {
+  document.body.classList.remove("ruta-en-mapa");
+  document.body.style.removeProperty("--hoja-recogida");
+}
+
+// Sobre el mapa la hoja recogida mide lo que su contenido (el resumen y los
+// dos botones), no el 46 % de siempre: quedaba media pantalla en blanco
+// tapando el mapa, que es lo que se venía a ver. Como mucho el 60 %, por si
+// la ruta lleva tantas líneas que el resumen no cabe.
+// En px: alturaRecogidaEnPixeles() solo entiende vh y px.
+function ajustarHojaAlResumen() {
+  const acciones = document.getElementById("ruta-acciones-mapa");
+  const alto =
+    acciones.getBoundingClientRect().bottom -
+    panel.getBoundingClientRect().top +
+    parseFloat(getComputedStyle(panel).paddingBottom || 0);
+  document.body.style.setProperty("--hoja-recogida", `${Math.round(Math.min(alto, window.innerHeight * 0.6))}px`);
+  // Si la hoja ya estaba recogida (llegan las completas y cambia el
+  // resumen), se recoloca a la nueva altura.
+  if (posicionHoja === "recogida") fijarEstadoHoja("recogida");
+}
+
+// Se deshace la entrada «/mapa» del historial en vez de escribir otra: si
+// no, el gesto de atrás desde la lista volvería a llevar al mapa.
+function volverALaListaDeRutas() {
+  verRutaEnMapa(false);
+  if (leerRuta().enMapa) history.back();
 }
 
 function verPasosDeLaRuta() {
-  verRutaEnMapa(false);
+  volverALaListaDeRutas();
   document.querySelector(".ruta-tarjeta.abierta")?.scrollIntoView({ block: "start" });
 }
 
 document.getElementById("boton-ver-pasos").addEventListener("click", verPasosDeLaRuta);
-document.getElementById("boton-otras-rutas").addEventListener("click", () => verRutaEnMapa(false));
+document.getElementById("boton-otras-rutas").addEventListener("click", volverALaListaDeRutas);

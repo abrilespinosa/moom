@@ -889,7 +889,7 @@ function mostrarVista(nombre) {
   vistaAjustes.style.display = nombre === "ajustes" ? "flex" : "none";
   // La ruta sobre el mapa es un modo del planificador: al salir de él, se va.
   if (nombre !== "rutaMetro") {
-    document.body.classList.remove("ruta-en-mapa");
+    quitarRutaDelMapa();
   }
 
   colocarBuscador(nombre);

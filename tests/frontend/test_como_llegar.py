@@ -85,6 +85,9 @@ def test_rapidas_primero_luego_la_mejor_arriba_y_se_borra_al_volver(render):
         document.querySelectorAll(".ruta-cabecera")[2].click();
         const porDentro = document.querySelector(".ruta-tarjeta.abierta .ruta-pasillo small").textContent;
 
+        // Desde el mapa, Volver lleva a la lista; el segundo, fuera.
+        document.getElementById("boton-volver-ruta").click();
+        await esperarA(() => !location.hash.endsWith("/mapa"));
         document.getElementById("boton-volver-ruta").click();
         responder({{
             alAbrir, rapidas, completas, transbordo, porDentro,
@@ -484,3 +487,77 @@ def test_en_el_movil_las_rutas_van_a_pantalla_completa_y_la_elegida_al_mapa(rend
     }
     assert resultado["pasos"] == {"tapa": True, "tarjetas": 3, "pasos": True}
     assert resultado["alSalir"] is False
+
+
+def test_en_el_movil_volver_y_atras_desde_el_mapa_vuelven_a_la_lista(render):
+    """
+    Reportado por Abril (2026-12-11): Volver y el gesto de atrás, con la ruta
+    en el mapa, sacaban del planificador y la ruta se perdía. Ahora son un
+    paso atrás, a la lista; y «Cómo llegar» reabre la última ruta.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        panel.style.transition = "none";
+        location.hash = "#/como-llegar/est_4_323/cer_18001";
+        await esperarA(() => document.querySelectorAll(".ruta-tarjeta").length === 3);
+        const estado = () => ({
+          vista: document.body.dataset.vista,
+          mapa: rutaEnMapa(),
+          tarjetas: document.querySelectorAll(".ruta-tarjeta").length,
+        });
+
+        document.querySelectorAll(".ruta-cabecera")[1].click();
+        const enMapa = { ...estado(), hash: location.hash.endsWith("/mapa"),
+          // La hoja mide lo que el resumen, no el 46 % de siempre.
+          hojaAMedida: getComputedStyle(document.body).getPropertyValue("--hoja-recogida").trim().endsWith("px") };
+
+        history.back();
+        await esperarA(() => !rutaEnMapa());
+        const trasAtras = estado();
+
+        document.querySelectorAll(".ruta-cabecera")[1].click();
+        document.getElementById("boton-volver-ruta").click();
+        const trasVolver = estado();
+        await esperarA(() => !location.hash.endsWith("/mapa"));
+
+        document.getElementById("boton-volver-ruta").click();
+        await esperarA(() => document.body.dataset.vista === "busqueda");
+        document.getElementById("boton-como-llegar").click();
+        await esperarA(() => document.querySelectorAll(".ruta-tarjeta").length === 3);
+        responder({ enMapa, trasAtras, trasVolver,
+          reabierta: location.hash === "#/como-llegar/est_4_323/cer_18001" });
+    """, ventana=(500, 800))
+
+    lista = {"vista": "rutaMetro", "mapa": False, "tarjetas": 3}
+    assert resultado["enMapa"] == {"vista": "rutaMetro", "mapa": True, "tarjetas": 3, "hash": True, "hojaAMedida": True}
+    assert resultado["trasAtras"] == lista
+    assert resultado["trasVolver"] == lista
+    assert resultado["reabierta"] is True
+
+
+def test_las_rutas_recientes_salen_sin_destino_y_sin_portales(render):
+    """
+    Las tres últimas rutas, en localStorage, bajo los campos mientras falta
+    el destino. Un portal no se guarda nunca: suele ser tu casa.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        localStorage.removeItem("moom:rutas-recientes");
+        location.hash = "#/como-llegar/est_4_323/cer_18001";
+        await esperarA(() => document.querySelectorAll(".ruta-tarjeta").length === 3);
+
+        const portal = { tipo: "lugar", portal: true, nombre: "Calle Falsa 1", lat: 40.4, lon: -3.7, zona: null };
+        recordarRutaReciente(portal, { tipo: "aqui" });
+        const guardado = JSON.parse(localStorage.getItem("moom:rutas-recientes"));
+
+        location.hash = "#/como-llegar";
+        await esperarA(() => document.querySelector(".ruta-recientes button"));
+        const botones = [...document.querySelectorAll(".ruta-recientes button")].map((b) => b.textContent);
+        document.querySelector(".ruta-recientes button").click();
+        await esperarA(() => document.querySelectorAll(".ruta-tarjeta").length === 3);
+        responder({ guardado, botones, hash: location.hash });
+    """)
+
+    assert resultado["guardado"] == [{"origen": {"id": "est_4_323"}, "destino": {"id": "cer_18001"}}]
+    assert len(resultado["botones"]) == 1 and "→" in resultado["botones"][0]
+    assert resultado["hash"] == "#/como-llegar/est_4_323/cer_18001"
