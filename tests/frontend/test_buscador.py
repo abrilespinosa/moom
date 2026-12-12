@@ -62,7 +62,7 @@ def test_el_filtro_de_modo_recorta_los_resultados(render):
         await esperarA(() => resultados().length > 0);
 
         responder({
-          filtro: filtroActivo,
+          filtro: [...redesActivas].join(","),
           textos: resultados().map((li) => li.textContent.trim()),
         });
     """)

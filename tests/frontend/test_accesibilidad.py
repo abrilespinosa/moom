@@ -184,6 +184,8 @@ def test_accesibles_se_cruza_con_el_modo_en_vez_de_sustituirlo(render):
         const metroAcc = nombres();
 
         // Cruzado con urbano: no hay ninguna, porque la EMT no publica el dato.
+        // Metro se apaga antes: desde el 2026-12-10 los chips se suman.
+        document.querySelector('[data-filtro="METRO"]').click();
         document.querySelector('[data-filtro="EMT"]').click();
         const emtAcc = nombres();
 

@@ -237,7 +237,7 @@ const MAXIMO_LINEAS = 8;
 const MAXIMO_PARADAS = 12;
 
 function pasaElFiltroDeModo(elemento) {
-  if (filtroActivo !== "todos" && elemento.fuente !== filtroActivo) {
+  if (!redActiva(elemento.fuente)) {
     return false;
   }
 
@@ -744,12 +744,14 @@ function actualizarResultadosBusqueda() {
   const texto = inputBuscar.value.toLowerCase().trim();
   listaResultados.innerHTML = "";
 
-  // Con el chip de BiciMAD ninguna parada ni línea pasa el filtro: lo que se
-  // enseña son estaciones de bicis.
-  if (filtroActivo === "BICIMAD") {
+  // Con solo el chip de BiciMAD ninguna parada ni línea pasa el filtro: lo
+  // que se enseña son estaciones de bicis. Con BiciMAD y otras redes, las
+  // estaciones se mezclan con las paradas (decisión de Abril, 2026-12-10).
+  if (soloBicimad()) {
     pintarEstacionesBicimad(texto);
     return;
   }
+  const conBicis = redesActivas.has("BICIMAD");
 
   if (texto === "") {
     // Primero los favoritos, después lo cercano y al final lo reciente.
@@ -765,11 +767,25 @@ function actualizarResultadosBusqueda() {
     if (ubicacionUsuario) {
       // Sin repetir las que ya han salido como favoritas.
       const cercanas = paradasCercanas().filter((p) => !yaListadas.includes(p));
+      let fichas = cercanas.map((parada) => ({ parada, metros: distanciaEnMetros(ubicacionUsuario, parada) }));
 
-      if (cercanas.length > 0) {
-        listaResultados.appendChild(encabezadoDeGrupo(t("grupo.cerca")));
-        cercanas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
-        yaListadas = [...yaListadas, ...cercanas];
+      // Con BiciMAD marcada junto a otras redes, sus estaciones entran por
+      // distancia entre las paradas. Ocho y no cinco, como en la lista de
+      // solo bicis: si no, las bicis echaban de aquí a las paradas.
+      if (conBicis) {
+        const estaciones = (estacionesBicimadPorCercania(ubicacionUsuario, "") ?? []).slice(0, MAXIMO_ESTACIONES_BICIMAD);
+        fichas = [...fichas, ...estaciones.map((estacion) => ({ estacion, metros: distanciaEnMetros(ubicacionUsuario, estacion) }))]
+          .sort((a, b) => a.metros - b.metros)
+          .slice(0, MAXIMO_ESTACIONES_BICIMAD);
+      }
+
+      if (fichas.length > 0) {
+        const frescura = fichas.some((f) => f.estacion) ? frescuraBicimad() : "";
+        listaResultados.appendChild(encabezadoDeGrupo(frescura ? `${t("grupo.cerca")} · ${frescura}` : t("grupo.cerca")));
+        fichas.forEach((f) =>
+          listaResultados.appendChild(f.parada ? crearResultadoDeParada(f.parada) : crearResultadoBicimad(f.estacion))
+        );
+        yaListadas = [...yaListadas, ...fichas.filter((f) => f.parada).map((f) => f.parada)];
       }
     }
 
@@ -789,6 +805,12 @@ function actualizarResultadosBusqueda() {
       recientes.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
     }
 
+    // Sin ubicación no hay «Cerca de ti» en el que mezclarlas: las bicis van
+    // en su grupo de siempre, por cercanía al centro del mapa.
+    if (conBicis && !ubicacionUsuario) {
+      pintarEstacionesBicimad("");
+    }
+
     // La pista solo si no hay NINGÚN favorito guardado: con el filtro de red
     // puesto puede que no salga ninguno aquí, pero haberlos, los hay.
     if (FAVORITOS.paradas.size === 0 && FAVORITOS.lineas.size === 0) {
@@ -802,8 +824,13 @@ function actualizarResultadosBusqueda() {
 
   const lineas = buscarLineas(texto);
   const paradas = buscarParadas(texto);
+  const centroMapa = mapa.getCenter();
+  const estaciones = conBicis
+    ? (estacionesBicimadPorCercania(ubicacionUsuario ?? { lat: centroMapa.lat, lon: centroMapa.lng }, texto) ?? [])
+        .slice(0, MAXIMO_ESTACIONES_BICIMAD)
+    : [];
 
-  if (lineas.length === 0 && paradas.length === 0) {
+  if (lineas.length === 0 && paradas.length === 0 && estaciones.length === 0) {
     listaResultados.appendChild(encabezadoDeGrupo(t("grupo.sinResultados")));
     return;
   }
@@ -813,9 +840,12 @@ function actualizarResultadosBusqueda() {
     lineas.forEach((l) => listaResultados.appendChild(crearResultadoDeLinea(l)));
   }
 
-  if (paradas.length > 0) {
+  // Las estaciones de bici, en el mismo grupo y detrás: las paradas vienen
+  // ordenadas por lo bien que casan con lo escrito, y ellas, por cercanía.
+  if (paradas.length > 0 || estaciones.length > 0) {
     listaResultados.appendChild(encabezadoDeGrupo(t("grupo.paradas")));
     paradas.forEach((p) => listaResultados.appendChild(crearResultadoDeParada(p)));
+    estaciones.forEach((e) => listaResultados.appendChild(crearResultadoBicimad(e)));
   }
 }
 

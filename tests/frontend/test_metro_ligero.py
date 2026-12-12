@@ -27,9 +27,9 @@ def test_se_ve_como_metro_ligero_y_entra_en_el_planificador(render):
         const fichaLigero = crearResultadoDeParada(ligero);
         const fichaMetro = crearResultadoDeParada(metro);
 
-        filtroActivo = "METRO";
+        redesActivas.add("METRO");
         const pasaElFiltroMetro = pasaElFiltroDeModo(ligero);
-        filtroActivo = "todos";
+        redesActivas.clear();
 
         responder({
             icono: fichaLigero.querySelector("img").getAttribute("src"),
