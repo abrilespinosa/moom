@@ -252,6 +252,8 @@ function pintarInformacion() {
   contenidoInformacion.innerHTML = "";
 
   const titulo = document.createElement("h2");
+  titulo.id = "titulo-informacion";
+  titulo.tabIndex = -1;
   titulo.className = "informacion-titulo";
   titulo.textContent = t("info.planos");
   contenidoInformacion.appendChild(titulo);
@@ -347,7 +349,7 @@ botonInformacion.addEventListener("click", () => {
 });
 
 botonVolverInformacion.addEventListener("click", () => {
-  escribirRuta(vistaAntesDeInformacion === "ajustes" ? RUTAS.ajustes() : RUTAS.busqueda());
+  escribirRuta(rutaDeVista(vistaAntesDeInformacion));
   mostrarVista(vistaAntesDeInformacion);
   subtituloHeader.textContent =
     vistaAntesDeInformacion === "busqueda"
@@ -375,6 +377,6 @@ botonAjustes.addEventListener("click", () => {
 });
 
 botonVolverAjustes.addEventListener("click", () => {
-  escribirRuta(RUTAS.busqueda());
+  escribirRuta(rutaDeVista(vistaAntesDeAjustes));
   mostrarVista(vistaAntesDeAjustes);
 });

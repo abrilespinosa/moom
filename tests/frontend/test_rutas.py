@@ -88,3 +88,34 @@ def test_una_parada_que_ya_no_existe_no_rompe_nada(render):
 
     assert resultado["vista"] == "vista-busqueda"
     assert resultado["aviso"] is True, "no debe salir el aviso de conexión"
+
+
+def test_volver_de_ajustes_y_planos_conserva_la_direccion_de_la_parada(render):
+    """
+    Los Volver de Ajustes y Planos escribían siempre «#/», así que al regresar
+    a la parada la URL dejaba de ser la suya y recargar te sacaba de ella.
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        escribirEnBuscador("cibeles");
+        await esperarA(() => resultados().length > 0);
+        pulsarResultado();
+        await esperarA(() => vistaVisible() === "vista-llegadas");
+        const deLaParada = location.hash;
+
+        document.getElementById("boton-ajustes").click();
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        document.getElementById("boton-informacion").click();
+        await esperarA(() => vistaVisible() === "vista-informacion");
+        document.getElementById("boton-volver-informacion").click();
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        const trasPlanos = location.hash;
+        document.getElementById("boton-volver-ajustes").click();
+        await esperarA(() => vistaVisible() === "vista-llegadas");
+
+        responder({ deLaParada, trasPlanos, alVolver: location.hash });
+    """)
+
+    assert resultado["deLaParada"].startswith("#/parada/")
+    assert resultado["trasPlanos"] == "#/ajustes"
+    assert resultado["alVolver"] == resultado["deLaParada"]

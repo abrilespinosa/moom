@@ -913,6 +913,7 @@ function mostrarVista(nombre) {
     linea: "nombre-linea",
     incidencias: "titulo-incidencias",
     ajustes: "titulo-ajustes",
+    informacion: "titulo-informacion",
   };
   if (TITULO_DE_VISTA[nombre]) {
     queueMicrotask(() =>
@@ -932,6 +933,9 @@ function mostrarVista(nombre) {
   // La ruta dibujada solo tiene sentido con su panel delante: sin él, son
   // rayas de colores sobre el mapa que nadie sabe de dónde salen.
   if (nombre !== "rutaMetro") {
+    // Una respuesta de /ruta que llegue después de salir pintaría la ruta
+    // sobre otra vista: el número nuevo la descarta.
+    ultimoCalculoRuta++;
     limpiarRutaEnMapa();
   }
   if (planificadorVisible !== (nombre === "rutaMetro")) {

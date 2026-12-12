@@ -216,6 +216,10 @@ function rellenarEstacionesRuta() {
 }
 
 async function calcularRutaMetro() {
+  // El número sube ANTES de cualquier salida temprana: si no, un cálculo que
+  // termina sin pedir nada (falta un extremo) dejaba viva la respuesta del
+  // anterior, que llegaba y pintaba la ruta de un destino ya borrado.
+  const numero = ++ultimoCalculoRuta;
   pintarTachadas();
   const { origen, destino } = estadoRuta;
 
@@ -232,7 +236,6 @@ async function calcularRutaMetro() {
   }
 
   escribirRuta(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)));
-  const numero = ++ultimoCalculoRuta;
 
   if (origen.tipo === "aqui" && !ubicacionUsuario) {
     pedirUbicacionParaRuta();
@@ -995,16 +998,31 @@ botonVolverRuta.addEventListener("click", () => {
       elegirExtremo(campo, { tipo: "estacion", parada: estacion });
       return;
     }
-    estadoRuta[cual] = null;
+    // Al borrar un extremo que estaba elegido, la ruta que se enseñaba (o la
+    // que se estaba calculando) deja de valer: se quita y se invalida.
+    if (estadoRuta[cual]) {
+      estadoRuta[cual] = null;
+      calcularRutaMetro();
+    }
     pintarSugerencias(campo);
   });
   campo.addEventListener("focus", () => pintarSugerencias(campo));
   campo.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape") cerrarSugerencias();
-    // Flecha abajo baja a la lista, como en cualquier autocompletado.
-    if (evento.key === "ArrowDown" && !listaSugerencias.hidden) {
+    const opciones = listaSugerencias.hidden ? [] : [...listaSugerencias.querySelectorAll('[role="option"]')];
+    const activa = opciones.findIndex((o) => o.id === campo.getAttribute("aria-activedescendant"));
+    // Las flechas recorren las opciones en los dos sentidos, dando la vuelta.
+    if ((evento.key === "ArrowDown" || evento.key === "ArrowUp") && opciones.length) {
       evento.preventDefault();
-      listaSugerencias.querySelector("button")?.focus();
+      const paso = evento.key === "ArrowDown" ? 1 : -1;
+      const siguiente = activa === -1 ? (paso === 1 ? 0 : opciones.length - 1) : (activa + paso + opciones.length) % opciones.length;
+      opciones.forEach((o, i) => o.setAttribute("aria-selected", String(i === siguiente)));
+      campo.setAttribute("aria-activedescendant", opciones[siguiente].id);
+      opciones[siguiente].scrollIntoView({ block: "nearest" });
+    }
+    if (evento.key === "Enter" && activa !== -1) {
+      evento.preventDefault();
+      opciones[activa].click();
     }
   });
 });

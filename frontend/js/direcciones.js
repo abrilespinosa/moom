@@ -28,6 +28,17 @@ const RUTAS = {
   busqueda: () => "#/",
 };
 
+// La dirección de una vista a la que se VUELVE. Los Volver de Ajustes, Avisos
+// y Planos escribían siempre la de búsqueda, así que al regresar a una parada
+// la URL ya no era la suya y recargar te sacaba de ella (2026-12-09).
+function rutaDeVista(nombre) {
+  const parada = STOP_ID ?? STOP_ID_METRO ?? STOP_ID_CERCANIAS;
+  if (nombre === "llegadas" && parada) return RUTAS.parada(parada);
+  if (nombre === "linea" && lineaActual) return RUTAS.linea(lineaActual.id);
+  if (nombre === "ajustes") return RUTAS.ajustes();
+  return RUTAS.busqueda();
+}
+
 // Cuando la URL la escribimos nosotros no hay que volver a interpretarla: el
 // cambio de vista ya ha ocurrido. Sin esto, escribir la ruta dispararía
 // hashchange, que volvería a navegar, que volvería a escribirla.

@@ -3272,7 +3272,8 @@ body {
 }
 
 .ruta-sugerencias button:hover,
-.ruta-sugerencias button:focus-visible {
+.ruta-sugerencias button:focus-visible,
+.ruta-sugerencias button[aria-selected="true"] {
   background: var(--gris-superficie);
   outline: none;
 }
