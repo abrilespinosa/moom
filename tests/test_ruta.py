@@ -6,6 +6,7 @@ sustituyen por datos de mentira.
 
 import datetime
 import time
+import types
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,18 +20,21 @@ from backend.main import app
 cliente = TestClient(app)
 
 
+# Todos los tests de /ruta van con el reloj parado: miércoles 9-12-2026, 10:00
+# en Madrid (UTC+1). Antes leían la hora real y de noche, sin trenes ni la
+# 161, cambiaba la ruta: fallaron en CI a las 23:30 del 2026-12-09 y se
+# taparon con skips por hora, que de madrugada dejaban media suite sin
+# probar. /ruta solo lee la hora de ruta.time.time().
+AHORA = int(datetime.datetime(2026, 12, 9, 9, tzinfo=datetime.timezone.utc).timestamp())
+
+
+@pytest.fixture(autouse=True)
+def reloj_parado(monkeypatch):
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: AHORA))
+
+
 def _ahora_en_madrid():
-    # Sin tzdata en el entorno de los tests no se puede preguntar a zoneinfo:
-    # en diciembre Madrid va una hora por delante de UTC.
-    madrid = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
-    return madrid.date().isoformat(), madrid.hour * 3600 + madrid.minute * 60 + madrid.second
-
-
-def _de_noche(segundos):
-    # Dependen del reloj real: pasadas las 23:00 el último tren o autobús ya
-    # no llega dentro del día de servicio y la ruta cambia (sale aproximada o
-    # por otra línea). En CI falló a las 23:30 (2026-12-09).
-    return segundos >= 23 * 3600 or segundos <= 6 * 3600
+    return "2026-12-09", 10 * 3600
 
 
 @pytest.fixture
@@ -76,7 +80,7 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
     # Sol -> Pinar de Chamartín por la 1. El CRTM dice que pasa uno hacia
     # Pinar de Chamartín dentro de 30 s: la ruta sale en vivo, no aproximada.
     fecha, segundos = _ahora_en_madrid()
-    dentro_de_30 = datetime.datetime.fromtimestamp(time.time() + 30, datetime.timezone.utc).isoformat()
+    dentro_de_30 = datetime.datetime.fromtimestamp(AHORA + 30, datetime.timezone.utc).isoformat()
     monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [{
         "line": {"codLine": "4__1___"},
         "destination": "PINAR DE CHAMARTIN",
@@ -85,8 +89,6 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
     }])
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
     assert r.headers["cache-control"] == "no-store"
-    if _de_noche(segundos):
-        pytest.skip("de noche el último tren no sale en vivo")
     directa = r.json()["rutas"][0]
     tren = directa["pasos"][-1]
     assert tren["linea"]["numero"] == "1" and tren["enVivo"] and not directa["aproximada"]
@@ -98,8 +100,6 @@ def test_una_ruta_de_metro_con_su_tren_en_vivo(monkeypatch, sin_red):
 
 def test_si_el_crtm_no_contesta_la_ruta_sale_aproximada(monkeypatch, sin_red):
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
 
     def caido(cod):
         raise requests.ConnectionError("sin red")
@@ -113,8 +113,6 @@ def test_la_rapida_avisa_de_lo_pendiente_y_la_completa_lo_espera(monkeypatch, si
     # Un CRTM que tarda más que el plazo: la rápida no lo espera y lo dice;
     # la completa sí, y ya no queda nada pendiente.
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
     monkeypatch.setattr(ruta, "PLAZO_EN_VIVO", 0.05)
 
     def lento(cod):
@@ -143,9 +141,7 @@ def test_el_paseo_retrasa_la_salida(sin_red):
     # Con 10 minutos andando hasta Sol, ningún tren puede salir antes de que
     # llegues: el de dentro de un minuto ya no te sirve.
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
-    antes = time.time()
+    antes = AHORA
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha,
                                      "segundos": segundos, "andando": 600})
     tren = next(p for p in r.json()["rutas"][0]["pasos"] if p["tipo"] == "tren")
@@ -163,8 +159,6 @@ def test_con_la_1_cerrada_no_se_va_por_la_1(sin_red):
     # Sol -> Pinar de Chamartín es la 1 de punta a punta. Cerrada, hay que
     # dar la vuelta por otras.
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
     params = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos}
     lineas = lambda r: {p["linea"]["id"] for ruta in r.json()["rutas"] for p in ruta["pasos"] if p["tipo"] == "tren"}
     assert "METRO-4__1___" in lineas(cliente.get("/ruta", params=params))
@@ -176,8 +170,6 @@ def test_una_estacion_tachada_no_sale_en_ninguna_ruta(sin_red):
     # Bilbao está en la 1 entre Sol y Pinar de Chamartín. Se busca por nombre
     # para no depender del id.
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
     bilbao = next(i for i, p in PARADAS_POR_ID.items() if p["nombre"] == "Bilbao" and p["fuente"] == "METRO")
     params = {"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos,
               "tachadas": bilbao}
@@ -212,18 +204,11 @@ def test_los_cortes_se_validan(sin_red):
 SOL, PLAZA_DE_CASTILLA, PINAR_DE_CHAMARTIN = "est_90_58", "est_90_21", "est_4_263"
 
 
-def _metro_abierto():
-    fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
-    return fecha, segundos
-
-
 @pytest.mark.parametrize("paseo_a_plaza_de_castilla, sale_de", [(60, PLAZA_DE_CASTILLA), (2 * 3600, SOL)])
 def test_con_varias_salidas_gana_la_que_llega_antes(sin_red, paseo_a_plaza_de_castilla, sale_de):
     # Plaza de Castilla está en la 1 mucho más cerca de Pinar que Sol: a un
     # minuto andando gana; a dos horas, no.
-    fecha, segundos = _metro_abierto()
+    fecha, segundos = _ahora_en_madrid()
     origen = f"{SOL}:0,{PLAZA_DE_CASTILLA}:{paseo_a_plaza_de_castilla}"
     r = cliente.get("/ruta", params={"origen": origen, "destino": PINAR_DE_CHAMARTIN, "fecha": fecha, "segundos": segundos})
     mejor = r.json()["rutas"][0]
@@ -232,7 +217,7 @@ def test_con_varias_salidas_gana_la_que_llega_antes(sin_red, paseo_a_plaza_de_ca
 
 
 def test_la_llegada_cuenta_el_paseo_final(sin_red):
-    fecha, segundos = _metro_abierto()
+    fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": SOL, "destino": f"{PINAR_DE_CHAMARTIN}:300", "fecha": fecha, "segundos": segundos})
     ruta_ = r.json()["rutas"][0]
     assert ruta_["paseoFinal"] == 300
@@ -271,14 +256,12 @@ def test_el_autobus_en_vivo_de_la_emt_cuenta(sin_red, monkeypatch):
     de ser aproximado y sale a esa hora. La de otra línea y el 999999 (la EMT
     no sabe cuándo llega) no cuentan.
     """
-    import time
-
     from backend.planificador import cargar_emt
 
     # La 161 pasa por Avenida Valdemarín (EMT 1) hacia Moncloa: la ruta va por ella.
     assert any(p["linea"] == "EMT-161" and "1" in p["paradas"][:-1] for p in cargar_emt()["patrones"])
     # La subida puede ser en la parada de enfrente (la 8): responde en todas.
-    momento = time.time()
+    momento = AHORA
     cache = {}
     monkeypatch.setattr(ruta.emt_client, "_cache_paradas", cache)
 
@@ -292,8 +275,6 @@ def test_el_autobus_en_vivo_de_la_emt_cuenta(sin_red, monkeypatch):
 
     monkeypatch.setattr(ruta.emt_client, "obtener_llegadas_parada", llegadas)
     fecha, segundos = _ahora_en_madrid()
-    if _de_noche(segundos):
-        pytest.skip("de noche la 161 ya no pasa")
     r = cliente.get("/ruta", params={"origen": "1", "destino": "est_90_71", "fecha": fecha, "segundos": segundos})
     pasos = [p for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-161"]
     assert pasos and all(p["enVivo"] and not p["aproximado"] for p in pasos)
@@ -429,8 +410,6 @@ def test_sin_bicis_o_sin_anclajes_no_hay_trayecto(monkeypatch):
 
 def test_la_bici_va_aparte_y_nunca_entre_las_de_transporte(sin_red, monkeypatch):
     fecha, segundos = _ahora_en_madrid()
-    if 1.5 * 3600 <= segundos <= 6 * 3600:
-        pytest.skip("Metro cerrado a esta hora")
     params = {"origen": _metro("Lavapiés"), "destino": _metro("Tribunal"), "fecha": fecha, "segundos": segundos}
     # Sin BiciMAD (el sin_red lo deja caído): ninguna ruta en bici.
     assert cliente.get("/ruta", params=params).json()["rutasBici"] == []
@@ -487,7 +466,5 @@ def test_un_reloj_de_movil_desviado_sigue_dando_ruta(sin_red):
     """Con el reloj 40 min adelantado, antes la medianoche redondeada caía en
     otra hora; ahora sale de la fecha y la ruta se calcula igual."""
     fecha, segundos = _ahora_en_madrid()
-    if segundos < 3600:
-        pytest.skip("justo tras la medianoche el desfase cambiaría de día")
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos + 40 * 60})
     assert r.status_code == 200
