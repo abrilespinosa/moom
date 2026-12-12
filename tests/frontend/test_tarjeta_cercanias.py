@@ -42,7 +42,7 @@ def test_cada_tren_dice_si_va_tarde_si_no_esta_confirmado_o_si_no_viene(render):
     assert puntual == {"tachada": None, "hora": "09:10", "nota": None, "tachadaEnRojo": None}
 
     assert sin_dato["tachada"] is None and sin_dato["hora"] == "09:15"
-    assert sin_dato["nota"] == "Programado · sin confirmar"
+    assert sin_dato["nota"] == "Según horario"
 
     assert cancelado["tachada"].endswith("09:15") and cancelado["hora"] is None
     assert cancelado["nota"] == "Cancelado"

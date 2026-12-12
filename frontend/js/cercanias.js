@@ -32,7 +32,7 @@ function esperaCercanias(segundosEpoch) {
 // menos de una hora («7 min»), y si no, como hora. Cuatro casos:
 //   en hora      17:50
 //   con retraso  ~17:42~ 17:47 / Retraso de 5 min      (tachada en rojo)
-//   sin directo  17:50 / Programado · sin confirmar
+//   sin directo  17:50 / Según horario
 //   no viene     ~17:50~ / Cancelado  (o «No para aquí»)
 function crearTarjetaCercanias(tren) {
   const item = document.createElement("li");
