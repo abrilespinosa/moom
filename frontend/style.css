@@ -1706,13 +1706,13 @@ body {
      está «Cómo llegar» y se pisaban. 32px y no 8 por debajo: entre medias va
      la atribución del mapa, que la licencia obliga a dejar a la vista. Con
      su material de botón flotante, que
-     aquí va sobre el mapa. «bottom» lo ignora el navegador porque top y
-     height ya lo fijan, así que el bottom en línea de fijarEstadoHoja no le
-     afecta. */
+     aquí va sobre el mapa. Aquí no baja con la hoja mínima: cuelga del
+     buscador, así que se anula el transform que le pone fijarEstadoHoja. */
   #buscador-flotante #controles-mapa {
     position: absolute;
     top: calc(100% + 32px);
     bottom: auto;
+    transform: none;
     inset-inline-end: auto;
     right: 0;
     /* Colgando del buscador van en FILA, la ubicación a la derecha: en
@@ -1786,7 +1786,12 @@ body {
     /* Más difusa y menos oscura que una sombra normal: la hoja tiene que
        parecer apoyada sobre el mapa, no recortada encima de él. */
     box-shadow: 0 -1px 3px rgba(31, 41, 55, 0.05),
-      0 -12px 40px rgba(31, 41, 55, 0.12);
+      0 -12px 40px rgba(31, 41, 55, 0.12),
+      /* Una copia maciza de la hoja 40px más abajo: al estirarla por encima
+         del tope (panel.js, ESTIRON_MAXIMO) se despega del borde inferior, y
+         sin esto asomaba el mapa por debajo. Una sombra no recorta ni añade
+         scroll, que es lo que haría un ::after dentro del panel. */
+      0 40px 0 var(--superficie);
     z-index: 1000; /* por encima de los controles de Leaflet */
     transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -1884,12 +1889,11 @@ body {
     right: 16px;
     z-index: 999;
 
-    /* Sin transición sobre "bottom" a propósito. Es una propiedad de layout,
-       y este botón arrastra un backdrop-filter de 20px: animarla obligaría a
-       recomponer el desenfoque en cada fotograma. Y no se gana nada, porque
-       "bottom" aquí solo cambia al cruzar el punto de ruptura o al girar el
-       teléfono —no sigue a la hoja durante el arrastre—, que es un momento
-       en el que la pantalla entera se recoloca de todas formas. */
+    /* En la hoja mínima bajan con ella (fijarEstadoHoja pone la variable).
+       Con transform y no con "bottom": "bottom" es de layout, y este botón
+       arrastra un backdrop-filter de 20px que habría que recomponer en cada
+       fotograma. La transición está abajo, junto a la de opacidad. */
+    transform: translateY(var(--bajada-controles, 0px));
   }
 
   /* Con la hoja desplegada, fuera el zoom y los botones del mapa: el borde
@@ -1906,6 +1910,12 @@ body {
   .leaflet-control-zoom,
   #controles-mapa {
     transition: opacity 150ms ease, visibility 150ms;
+  }
+
+  /* Misma duración y curva que la hoja (#panel): bajan juntas. */
+  #controles-mapa {
+    transition: opacity 150ms ease, visibility 150ms,
+      transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   /* Los botones van a la derecha en cualquier idioma (right y no
@@ -2219,6 +2229,7 @@ body {
      cambio casi instantáneo, pero sigue habiendo transición para que el
      cambio de posición no parezca un salto de la pantalla entera. */
   #panel,
+  #controles-mapa,
   #boton-ubicacion {
     transition-duration: 0.08s !important;
   }

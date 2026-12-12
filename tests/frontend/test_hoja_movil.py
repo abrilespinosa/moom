@@ -21,6 +21,10 @@ GESTO = """
     // setPointerCapture exige un puntero activo de verdad; uno sintético no lo es.
     cabecera.setPointerCapture = () => {};
     cabecera.releasePointerCapture = () => {};
+    // Los gestos sintéticos van seguidos, sin un fotograma entre medias: con la
+    // transición puesta, el siguiente agarraría la hoja donde se VE (aún en el
+    // sitio de antes), que es lo correcto para un dedo pero no lo que se prueba.
+    panel.style.transition = "none";
 """
 
 
@@ -137,6 +141,7 @@ def test_un_arrastre_largo_desde_arriba_llega_hasta_abajo(render):
 # Toques sintéticos sobre la lista: Chrome sí deja construir Touch y
 # TouchEvent, y el manejador solo lee clientX/clientY.
 TOQUE = """
+    panel.style.transition = "none";  // ver GESTO
     const lista = document.getElementById("vista-busqueda");
     const r = lista.getBoundingClientRect();
     const x = r.left + 60, y = r.top + 40;
@@ -226,9 +231,16 @@ def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
     (reportado el 2026-12-08). En la búsqueda cuelga del buscador; en las
     otras vistas vuelve a flotar sobre el mapa. Desde el 2026-12-09 el de
     accesibilidad va con él.
+
+    Desde el 2026-12-10 (#77) la hoja desplegada SÍ los oculta, en la búsqueda
+    también (lo vigila test_con_la_hoja_desplegada_no_hay_botones_del_mapa_encima).
+    Este test seguía diciendo True porque el fundido de ocultar no avanzaba en
+    headless; con la transición apagada se ve el estado real.
     """
     resultado = render("""
         panel.style.transition = "none";
+        // Su fundido al volver a verse no avanza en headless (ver CLAUDE.md).
+        document.getElementById("controles-mapa").style.transition = "none";
         // Los dos botones del mapa van juntos: ubicación y accesibilidad.
         const botones = ["boton-ubicacion", "filtro-accesibles"].map((id) => document.getElementById(id));
         const aLaVista = () => botones.every((boton) => {
@@ -248,7 +260,7 @@ def test_con_la_hoja_desplegada_el_boton_de_ubicacion_sigue_a_la_vista(render):
     """, ventana=MOVIL)
 
     assert resultado == {
-        "minima": True, "recogida": True, "desplegada": True, "fueraDeLaBusqueda": True,
+        "minima": True, "recogida": True, "desplegada": False, "fueraDeLaBusqueda": True,
     }
 
 
@@ -341,3 +353,111 @@ def test_con_la_hoja_desplegada_no_hay_botones_del_mapa_encima(render):
 
     assert resultado["desplegada"] == {"encima": [], "visibles": []}
     assert resultado["recogida"] == {"encima": [], "visibles": [".leaflet-control-zoom", "#controles-mapa"]}
+
+
+# Reloj de mentira para la velocidad del gesto: los eventos sintéticos salen
+# todos en el mismo milisegundo.
+RELOJ = """
+    let ms = 0;
+    performance.now = () => ms;
+"""
+
+
+def test_un_golpe_rapido_da_un_paso_y_el_mismo_recorrido_lento_no(render):
+    resultado = render(GESTO + RELOJ + """
+        const gesto = (duracion) => {
+          fijarEstadoHoja("recogida");
+          ms += 1000;
+          puntero("pointerdown", 0);
+          ms += duracion; puntero("pointermove", -40);
+          ms += 10; puntero("pointerup", -40);
+          return posicionHoja;
+        };
+        responder({ rapido: gesto(20), lento: gesto(800) });
+    """, ventana=MOVIL)
+
+    assert resultado == {"rapido": "desplegada", "lento": "recogida"}
+
+
+def test_agarrar_la_hoja_en_marcha_no_la_hace_saltar(render):
+    """
+    Con la transición en curso, el transform en línea ya dice el destino; el
+    arrastre tiene que empezar desde donde se ve. En headless las transiciones
+    no avanzan, así que lo que se ve es el punto de partida (la recogida).
+    """
+    resultado = render(GESTO + """
+        panel.style.transition = "";
+        await esperarA(() => true);
+        const recogida = desplazamientoDe("recogida");
+        fijarEstadoHoja("desplegada");
+        puntero("pointerdown", 0);
+        puntero("pointermove", 0);
+        const visto = new DOMMatrixReadOnly(panel.style.transform).m42;
+        responder({ salto: Math.round(Math.abs(visto - recogida)) });
+    """, ventana=MOVIL)
+
+    assert resultado == {"salto": 0}
+
+
+def test_pasado_el_tope_la_hoja_se_estira_poco_y_vuelve(render):
+    resultado = render(GESTO + """
+        fijarEstadoHoja("desplegada");
+        puntero("pointerdown", 0);
+        puntero("pointermove", -300);
+        const estirada = new DOMMatrixReadOnly(panel.style.transform).m42;
+        puntero("pointerup", -300);
+        responder({
+          estiraAlgo: estirada < -5,
+          pocoYAcotado: estirada >= -ESTIRON_MAXIMO,
+          vuelve: new DOMMatrixReadOnly(panel.style.transform).m42,
+          posicion: posicionHoja,
+        });
+    """, ventana=MOVIL)
+
+    assert resultado == {"estiraAlgo": True, "pocoYAcotado": True, "vuelve": 0, "posicion": "desplegada"}
+
+
+def test_un_segundo_dedo_en_la_banda_no_reinicia_el_arrastre(render):
+    resultado = render(GESTO + """
+        puntero("pointerdown", 0);
+        puntero("pointermove", -50);
+        const antes = panel.style.transform;
+        puntero("pointerdown", -200);  // otro dedo, más arriba
+        puntero("pointermove", -50);
+        responder({ igual: panel.style.transform === antes });
+    """, ventana=MOVIL)
+
+    assert resultado == {"igual": True}
+
+
+def test_la_banda_se_reduce_al_llegar_arriba_y_no_al_salir(render):
+    resultado = render(GESTO + """
+        panel.style.transition = "";
+        await esperarA(() => true);
+        fijarEstadoHoja("desplegada");
+        const alSalir = panel.classList.contains("desplegada");
+        await esperarA(() => panel.classList.contains("desplegada"));
+        fijarEstadoHoja("recogida");
+        responder({ alSalir, alBajarSeQuitaYa: !panel.classList.contains("desplegada") });
+    """, ventana=MOVIL)
+
+    assert resultado == {"alSalir": False, "alBajarSeQuitaYa": True}
+
+
+def test_en_la_minima_los_botones_bajan_con_transform(render):
+    resultado = render("""
+        panel.style.transition = "none";
+        mostrarVista("informacion");
+        const controles = document.getElementById("controles-mapa");
+        controles.style.transition = "none";
+        const bottomCss = getComputedStyle(controles).bottom;
+        fijarEstadoHoja("minima");
+        const enMinima = {
+          bottom: getComputedStyle(controles).bottom === bottomCss,
+          baja: new DOMMatrixReadOnly(getComputedStyle(controles).transform).m42 > 0,
+        };
+        fijarEstadoHoja("recogida");
+        responder({ ...enMinima, vuelve: new DOMMatrixReadOnly(getComputedStyle(controles).transform).m42 });
+    """, ventana=MOVIL)
+
+    assert resultado == {"bottom": True, "baja": True, "vuelve": 0}

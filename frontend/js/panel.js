@@ -274,18 +274,63 @@ function colocarHoja(desplazamiento) {
   panel.style.transform = `translateY(${desplazamiento}px)`;
 }
 
+// La banda se reduce a la raya al desplegar (#panel.desplegada en el CSS).
+// Si la clase se pone al empezar a subir, la cabecera pierde ~18px de golpe y
+// el contenido da un brinco mientras la hoja aún se desliza: se pone al
+// LLEGAR. Al bajar se quita en el acto, porque la banda tiene que crecer
+// antes de que se vea entera. El temporizador es el respaldo de transitionend,
+// que no llega si la transición se corta o no llega a empezar.
+let esperaBanda = null;
+
+function reducirBandaAlLlegar(desplegada) {
+  clearTimeout(esperaBanda);
+  panel.removeEventListener("transitionend", alLlegarLaHoja);
+  if (!desplegada) {
+    panel.classList.remove("desplegada");
+    return;
+  }
+  // getAnimations fuerza el cálculo de estilos, ya con el transform nuevo
+  // escrito: si no hay transición en marcha (ya estaba ahí, o transition:
+  // none), no hay a qué esperar.
+  if (panel.getAnimations().length === 0) {
+    panel.classList.add("desplegada");
+    return;
+  }
+  panel.addEventListener("transitionend", alLlegarLaHoja);
+  esperaBanda = setTimeout(alLlegarLaHoja, 400);
+}
+
+function alLlegarLaHoja(evento) {
+  if (evento && (evento.target !== panel || evento.propertyName !== "transform")) {
+    return; // transiciones de los hijos (fichas, botones) que suben hasta aquí
+  }
+  clearTimeout(esperaBanda);
+  panel.removeEventListener("transitionend", alLlegarLaHoja);
+  panel.classList.toggle("desplegada", posicionHoja === "desplegada");
+}
+
 function fijarEstadoHoja(posicion) {
   posicionHoja = posicion;
-  panel.classList.toggle("desplegada", posicion === "desplegada");
   // Desplegada, el borde de la hoja sube hasta el zoom y los botones del
   // mapa y se montaban encima (reportado el 2026-12-10). Ahí del mapa queda
   // una franja, así que se ocultan (CSS) y vuelven al bajarla.
   document.body.classList.toggle("hoja-desplegada", posicion === "desplegada");
-  colocarHoja(desplazamientoDe(posicion));
+  // Las medidas se leen ANTES de escribir el transform: leer estilos después
+  // obliga al navegador a resolverlos en el acto, y si en ese momento la hoja
+  // aún llevara .arrastrando (transition: none) el cambio se aplicaría de
+  // golpe, sin animación.
+  const desplazamiento = desplazamientoDe(posicion);
+  const bajadaControles =
+    posicion === "minima" ? alturaRecogidaEnPixeles() - alturaMinimaEnPixeles() : 0;
+  colocarHoja(desplazamiento);
   // Los botones del mapa van pegados encima de la hoja recogida (CSS). En la
-  // mínima se quedarían flotando a media pantalla, así que bajan con ella.
-  controlesMapa.style.bottom =
-    posicion === "minima" ? `${alturaMinimaEnPixeles() + 16}px` : "";
+  // mínima se quedarían flotando a media pantalla, así que bajan con ella, con
+  // un transform y la misma curva que la hoja (CSS). Antes era `bottom`, sin
+  // transición: saltaban de golpe mientras la hoja tardaba 280ms en bajar. La
+  // variable se pone en el propio contenedor, no en <body>, para que el
+  // recálculo de estilos se quede en sus dos botones.
+  controlesMapa.style.setProperty("--bajada-controles", `${bajadaControles}px`);
+  reducirBandaAlLlegar(posicion === "desplegada");
 }
 
 // Un paso arriba (+1) o abajo (-1), sin salirse de los extremos.
@@ -325,23 +370,52 @@ function empezarArrastreHoja(y) {
   arrastreHoja = {
     yInicial: y,
     posicionInicial: posicionHoja,
-    desplazamientoInicial: desplazamientoDe(posicionHoja),
+    // Desde donde se VE la hoja, no desde su posición de reposo: si se agarra
+    // a mitad de la transición, el transform en línea ya dice el destino y la
+    // hoja saltaba hasta él antes de seguir al dedo. El calculado da el valor
+    // de este fotograma. Se lee antes de .arrastrando, que corta la transición.
+    desplazamientoInicial: new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42,
+    muestras: [{ y, t: performance.now() }],
   };
   panel.classList.add("arrastrando");
 }
 
+// Pasado un tope, la hoja sigue al dedo cada vez menos y nunca más de
+// ESTIRON_MAXIMO px: un tope seco se siente como una pared invisible.
+const ESTIRON_MAXIMO = 40;
+
+function estiron(exceso) {
+  return ESTIRON_MAXIMO * (1 - Math.exp(-exceso / 120));
+}
+
 function moverArrastreHoja(y) {
   const recorrido = y - arrastreHoja.yInicial;
+  const crudo = arrastreHoja.desplazamientoInicial + recorrido;
+  const tope = desplazamientoDe("minima");
 
-  // Acotado a los topes: sin esto la hoja se puede arrastrar fuera de la
-  // pantalla por arriba o por abajo.
-  const desplazamiento = Math.min(
-    Math.max(arrastreHoja.desplazamientoInicial + recorrido, 0),
-    desplazamientoDe("minima")
-  );
+  let desplazamiento = crudo;
+  if (crudo < 0) desplazamiento = -estiron(-crudo);
+  else if (crudo > tope) desplazamiento = tope + estiron(crudo - tope);
+
+  // Solo las muestras de los últimos 100ms: la velocidad al soltar es la del
+  // final del gesto, no la media de todo el arrastre.
+  const ahora = performance.now();
+  arrastreHoja.muestras.push({ y, t: ahora });
+  arrastreHoja.muestras = arrastreHoja.muestras.filter((m) => ahora - m.t <= 100);
 
   colocarHoja(desplazamiento);
 }
+
+// px/ms al soltar. 0 si no hay tiempo entre muestras (no se puede saber).
+function velocidadAlSoltar(y) {
+  const primera = arrastreHoja.muestras[0];
+  const tiempo = performance.now() - primera.t;
+  return tiempo > 0 ? (y - primera.y) / tiempo : 0;
+}
+
+// Por encima de esto (px/ms) un golpe cuenta como un paso aunque recorra poco:
+// en una hoja de iOS basta un toque rápido, no hace falta arrastrar 60px.
+const VELOCIDAD_DE_GOLPE = 0.11;
 
 // Devuelve el recorrido, para que la banda sepa si fue toque o arrastre.
 function soltarArrastreHoja(y) {
@@ -356,13 +430,20 @@ function soltarArrastreHoja(y) {
   let destino = POSICIONES_HOJA.reduce((mejor, p) =>
     Math.abs(desplazamientoDe(p) - soltada) < Math.abs(desplazamientoDe(mejor) - soltada) ? p : mejor
   );
-  if (Math.abs(recorrido) > 60 && destino === arrastreHoja.posicionInicial) {
+  const velocidad = velocidadAlSoltar(y);
+  // Un golpe rápido en el mismo sentido que el recorrido (más de 8px, que es
+  // el temblor de un toque) da el paso igual que un arrastre de 60px.
+  const golpe = Math.abs(velocidad) > VELOCIDAD_DE_GOLPE && Math.abs(recorrido) > 8 &&
+    Math.sign(velocidad) === Math.sign(recorrido);
+  if ((Math.abs(recorrido) > 60 || golpe) && destino === arrastreHoja.posicionInicial) {
     destino = posicionVecina(destino, recorrido < 0 ? 1 : -1);
-  } else if (Math.abs(recorrido) <= 60) {
+  } else if (Math.abs(recorrido) <= 60 && !golpe) {
     destino = arrastreHoja.posicionInicial;
   }
-  fijarEstadoHoja(destino);
+  // Primero se quita .arrastrando y luego se coloca: al revés, la hoja iba a
+  // su sitio con la transición todavía apagada si algo leía estilos entre medias.
   terminarArrastreHoja();
+  fijarEstadoHoja(destino);
   return recorrido;
 }
 
@@ -370,6 +451,10 @@ cabeceraPanel.addEventListener("pointerdown", (evento) => {
   // En táctil un arrastre a veces NO trae click: sin esto, el aviso se
   // quedaba puesto y se tragaba el siguiente toque.
   ultimoGestoFueArrastre = false;
+  // Un segundo dedo sobre la banda reiniciaba yInicial y la hoja pegaba un salto.
+  if (arrastreHoja) {
+    return;
+  }
   if (!consultaMovil.matches || esDelBotonDeAjustes(evento) || hojaAPantallaCompleta()) {
     return; // en escritorio la cabecera no es un tirador
   }
@@ -468,8 +553,9 @@ function soltarToqueLista(evento) {
 panel.addEventListener("touchend", soltarToqueLista);
 panel.addEventListener("touchcancel", () => {
   if (toqueLista?.decidido && arrastreHoja) {
-    fijarEstadoHoja(arrastreHoja.posicionInicial);
+    const posicion = arrastreHoja.posicionInicial;
     terminarArrastreHoja();
+    fijarEstadoHoja(posicion);
   }
   toqueLista = null;
 });
@@ -480,8 +566,9 @@ panel.addEventListener("touchcancel", () => {
 // responder hasta el siguiente toque.
 cabeceraPanel.addEventListener("pointercancel", () => {
   if (arrastreHoja) {
-    fijarEstadoHoja(arrastreHoja.posicionInicial);
+    const posicion = arrastreHoja.posicionInicial;
     terminarArrastreHoja();
+    fijarEstadoHoja(posicion);
   }
 });
 
@@ -504,12 +591,12 @@ consultaMovil.addEventListener("change", (evento) => {
   if (evento.matches) {
     fijarEstadoHoja("recogida");
   } else {
-    controlesMapa.style.bottom = "";
+    controlesMapa.style.removeProperty("--bajada-controles");
     // En escritorio el panel no se desplaza, así que se quita el transform en
     // línea: si no, al volver a móvil quedaría fijado un desplazamiento
     // medido con la ventana de otro tamaño.
     panel.style.removeProperty("transform");
-    panel.classList.remove("desplegada");
+    reducirBandaAlLlegar(false);
   }
 
   mapa.invalidateSize();
