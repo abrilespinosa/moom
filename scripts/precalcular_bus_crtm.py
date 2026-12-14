@@ -23,9 +23,12 @@ de su service_id en "nombres_servicio".
 
 import csv
 import json
+import math
 import os
+import statistics
+from collections import Counter
 
-from backend.gtfs_loader import DIRECTORIO_PRECALCULADO
+from backend.gtfs_loader import DIRECTORIO_PRECALCULADO, cargar_todas_las_paradas
 
 CARPETA = "backend/data/crtm"
 SALIDA = os.path.join(DIRECTORIO_PRECALCULADO, "planificador_crtm.json")
@@ -40,6 +43,13 @@ def _segundos(hora):
 def _filas(nombre):
     with open(f"{CARPETA}/{nombre}", encoding="utf-8") as archivo:
         yield from csv.DictReader(archivo)
+
+
+def _km(a, b):
+    """En línea recta. Un grado de longitud en Madrid mide 0,76 de uno de latitud."""
+    dy = (a["lat"] - b["lat"]) * 111.2
+    dx = (a["lon"] - b["lon"]) * 111.2 * math.cos(math.radians(40.4))
+    return math.hypot(dx, dy)
 
 
 def precalcular():
@@ -61,7 +71,7 @@ def precalcular():
     nombres_servicio = sorted({servicio for _, servicio in viajes.values()})
     indice_servicio = {s: i for i, s in enumerate(nombres_servicio)}
 
-    patrones = {}
+    por_patron = {}
     for viaje, paradas in paradas_de.items():
         if viaje not in viajes:
             continue
@@ -69,9 +79,60 @@ def precalcular():
         linea, servicio = viajes[viaje]
         cero = paradas[0][2]
         perfil = tuple(h - cero for _, _, h in paradas)
-        patron = patrones.setdefault((linea, tuple(p for _, p, _ in paradas)), {"perfiles": {}, "viajes": []})
-        n = patron["perfiles"].setdefault(perfil, len(patron["perfiles"]))
-        patron["viajes"].append([cero, n, indice_servicio[servicio]])
+        por_patron.setdefault((linea, tuple(p for _, p, _ in paradas)), []).append(
+            (cero, perfil, indice_servicio[servicio])
+        )
+
+    # 954 de los 49.398 viajes del volcado del 29-07-2026 traen la MISMA hora
+    # en todas sus paradas (p. ej. la 713 y la 430): el planificador decía
+    # «0 min» de autobús. Su salida sí vale; lo que tarda se toma del perfil
+    # más usado de su mismo patrón.
+    #
+    # Si el patrón no tiene ninguno bueno (480 viajes; la N204, la 199A, la
+    # 640, la 666, la 667, la 669A, la 911 y la 912 enteras), se estima por
+    # distancia en línea recta con la velocidad mediana de los viajes buenos
+    # (108 s/km en este volcado, ~33 km/h) y el patrón va "estimada": el
+    # planificador lo enseña como aproximado. Decisión de Abril, 2026-12-14:
+    # mejor un «≈» que quitar esas líneas. Medido sobre los viajes buenos
+    # enteros: mediana sin sesgo, pero del −46 % al +65 % entre p10 y p90.
+    # Recta con término por parada no sirvió (coeficientes absurdos).
+    paradas = {p["id"]: p for p in cargar_todas_las_paradas()}
+
+    def km_de(secuencia):
+        return [_km(paradas[a], paradas[b]) for a, b in zip(secuencia, secuencia[1:])]
+
+    # Un perfil por patrón, el más usado: contar cada perfil distinto pesa
+    # de más los urbanos con muchas variantes, más lentos (salía 142 s/km).
+    muestras = []
+    for (_, secuencia), lista in por_patron.items():
+        buenos = Counter(perfil for _, perfil, _ in lista if perfil[-1] > 0)
+        if buenos and all(p in paradas for p in secuencia) and sum(km_de(secuencia)) > 0.5:
+            muestras.append(buenos.most_common(1)[0][0][-1] / sum(km_de(secuencia)))
+    segundos_por_km = statistics.median(muestras)
+
+    patrones = {}
+    estimados = descartados = 0
+    for clave, lista in por_patron.items():
+        buenos = Counter(perfil for _, perfil, _ in lista if perfil[-1] > 0)
+        patron = {"perfiles": {}, "viajes": []}
+        if not buenos and len(clave[1]) > 1:
+            if not all(p in paradas for p in clave[1]):
+                descartados += len(lista)
+                continue
+            acumulado, perfil = 0, [0]
+            for km in km_de(clave[1]):
+                acumulado += km * segundos_por_km
+                perfil.append(round(acumulado))
+            buenos = Counter({tuple(perfil): 1})
+            patron["estimada"] = True
+            estimados += len(lista)
+        for cero, perfil, servicio in lista:
+            if perfil[-1] == 0 and len(perfil) > 1:
+                perfil = buenos.most_common(1)[0][0]
+            n = patron["perfiles"].setdefault(perfil, len(patron["perfiles"]))
+            patron["viajes"].append([cero, n, servicio])
+        patrones[clave] = patron
+    print(f"{estimados} viajes estimados a {segundos_por_km:.0f} s/km; {descartados} descartados (paradas sin coordenadas)")
 
     resultado = [
         {
@@ -79,6 +140,7 @@ def precalcular():
             "paradas": list(secuencia),
             "perfiles": [list(p) for p in patron["perfiles"]],
             "viajes": sorted(patron["viajes"]),
+            **({"estimada": True} if patron.get("estimada") else {}),
         }
         for (linea, secuencia), patron in sorted(patrones.items())
     ]
