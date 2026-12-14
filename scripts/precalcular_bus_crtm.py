@@ -60,6 +60,40 @@ def _bueno(perfil):
     return len(perfil) == 1 or (perfil[-1] > 0 and all(a <= b for a, b in zip(perfil, perfil[1:])))
 
 
+# Más de una hora entre dos paradas seguidas a menos de esto no es un tramo:
+# es el autobús parado. Medido en el volcado del 29-07-2026: los 27 saltos
+# así van a ≤ 4,6 km/h y los 224 reales (expresos como la 337, 35 km en
+# 80 min) a ≥ 6,9 km/h.
+VELOCIDAD_MINIMA = 5  # km/h
+
+
+def _trozos(secuencia, horas, paradas):
+    """
+    [(desde, hasta)] en que se parte un viaje del CRTM, arreglando antes
+    `horas` en su sitio. Dos defectos del volcado:
+
+    - Una parada suelta con la hora de otra vuelta (la 529H pasa por una a
+      las 23:38:54 entre las 00:38 y las 00:40; 96 paradas así): toma la
+      hora intermedia entre sus vecinas.
+    - Varias vueltas del mismo autobús en un solo trip_id (la 551 sale a las
+      05:00, vuelve a su cabecera y sigue a las 15:00; el planificador decía
+      que estabas nueve horas en el autobús): se parte en el hueco. Un trozo
+      de una sola parada (la espera en cabecera antes de salir) se tira.
+    """
+    for k in range(1, len(horas) - 1):
+        if not horas[k - 1] <= horas[k] <= horas[k + 1] and horas[k - 1] <= horas[k + 1]:
+            horas[k] = (horas[k - 1] + horas[k + 1]) // 2
+    cortes = [0]
+    for k in range(len(horas) - 1):
+        a, b = secuencia[k], secuencia[k + 1]
+        segundos = horas[k + 1] - horas[k]
+        if segundos > 3600 and a in paradas and b in paradas:
+            if _km(paradas[a], paradas[b]) / (segundos / 3600) < VELOCIDAD_MINIMA:
+                cortes.append(k + 1)
+    cortes.append(len(horas))
+    return [(a, b) for a, b in zip(cortes, cortes[1:]) if b - a > 1 or len(horas) == 1]
+
+
 def precalcular():
     viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt")}
 
@@ -79,17 +113,21 @@ def precalcular():
     nombres_servicio = sorted({servicio for _, servicio in viajes.values()})
     indice_servicio = {s: i for i, s in enumerate(nombres_servicio)}
 
+    paradas = {p["id"]: p for p in cargar_todas_las_paradas()}
+
     por_patron = {}
-    for viaje, paradas in paradas_de.items():
+    for viaje, filas in paradas_de.items():
         if viaje not in viajes:
             continue
-        paradas.sort()
+        filas.sort()
         linea, servicio = viajes[viaje]
-        cero = paradas[0][2]
-        perfil = tuple(h - cero for _, _, h in paradas)
-        por_patron.setdefault((linea, tuple(p for _, p, _ in paradas)), []).append(
-            (cero, perfil, indice_servicio[servicio])
-        )
+        secuencia = [p for _, p, _ in filas]
+        horas = [h for _, _, h in filas]
+        for desde, hasta in _trozos(secuencia, horas, paradas):
+            cero = horas[desde]
+            por_patron.setdefault((linea, tuple(secuencia[desde:hasta])), []).append(
+                (cero, tuple(h - cero for h in horas[desde:hasta]), indice_servicio[servicio])
+            )
 
     # 954 de los 49.398 viajes del volcado del 29-07-2026 traen la MISMA hora
     # en todas sus paradas (p. ej. la 713 y la 430): el planificador decía
@@ -106,7 +144,6 @@ def precalcular():
     # mejor un «≈» que quitar esas líneas. Medido sobre los viajes buenos
     # enteros: mediana sin sesgo, pero del −46 % al +65 % entre p10 y p90.
     # Recta con término por parada no sirvió (coeficientes absurdos).
-    paradas = {p["id"]: p for p in cargar_todas_las_paradas()}
 
     def km_de(secuencia):
         return [_km(paradas[a], paradas[b]) for a, b in zip(secuencia, secuencia[1:])]
