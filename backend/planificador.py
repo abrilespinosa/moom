@@ -574,6 +574,9 @@ def patrones_crtm(datos, fecha, medianoche):
                     "linea": patron["linea"],
                     "paradas": patron["paradas"],
                     "viajes": [],
+                    # Tiempos de paso estimados por distancia: el GTFS no
+                    # los trae (ver scripts/precalcular_bus_crtm.py).
+                    "estimada": patron.get("estimada", False),
                 })
                 destino["viajes"].extend(viajes)
     for patron in patrones.values():
@@ -851,7 +854,7 @@ def afinar(ruta, patrones, salida, en_vivo, retrasos):
                 if subida is None:
                     return None
                 sale, llega, en_vivo_aqui = subida
-            aproximado = False
+            aproximado = patron.get("estimada", False)
 
         pasos.append(dict(paso, salida=sale, llegada=llega, enVivo=en_vivo_aqui, aproximado=aproximado))
         listo = llega + CAMBIO_DE_ANDEN

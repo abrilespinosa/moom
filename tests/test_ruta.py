@@ -335,6 +335,33 @@ def test_las_paradas_y_lineas_de_los_interurbanos_existen():
         assert all(p in PARADAS_POR_ID for p in patron["paradas"])
 
 
+def test_ningun_interurbano_tarda_cero_minutos():
+    """
+    954 viajes del GTFS del CRTM repiten una hora en todas sus paradas, y el
+    planificador decía «0 min» de autobús (2026-12-14); otros pasan por una
+    parada antes de salir. Los que no tienen otro viaje del que copiar los
+    tiempos van estimados: tienen que seguir saliendo, marcados.
+    """
+    from backend.planificador import cargar_crtm
+    from scripts.precalcular_bus_crtm import VELOCIDAD_MINIMA, _km
+
+    patrones = cargar_crtm()["patrones"]
+    for patron in patrones:
+        for perfil in patron["perfiles"]:
+            assert len(perfil) == 1 or perfil[-1] > 0, patron["linea"]
+            assert all(a <= b for a, b in zip(perfil, perfil[1:])), patron["linea"]
+            # Varias vueltas del autobús en un mismo viaje: el hueco entre
+            # ellas salía como «9 horas en el autobús».
+            for k, (a, b) in enumerate(zip(perfil, perfil[1:])):
+                if b - a > 3600:
+                    km = _km(PARADAS_POR_ID[patron["paradas"][k]], PARADAS_POR_ID[patron["paradas"][k + 1]])
+                    assert km / ((b - a) / 3600) >= VELOCIDAD_MINIMA, patron["linea"]
+    assert any(p["linea"] == "CRTM-8__911___" and p.get("estimada") for p in patrones)
+    estimados = sum(len(p["viajes"]) for p in patrones if p.get("estimada"))
+    total = sum(len(p["viajes"]) for p in patrones)
+    assert estimados < total * 0.02, "demasiados viajes sin tiempos: ¿volcado roto?"
+
+
 def test_la_hora_del_crtm_manda_sobre_el_volcado(sin_red, monkeypatch):
     """
     Si el CRTM da una llegada del mismo interurbano y sentido en la parada de
