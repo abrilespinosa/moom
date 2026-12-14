@@ -41,6 +41,13 @@ de los datos GTFS de cada red. El horario de Cercanías se regenera cada
 madrugada desde GitHub Actions en la rama `datos`, porque Renfe cambia trenes con
 pocos días de aviso.
 
+En el planificador, los interurbanos van con las horas de paso del GTFS del
+CRTM, que trae algunos viajes con errores: horas repetidas en todas las
+paradas, paradas sueltas con la hora de otra vuelta, o varias vueltas del
+mismo autobús en un solo viaje. Al precalcular se corrigen. Cuando una línea
+no tiene ningún viaje con tiempos válidos, lo que tarda el autobús se estima
+por distancia y la ruta lo marca como aproximado («≈»).
+
 BiciMAD solo aparece como capa del mapa, con zoom cercano: bicis disponibles,
 anclajes libres y antigüedad del dato. Sale junto a las paradas con el filtro
 «Todos», o sola con su propio filtro.
@@ -82,7 +89,7 @@ pierden algunos de los scripts que la página pide a la vez. Abre
 - `frontend/` — HTML, CSS y JavaScript con Leaflet. El *service worker*
   permite volver a abrir la interfaz sin conexión. Las llegadas requieren red.
 - `backend/` — FastAPI, clientes de EMT, CRTM, Renfe y BiciMAD, búsqueda GTFS
-  y planificador de rutas de Metro.
+  y planificador de rutas.
 - `backend/data/precalculado/` — Datos versionados para arrancar desde un
   clon, sin descargar los archivos GTFS pesados.
 - `scripts/` — Generación de recorridos, horarios y otros datos derivados.
@@ -98,6 +105,12 @@ paradas, líneas y recorridos representativos, ejecuta desde la raíz:
 
 ```bash
 python -m scripts.precalcular_datos
+```
+
+Para los horarios de los interurbanos que usa el planificador:
+
+```bash
+python -m scripts.precalcular_bus_crtm
 ```
 
 Los archivos GTFS pesados se excluyen del despliegue mediante
