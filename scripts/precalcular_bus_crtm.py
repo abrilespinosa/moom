@@ -52,6 +52,14 @@ def _km(a, b):
     return math.hypot(dx, dy)
 
 
+def _bueno(perfil):
+    """
+    Que el autobús avance: horas que nunca bajan y que no acaban en 0.
+    Una sola parada no tiene trayecto y vale tal cual.
+    """
+    return len(perfil) == 1 or (perfil[-1] > 0 and all(a <= b for a, b in zip(perfil, perfil[1:])))
+
+
 def precalcular():
     viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt")}
 
@@ -86,7 +94,9 @@ def precalcular():
     # 954 de los 49.398 viajes del volcado del 29-07-2026 traen la MISMA hora
     # en todas sus paradas (p. ej. la 713 y la 430): el planificador decía
     # «0 min» de autobús. Su salida sí vale; lo que tarda se toma del perfil
-    # más usado de su mismo patrón.
+    # más usado de su mismo patrón. Lo mismo con los que tienen una parada
+    # fuera de orden (la 151 pasa por una a −2.162 s de la salida): darían
+    # tramos negativos o de una hora.
     #
     # Si el patrón no tiene ninguno bueno (480 viajes; la N204, la 199A, la
     # 640, la 666, la 667, la 669A, la 911 y la 912 enteras), se estima por
@@ -105,7 +115,7 @@ def precalcular():
     # de más los urbanos con muchas variantes, más lentos (salía 142 s/km).
     muestras = []
     for (_, secuencia), lista in por_patron.items():
-        buenos = Counter(perfil for _, perfil, _ in lista if perfil[-1] > 0)
+        buenos = Counter(perfil for _, perfil, _ in lista if _bueno(perfil))
         if buenos and all(p in paradas for p in secuencia) and sum(km_de(secuencia)) > 0.5:
             muestras.append(buenos.most_common(1)[0][0][-1] / sum(km_de(secuencia)))
     segundos_por_km = statistics.median(muestras)
@@ -113,7 +123,7 @@ def precalcular():
     patrones = {}
     estimados = descartados = 0
     for clave, lista in por_patron.items():
-        buenos = Counter(perfil for _, perfil, _ in lista if perfil[-1] > 0)
+        buenos = Counter(perfil for _, perfil, _ in lista if _bueno(perfil))
         patron = {"perfiles": {}, "viajes": []}
         if not buenos and len(clave[1]) > 1:
             if not all(p in paradas for p in clave[1]):
@@ -127,7 +137,7 @@ def precalcular():
             patron["estimada"] = True
             estimados += len(lista)
         for cero, perfil, servicio in lista:
-            if perfil[-1] == 0 and len(perfil) > 1:
+            if not _bueno(perfil):
                 perfil = buenos.most_common(1)[0][0]
             n = patron["perfiles"].setdefault(perfil, len(patron["perfiles"]))
             patron["viajes"].append([cero, n, servicio])
