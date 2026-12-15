@@ -22,6 +22,8 @@ Un patrón es una línea con una secuencia fija de paradas, igual que en
 Metro Ligero. Para cada uno se guarda:
 - acumulado: segundos desde la primera parada hasta cada una, la mediana de
   todos sus viajes.
+- factores, por servicio: cuánto se escala ese acumulado según la hora de
+  salida de cabecera (ver factores_por_hora).
 - por servicio (LA laborable, SA sábado, FE festivo, LJ, VV y especiales):
   cuándo sale el primero y el último de cabecera, y el intervalo medio de
   8:00 a 20:00 (o de todo el día si no circula en esa franja, como los
@@ -34,6 +36,7 @@ vienen bien en calendar_dates.txt (el 25-12 quita LA y pone FE).
 
 import csv
 import json
+import math
 import os
 import statistics
 
@@ -73,6 +76,28 @@ def intervalo_medio(horas):
     return 24 * 3600
 
 
+def factores_por_hora(totales, total_mediano):
+    """
+    [factor por hora de salida de cabecera, desde las 0:00], o None en las
+    horas sin salidas. El factor multiplica el acumulado: lo que tarda el
+    autobús a esa hora frente a la mediana del día.
+
+    El horario de la EMT ya trae el tráfico típico: la 27 en laborable tarda
+    40 min saliendo a las 6:00, 49 a las 8:00 y 34 a las 23:00 (volcado del
+    2026-12-05). Con una sola mediana para todo el día, de noche sobraban
+    hasta 13 min. Mediana ALTA de cada hora y redondeo hacia arriba: tirar
+    alto, mejor llegar pronto (decisión de Abril, 2026-12-15).
+    """
+    por_hora = {}
+    for cero, total in totales:
+        por_hora.setdefault(cero // 3600, []).append(total)
+    factores = [None] * (max(por_hora) + 1)
+    for hora, lista in por_hora.items():
+        lista.sort()
+        factores[hora] = math.ceil(lista[len(lista) // 2] / total_mediano * 100) / 100
+    return factores
+
+
 def precalcular():
     viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt")}
 
@@ -95,9 +120,10 @@ def precalcular():
         linea, servicio = viajes[viaje]
         secuencia = tuple(p for _, p, _ in paradas)
         cero = paradas[0][2]
-        patron = patrones.setdefault((linea, secuencia), {"tiempos": [], "salidas": {}})
+        patron = patrones.setdefault((linea, secuencia), {"tiempos": [], "salidas": {}, "totales": {}})
         patron["tiempos"].append([h - cero for _, _, h in paradas])
         patron["salidas"].setdefault(servicio, []).append(cero)
+        patron["totales"].setdefault(servicio, []).append((cero, paradas[-1][2] - cero))
 
     resultado = []
     for (linea, secuencia), patron in sorted(patrones.items()):
@@ -110,7 +136,12 @@ def precalcular():
             # En hora punta pasan más y de noche menos; las salidas exactas
             # por hora están en frequencies.txt si hace falta afinarlo.
             "servicios": {
-                servicio: {"abre": min(horas), "cierra": max(horas), "intervalo": intervalo_medio(horas)}
+                servicio: {
+                    "abre": min(horas),
+                    "cierra": max(horas),
+                    "intervalo": intervalo_medio(horas),
+                    **({"factores": factores_por_hora(patron["totales"][servicio], acumulado[-1])} if acumulado[-1] else {}),
+                }
                 for servicio, horas in sorted(patron["salidas"].items())
             },
         })

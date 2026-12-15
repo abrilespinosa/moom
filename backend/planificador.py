@@ -237,10 +237,25 @@ MAXIMO_TRENES = 5
 INFINITO = float("inf")
 
 
+def _desde_cabecera(patron, i, salida):
+    """
+    Segundos de la cabecera a la parada i de un "frecuencia" que salió de la
+    cabecera a la hora `salida`. Con "factores" (la EMT), el acumulado se
+    escala por la hora de salida: a las 8:00 se tarda más que a las 23:00.
+    Una hora sin salidas toma el factor más alto del día: tirar alto.
+    """
+    factores = patron.get("factores")
+    if not factores:
+        return patron["acumulado"][i]
+    hora = int((salida - patron["base"]) // 3600)
+    factor = factores[hora] if 0 <= hora < len(factores) and factores[hora] else max(f for f in factores if f)
+    return round(patron["acumulado"][i] * factor)
+
+
 def _llegada_por_patron(patron, i, salida_de_referencia, viaje):
     """Hora a la que el patrón llega a su parada i, según cómo se subió."""
     if patron["tipo"] == "frecuencia":
-        return salida_de_referencia + patron["acumulado"][i]
+        return salida_de_referencia + _desde_cabecera(patron, i, salida_de_referencia)
     return viaje[i]
 
 
@@ -260,7 +275,9 @@ def _primera_subida(patron, i, listo):
         # a las 5:00 el primer autobús parecía pasar a 30 min de la cabecera
         # a la vez que salía de ella. Sin ventanas, abierto siempre (la red
         # de juguete).
-        desfase = patron["acumulado"][i]
+        # ponytail: la hora del factor se calcula con el acumulado sin escalar;
+        # solo cambia algo si la salida cae justo en el cambio de hora.
+        desfase = _desde_cabecera(patron, i, listo - patron["acumulado"][i])
         for abre, cierra in patron.get("abierto", [(-INFINITO, INFINITO)]):
             salida = max(listo, abre + desfase) + patron["intervalo"]
             if salida - desfase <= cierra:
@@ -520,6 +537,17 @@ def patrones_metro(grafo, medianoche):
     return patrones
 
 
+def _factores_juntos(servicios):
+    """Por hora, el factor más alto de los servicios del día (tirar alto). None si ninguno trae."""
+    listas = [s["factores"] for s in servicios if s.get("factores")]
+    if not listas:
+        return None
+    return [
+        max((lista[h] for lista in listas if h < len(lista) and lista[h]), default=None)
+        for h in range(max(map(len, listas)))
+    ]
+
+
 def patrones_emt(datos, fecha, medianoche):
     """
     Los autobuses de la EMT, por frecuencia como Metro (decisión de Abril,
@@ -546,6 +574,8 @@ def patrones_emt(datos, fecha, medianoche):
                 # patrón (LA y un especial), el intervalo del más frecuente.
                 "intervalo": min(s["intervalo"] for s in servicios),
                 "abierto": sorted((base + s["abre"], base + s["cierra"]) for s in servicios),
+                "base": base,
+                "factores": _factores_juntos(servicios),
             }
     return patrones
 
@@ -837,8 +867,9 @@ def afinar(ruta, patrones, salida, en_vivo, retrasos):
                 subida = _primera_subida(patron, i, listo)
                 if subida is None:
                     return None
-                sale, en_vivo_aqui = subida[0] + patron["acumulado"][i], False
-            llega = sale + patron["acumulado"][j] - patron["acumulado"][i]
+                sale, en_vivo_aqui = subida[0] + _desde_cabecera(patron, i, subida[0]), False
+            cabecera = sale - _desde_cabecera(patron, i, sale - patron["acumulado"][i])
+            llega = sale + _desde_cabecera(patron, j, cabecera) - _desde_cabecera(patron, i, cabecera)
             aproximado = not en_vivo_aqui
         else:
             # Interurbano: la hora que da el CRTM, si trae uno de esta línea
