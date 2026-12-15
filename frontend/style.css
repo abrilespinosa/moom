@@ -468,6 +468,16 @@ body {
   text-overflow: ellipsis;
 }
 
+/* En polaco, a 320px, faltaban 1–2px por etiqueta y las seis salían con
+   elipsis («Podmiejs…»). Quitar margen a la bandeja la descuadraba de las
+   fichas de debajo; apretar un pelo el trazo solo en pantallas así de
+   estrechas basta y no cambia nada en las demás. Medido el 2026-12-15. */
+@media (max-width: 340px) {
+  .filtro-etiqueta {
+    letter-spacing: -0.02em;
+  }
+}
+
 /* Fondo pastel propio de cada modo, tomado de su color corporativo: azul
    de la EMT, verde del interurbano, y neutro para Metro, cuyo rombo ya
    lleva rojo y azul y se ensucia sobre un fondo de color. */
