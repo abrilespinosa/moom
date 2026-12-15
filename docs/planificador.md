@@ -740,6 +740,23 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
     viajes seguidos, que parece un horario cambiado y no tráfico. Por eso se
     prefiere la del CRTM. Moncloa → Majadahonda con el CRTM real: 6,4 s en
     la respuesta completa (su latencia de siempre).
+  - **Tiempos optimistas: se tira alto** (decisión de Abril, 2026-12-15:
+    «mejor llegar pronto que tarde»). El GTFS alterna perfiles que se
+    contradicen con las mismas paradas: el 193 exprés tarda 40 min de Plaza
+    de Castilla a San Agustín a las 7:10 y 27 a las 7:15; según Abril, unos
+    35 sin tráfico. `_sin_optimistas()` sube cada viaje a la mediana alta de
+    los que salen a ±1 h con el mismo patrón y servicio, y nunca baja ninguno:
+    2.045 viajes de 94 líneas suben. La mediana y no el más lento porque la
+    512 y la 513 mezclan viajes de 13–17 min con otros de 37–40 en la misma
+    hora, y no se sabe cuál es el real.
+    - **La API del CRTM no sirve de referencia**: siguiendo un viaje por su
+      `codIssue` (sí coincide entre paradas), el 193 exprés de las 14:30 daba
+      los mismos 33 min del perfil rápido, y paradas fuera de orden (Pol. Ind.
+      Norte antes que Sur). Medido el 2026-12-15 a las 14:47.
+    - **Límite**: donde todos los viajes de la franja son rápidos, no hay
+      con quién comparar. Al 193 exprés le quedan 4 salidas de noche a 27 min.
+    - Sin mirar todavía: 4.761 tramos a más de 100 km/h en línea recta, 3.618
+      de ellos de la 224.
   - **Los urbanos de otros pueblos no están** (las líneas 1, 2, 3, 4 y 7 de
     Aranjuez, la 1B…): el CRTM las publica en otro GTFS («autobús urbano»,
     `357e63c2…`). Salían en la API en esas mismas paradas.

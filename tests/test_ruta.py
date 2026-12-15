@@ -362,6 +362,35 @@ def test_ningun_interurbano_tarda_cero_minutos():
     assert estimados < total * 0.02, "demasiados viajes sin tiempos: ¿volcado roto?"
 
 
+def test_ningun_interurbano_va_mas_rapido_que_sus_vecinos():
+    """
+    El 193 exprés alternaba en el GTFS 40 y 27 min de Plaza de Castilla a San
+    Agustín según la salida (2026-12-15); en la realidad son unos 35. Cada
+    viaje tarda al menos la mediana alta de los que salen a ±1 h con las
+    mismas paradas y servicio: tirar alto (decisión de Abril).
+    """
+    from backend.planificador import cargar_crtm
+    from scripts.precalcular_bus_crtm import _sin_optimistas
+
+    rapido, lento, defectuoso = (0, 1000), (0, 2400), (0, 3060)
+    # Como el 193: se alternan y el rápido sube.
+    assert [p for _, p, _ in _sin_optimistas([(0, lento, 0), (300, rapido, 0), (600, lento, 0)])] == [lento] * 3
+    # Como la 512: uno lento suelto no arrastra a sus vecinos, ni baja él.
+    viajes = [(0, rapido, 0), (600, defectuoso, 0), (1200, rapido, 0)]
+    assert [p for _, p, _ in _sin_optimistas(viajes)] == [rapido, defectuoso, rapido]
+    # Otro servicio (sábado) u otra hora no cuentan.
+    assert _sin_optimistas([(0, rapido, 1), (300, lento, 0), (600, lento, 0)])[0][1] == rapido
+    assert _sin_optimistas([(0, rapido, 0), (7200, lento, 0), (7300, lento, 0)])[0][1] == rapido
+
+    expres = next(
+        p for p in cargar_crtm()["patrones"]
+        if p["linea"] == "CRTM-8__193___" and p["paradas"][0] == "par_8_17470" and len(p["paradas"]) == 15
+    )
+    hasta_san_agustin = expres["paradas"].index("par_8_09848")
+    salida_715 = next(n for c, n, _ in expres["viajes"] if c == 7 * 3600 + 15 * 60)
+    assert expres["perfiles"][salida_715][hasta_san_agustin] >= 35 * 60
+
+
 def test_la_hora_del_crtm_manda_sobre_el_volcado(sin_red, monkeypatch):
     """
     Si el CRTM da una llegada del mismo interurbano y sentido en la parada de
