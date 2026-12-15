@@ -816,3 +816,29 @@ def test_en_griego_sueco_y_ucraniano(
     if idioma in ("el", "uk"):
         fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2"}[idioma]
         assert any(recurso.endswith(fuente) for recurso in resultado["fuente"])
+
+
+def test_en_polaco_los_filtros_caben_en_un_movil_de_320(render):
+    # La ventana de Chrome no baja de 500px en macOS, y la regla que lo
+    # arregla va por @media (max-width: 340px): se mide dentro de un iframe
+    # de 320, que sí tiene ese ancho de viewport.
+    resultado = render("""
+        const marco = document.createElement("iframe");
+        marco.style.cssText = "width:320px;height:640px;border:0";
+        marco.src = "index.html";
+        document.body.appendChild(marco);
+        await esperarA(() => marco.contentWindow.aplicarTextosFijos
+                             && marco.contentDocument.querySelector(".filtro-etiqueta"));
+        // IDIOMA es un let de textos.js: no cuelga de window, hay que
+        // cambiarlo desde el propio ámbito del marco.
+        marco.contentWindow.eval('IDIOMA = "pl"; aplicarTextosFijos();');
+        await marco.contentDocument.fonts.ready;
+        const etiquetas = [...marco.contentDocument.querySelectorAll(".filtro-etiqueta")];
+        responder({
+          textos: etiquetas.map((e) => e.textContent),
+          cortadas: etiquetas.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent),
+        });
+    """)
+
+    assert "Podmiejskie" in resultado["textos"]
+    assert resultado["cortadas"] == []
