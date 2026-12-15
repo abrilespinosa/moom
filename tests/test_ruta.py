@@ -250,6 +250,28 @@ def test_desde_una_parada_de_la_emt_sale_en_autobus(sin_red):
     assert any(p["linea"]["fuente"] == "EMT" and p["aproximado"] for p in pasos)
 
 
+def test_el_autobus_de_la_emt_tarda_segun_la_hora():
+    """
+    El horario de la EMT ya trae el tráfico típico: la 27 en laborable tarda
+    unos 49 min a media tarde y 34 a las 23:00. Con una sola mediana del día
+    salían iguales (2026-12-15). Una hora sin salidas tira alto.
+    """
+    from backend.planificador import _llegada_por_patron, cargar_emt, patrones_emt
+
+    martes = datetime.date(2026, 12, 15)
+    medianoche = 1797289200  # 15-12-2026 0:00 en Madrid
+    patron = next(
+        p for p in patrones_emt(cargar_emt(), martes, medianoche).values()
+        if p["linea"] == "EMT-027" and p["base"] == medianoche
+    )
+    final = len(patron["paradas"]) - 1
+    tarde = _llegada_por_patron(patron, final, medianoche + 17 * 3600, None) - (medianoche + 17 * 3600)
+    noche = _llegada_por_patron(patron, final, medianoche + 23 * 3600, None) - (medianoche + 23 * 3600)
+    assert tarde - noche > 10 * 60
+    madrugada = _llegada_por_patron(patron, final, medianoche + 3 * 3600, None) - (medianoche + 3 * 3600)
+    assert madrugada >= tarde
+
+
 def test_el_autobus_en_vivo_de_la_emt_cuenta(sin_red, monkeypatch):
     """
     Con una llegada en vivo de su línea en la parada de subida, el paso deja

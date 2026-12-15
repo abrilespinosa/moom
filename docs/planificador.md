@@ -209,7 +209,14 @@ navegador le mandará la fecha de Madrid y los segundos desde su medianoche.
   horario, ya está en los datos.
 - Un patrón por línea y sentido: el volcado trae **una sola secuencia de
   paradas por sentido** en las 238 líneas (476 patrones). Los tiempos entre
-  paradas son la mediana de todos los viajes del día.
+  paradas son la mediana de todos los viajes del día, **escalada por hora**
+  (2026-12-15): el horario ya trae el tráfico típico (la 27 en laborable, 40
+  min a las 6:00, 49 a las 8:00, 34 a las 23:00) y con una sola mediana de
+  noche sobraban hasta 13 min. Un factor por servicio y hora de salida de
+  cabecera, la mediana alta de esa hora redondeada hacia arriba (tirar alto,
+  decisión de Abril); una hora sin salidas toma el factor más alto. Reparte
+  el retraso por igual a lo largo del recorrido: un atasco concentrado en un
+  tramo no se ve. `planificador_emt.json` pasa de 233 a 418 KB.
 - **Intervalo por tipo de día**: laborable (LA), sábado (SA), festivo (FE),
   y los de los búhos (LJ lunes a jueves, VV viernes). La 27: cada 5,4 min
   en laborable, 11 en sábado, 12,5 en festivo. Los festivos ya vienen bien
