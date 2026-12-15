@@ -94,6 +94,34 @@ def _trozos(secuencia, horas, paradas):
     return [(a, b) for a, b in zip(cortes, cortes[1:]) if b - a > 1 or len(horas) == 1]
 
 
+# Ventana para comparar un viaje con sus vecinos del mismo patrón y servicio.
+VENTANA_VECINOS = 3600  # s
+
+
+def _sin_optimistas(viajes):
+    """
+    [(cero, perfil, servicio)] con cada perfil subido a la mediana ALTA de
+    los viajes que salen a ±VENTANA_VECINOS con las mismas paradas y el
+    mismo servicio. Subir sí, bajar nunca.
+
+    El GTFS del CRTM alterna perfiles que se contradicen: el 193 exprés a
+    las 7:10 tarda 40 min hasta San Agustín y a las 7:15, 27 (Abril: «unos
+    35 sin tráfico»). La API del CRTM da ese mismo 27, así que no es solo el
+    volcado viejo. Decisión de Abril, 2026-12-15: tirar alto, mejor llegar
+    pronto que tarde. La mediana y no el más lento: un viaje defectuoso de
+    51 min en la 512 arrastraba a todos sus vecinos de 15.
+    """
+    resultado = []
+    for cero, perfil, servicio in viajes:
+        vecinos = sorted(
+            (p for c, p, s in viajes if s == servicio and abs(c - cero) <= VENTANA_VECINOS),
+            key=lambda p: p[-1],
+        )
+        alta = vecinos[len(vecinos) // 2]
+        resultado.append((cero, alta if alta[-1] > perfil[-1] else perfil, servicio))
+    return resultado
+
+
 def precalcular():
     viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt")}
 
@@ -173,9 +201,11 @@ def precalcular():
             buenos = Counter({tuple(perfil): 1})
             patron["estimada"] = True
             estimados += len(lista)
-        for cero, perfil, servicio in lista:
-            if not _bueno(perfil):
-                perfil = buenos.most_common(1)[0][0]
+        arreglados = [
+            (cero, perfil if _bueno(perfil) else buenos.most_common(1)[0][0], servicio)
+            for cero, perfil, servicio in lista
+        ]
+        for cero, perfil, servicio in _sin_optimistas(arreglados):
             n = patron["perfiles"].setdefault(perfil, len(patron["perfiles"]))
             patron["viajes"].append([cero, n, servicio])
         patrones[clave] = patron
