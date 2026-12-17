@@ -194,6 +194,11 @@ def obtener_token():
 
     return token
 
+def _olvidar_token():
+    global _token_cacheado
+    _token_cacheado = None
+
+
 def _cache_parada_sigue_siendo_valido(stop_id):
     if stop_id not in _cache_paradas:
         return False
@@ -220,10 +225,7 @@ def obtener_llegadas_parada(stop_id):
         datos, momento_guardado = _cache_paradas[stop_id]
         return datos
 
-    # Si el caché es válido para esta parada, devolver lo que ya tenemos guardado
-    token = obtener_token()
     url = f"{BASE_URL}/transport/busemtmad/stops/{stop_id}/arrives/"
-    headers = {"accessToken": token,}
 
     # Este endpoint requiere un POST con un pequeño cuerpo JSON,
     # aunque no estemos filtrando por una línea concreta.
@@ -238,10 +240,21 @@ def obtener_llegadas_parada(stop_id):
         "Text_IncidencesRequired_YN": "Y",
     }
 
-    respuesta = _sesion.post(
-        url, headers=headers, json=cuerpo, timeout=TIMEOUT_SEGUNDOS,
-        allow_redirects=False, stream=True,
-    )
+    # Dos intentos como mucho: si EMT rechaza el token (401, code "80",
+    # comprobado el 2026-12-17 con uno inventado), se olvida y se pide otro.
+    # Sin esto el token guardado seguía valiendo para nosotros hasta 23 h, y
+    # cada petición de esta instancia acababa en 503 hasta que Vercel la
+    # reciclase.
+    for intento in range(2):
+        respuesta = _sesion.post(
+            url, headers={"accessToken": obtener_token()}, json=cuerpo,
+            timeout=TIMEOUT_SEGUNDOS, allow_redirects=False, stream=True,
+        )
+        if respuesta.status_code != 401 or intento == 1:
+            break
+        respuesta.close()
+        _olvidar_token()
+
     _sin_redirecciones(respuesta)
     respuesta.raise_for_status()
     

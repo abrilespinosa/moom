@@ -14,8 +14,10 @@ function segundosAndandoALaParadaActual() {
   return metros === null ? null : (metros / VELOCIDAD_ANDANDO) * 3600;
 }
 
-function marcarLlegadasFrescas() {
-  ultimaRespuestaLlegadas = Date.now();
+// antiguedad: segundos que el backend llevaba guardada la respuesta (solo la
+// EMT lo manda, por su caché de 30 s); sin él, cuenta desde ahora.
+function marcarLlegadasFrescas(antiguedad = 0) {
+  ultimaRespuestaLlegadas = Date.now() - antiguedad * 1000;
   pintarFrescura();
 }
 
@@ -670,7 +672,7 @@ async function actualizarAutobuses() {
     if (afluenciaEnParada.caja.querySelector("input") === document.activeElement) {
       return;
     }
-    marcarLlegadasFrescas();
+    marcarLlegadasFrescas(datos.antiguedad ?? 0);
     listaLlegadas.innerHTML = "";
 
     if (tarjetas.length === 0) {

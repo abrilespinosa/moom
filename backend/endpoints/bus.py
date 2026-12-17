@@ -16,6 +16,7 @@ from backend.comun import (
     PARADAS_POR_ID,
     presentar_nombre,
 )
+from backend import emt_client
 from backend.emt_client import incidencias_de, obtener_llegadas_parada
 from backend.metro_client import obtener_info_estacion, obtener_tiempos_espera
 
@@ -180,6 +181,13 @@ def listar_incidencias(respuesta: Response):
     }
 
 
+def _descontar(segundos, antiguedad):
+    """Resta la antigüedad a una espera de EMT; lo que no sea número, tal cual."""
+    if isinstance(segundos, bool) or not isinstance(segundos, (int, float)):
+        return segundos
+    return max(0, segundos - antiguedad)
+
+
 @router.get("/parada/{stop_id}")
 def llegadas_parada(stop_id: str):
     """
@@ -267,14 +275,28 @@ def llegadas_parada(stop_id: str):
     # Se rehace la lista en vez de tocar cada llegada porque estos objetos son
     # los de la caché de 30s de emt_client, por el mismo motivo que las
     # incidencias: escribir sobre ellos se lo lleva a quien lea después.
+    #
+    # estimateArrive cuenta desde que EMT contestó, y esta respuesta puede
+    # salir de la caché de 30 s: sin descontar lo que lleva guardada, un
+    # autobús a 90 s se anunciaba a 2 min, el error que hace perderlo. Es lo
+    # mismo que ya corregía el planificador (_salidas_emt_en_vivo, en ruta.py).
+    consultada = emt_client._cache_paradas.get(stop_id, (None, time.time()))[1]
+    antiguedad = max(0, int(time.time() - consultada))
     if isinstance(primero.get("Arrive"), list):
         primero["Arrive"] = [
-            {**llegada, "destination": presentar_nombre(llegada.get("destination"))}
+            {
+                **llegada,
+                "destination": presentar_nombre(llegada.get("destination")),
+                "estimateArrive": _descontar(llegada.get("estimateArrive"), antiguedad),
+            }
             if isinstance(llegada, dict)
             else llegada
             for llegada in primero["Arrive"]
         ]
 
     sin_incidencias["data"] = [primero, *llegadas["data"][1:]]
+    # Para que «Actualizado hace N s» cuente desde la consulta a EMT y no
+    # desde que llegó esta respuesta, que puede ser la misma de hace 29 s.
+    sin_incidencias["antiguedad"] = antiguedad
 
     return sin_incidencias
