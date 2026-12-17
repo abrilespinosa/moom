@@ -40,8 +40,8 @@ def _segundos(hora):
     return int(h) * 3600 + int(m) * 60 + int(s)
 
 
-def _filas(nombre):
-    with open(f"{CARPETA}/{nombre}", encoding="utf-8") as archivo:
+def _filas(nombre, carpeta=CARPETA):
+    with open(f"{carpeta}/{nombre}", encoding="utf-8") as archivo:
         yield from csv.DictReader(archivo)
 
 
@@ -122,12 +122,17 @@ def _sin_optimistas(viajes):
     return resultado
 
 
-def precalcular():
-    viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt")}
+def precalcular(carpeta=CARPETA):
+    """
+    `carpeta`: el GTFS que se lee. Además del interurbano, lo usa
+    scripts/precalcular_urbanos.py con el de los urbanos de otros municipios,
+    que es del mismo CRTM y tiene los mismos defectos.
+    """
+    viajes = {f["trip_id"]: (f["route_id"], f["service_id"]) for f in _filas("trips.txt", carpeta)}
 
     # csv.reader y no DictReader: son 96 MB y 1,2 millones de filas.
     paradas_de = {}
-    with open(f"{CARPETA}/stop_times.txt", encoding="utf-8") as archivo:
+    with open(f"{carpeta}/stop_times.txt", encoding="utf-8") as archivo:
         lector = csv.reader(archivo)
         cabecera = next(lector)
         i_viaje, i_hora, i_parada, i_orden = (
@@ -229,10 +234,10 @@ def precalcular():
             "desde": f["start_date"],
             "hasta": f["end_date"],
         }
-        for f in _filas("calendar.txt")
+        for f in _filas("calendar.txt", carpeta)
     }
     excepciones = {}
-    for f in _filas("calendar_dates.txt"):
+    for f in _filas("calendar_dates.txt", carpeta):
         clave = "anade" if f["exception_type"] == "1" else "quita"
         excepciones.setdefault(f["date"], {"anade": [], "quita": []})[clave].append(f["service_id"])
 

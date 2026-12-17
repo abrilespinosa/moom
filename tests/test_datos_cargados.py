@@ -22,6 +22,25 @@ def test_hay_paradas_de_las_cuatro_redes():
     assert fuentes == {"EMT", "CRTM", "METRO", "CERCANIAS"}
 
 
+def test_los_urbanos_de_otros_municipios_van_como_crtm_con_su_municipio():
+    """
+    Van con el chip del interurbano y su verde (decisión de Abril,
+    2026-12-17), con ids CRTM- para que la API del CRTM las enlace, y con
+    "municipio", que es lo que las distingue en pantalla. Sin urbanos.json
+    desaparecerían sin ningún error.
+    """
+    urbanas = [l for l in LINEAS if l.get("municipio")]
+    ids_paradas = {p["id"] for p in PARADAS}
+
+    assert len(urbanas) > 100
+    assert len({l["municipio"] for l in urbanas}) > 30
+    assert all(
+        l["fuente"] == "CRTM" and l["id"].startswith("CRTM-9_") and l["color"] == "8EBF42"
+        for l in urbanas
+    )
+    assert all(p in ids_paradas for l in urbanas for s in l["sentidos"] for p in s["paradas"])
+
+
 def test_metro_ligero_entra_como_metro_con_sus_cuatro_lineas():
     """
     Metro Ligero va dentro de la fuente METRO, marcado con "ligero". Si el

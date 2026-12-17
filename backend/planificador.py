@@ -671,6 +671,18 @@ def cargar_crtm():
 
 
 @lru_cache(maxsize=1)
+def cargar_urbanos():
+    """
+    Los urbanos de otros municipios, de scripts/precalcular_urbanos.py: mismo
+    formato que cargar_crtm() y sus líneas también son CRTM-, así que pasan por
+    patrones_crtm() y la hora del CRTM las afina igual. Archivo aparte porque
+    sale de otro volcado, y sus service_id van por separado.
+    """
+    with open(os.path.join(DIRECTORIO_PRECALCULADO, "planificador_urbanos.json"), encoding="utf-8") as archivo:
+        return json.load(archivo)
+
+
+@lru_cache(maxsize=1)
 def cargar_emt():
     """El de scripts/precalcular_bus_emt.py. 233 KB, se lee una vez."""
     with open(os.path.join(DIRECTORIO_PRECALCULADO, "planificador_emt.json"), encoding="utf-8") as archivo:

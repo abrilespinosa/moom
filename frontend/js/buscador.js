@@ -260,7 +260,9 @@ function buscarLineas(texto) {
     (linea) =>
       pasaElFiltroDeModo(linea) &&
       (linea.numero.toLowerCase().startsWith(texto) ||
-        linea.nombre.toLowerCase().includes(texto))
+        linea.nombre.toLowerCase().includes(texto) ||
+        // «Getafe» encuentra sus urbanos, aunque su nombre no lo diga.
+        linea.municipio?.toLowerCase().includes(texto))
   );
 
   // El número exacto primero: buscando "27" interesa más la línea 27 que
@@ -355,6 +357,14 @@ const NOMBRE_DE_FUENTE = {
   CERCANIAS: t("red.CERCANIAS"),
 };
 
+// Las urbanas de otros municipios (Aranjuez, Getafe...) van con el chip del
+// interurbano porque comparten sus paradas, pero no son interurbanas: se dice
+// de dónde son. «Bus urbano» a secas sigue siendo la EMT, la de Madrid.
+function nombreDeRed(cosa) {
+  if (cosa.municipio) return `${t("red.EMT")} · ${cosa.municipio}`;
+  return NOMBRE_DE_FUENTE[redDe(cosa)] ?? cosa.fuente;
+}
+
 // El código de marquesina solo existe en autobús. En Metro y en Cercanías el
 // id es interno ("323", "18000") y no está escrito en ningún sitio.
 function llevaCodigo(parada) {
@@ -372,7 +382,7 @@ function crearResultadoDeLinea(linea) {
       }"`
     : "";
 
-  const fuente = NOMBRE_DE_FUENTE[redDe(linea)] ?? linea.fuente;
+  const fuente = nombreDeRed(linea);
 
   const boton = crearBotonDeResultado(
     () => seleccionarLinea(linea),
@@ -382,7 +392,7 @@ function crearResultadoDeLinea(linea) {
     <span class="tarjeta-linea"${estilo}>${escaparHTML(linea.numero)}</span>
     <span class="texto">
       <span class="titulo">${escaparHTML(linea.nombre)}</span>
-      <span class="subtitulo">${fuente}</span>
+      <span class="subtitulo">${escaparHTML(fuente)}</span>
     </span>
   `;
   item.appendChild(boton);

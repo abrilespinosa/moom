@@ -309,7 +309,9 @@ NUMEROS_ROMANOS = {
 # llevaría por delante PZA, CTRA y GTA, que sí deben quedar como Pza, Ctra y
 # Gta. Aquí solo están las que aparecen de verdad en los datos; si sale otra,
 # se añade. RENFE no está porque la propia empresa se escribe "Renfe".
-SIGLAS = {"UNED", "DGT"}
+# FFCC (ferrocarril, «FF.CC.» partido en FF y CC) salía «Ffcc» en 37 líneas
+# urbanas y 9 interurbanas (2026-12-17). PAU NO: «Pza. Pau Casals» en Valdemoro.
+SIGLAS = {"UNED", "DGT", "FFCC", "FF", "CC"}
 
 _PALABRA = re.compile(r"[^\W\d_ªº]+(?:'[^\W\d_ªº]+)?", re.UNICODE)
 
@@ -394,6 +396,21 @@ def _metro_ligero():
     return _leer_precalculado("metro_ligero.json") or {"paradas": [], "lineas": [], "colores": {}}
 
 
+def _urbanos():
+    """
+    Los autobuses urbanos de otros municipios (Aranjuez, Getafe, Alcobendas...),
+    de scripts/precalcular_urbanos.py.
+
+    Otro volcado del CRTM, así que otro archivo, como Metro Ligero. Van como
+    fuente "CRTM" (decisión de Abril, 2026-12-17: con el chip del interurbano)
+    porque paran en las MISMAS paradas par_8_ y la API del CRTM ya devuelve sus
+    llegadas en ellas. Lo que las distingue es "municipio", que el frontend
+    enseña en vez de «Bus interurbano». Solo trae las pocas paradas que el
+    volcado del interurbano no tiene.
+    """
+    return _leer_precalculado("urbanos.json") or {"paradas": [], "lineas": [], "formas": {}, "horarios": {}}
+
+
 def cargar_todas_las_paradas():
     """
     Las paradas de las tres redes, del JSON precalculado si lo hay.
@@ -407,6 +424,7 @@ def cargar_todas_las_paradas():
         (_leer_precalculado("paradas.json") or _paradas_desde_gtfs())
         + _metro_ligero()["paradas"]
         + _cercanias()["paradas"]
+        + _urbanos()["paradas"]
     )
     nombres_metro = cargar_nombres_metro()
 
@@ -456,7 +474,7 @@ def cargar_horarios():
     Lo genera scripts/precalcular_horarios.py, que es donde está explicado por
     qué el CRTM da horas y EMT y Metro dan frecuencias.
     """
-    return _leer_precalculado("horarios.json") or {}
+    return {**(_leer_precalculado("horarios.json") or {}), **_urbanos()["horarios"]}
 
 
 def cargar_afluencia_linea(cod_linea):
@@ -712,10 +730,11 @@ def cargar_formas():
     no hay formas y el mapa se queda sin dibujar la ruta, nada más.
     """
     ruta = os.path.join(DIRECTORIO_PRECALCULADO, "formas.json")
-    if not os.path.exists(ruta):
-        return {}
-    with open(ruta, encoding="utf-8") as archivo:
-        return json.load(archivo)
+    formas = {}
+    if os.path.exists(ruta):
+        with open(ruta, encoding="utf-8") as archivo:
+            formas = json.load(archivo)
+    return {**formas, **_urbanos()["formas"]}
 
 
 def cargar_lineas():
@@ -731,6 +750,7 @@ def cargar_lineas():
         (_leer_precalculado("lineas.json") or _lineas_desde_gtfs())
         + _metro_ligero()["lineas"]
         + _cercanias()["lineas"]
+        + _urbanos()["lineas"]
     )
 
     # Mismo motivo que en las paradas: 78 de las 603 vienen gritando, y una
@@ -741,7 +761,7 @@ def cargar_lineas():
     return lineas
 
 
-def _lineas_desde_gtfs():
+def _lineas_desde_gtfs(fuentes=FUENTES_GTFS):
     """
     Carga todas las líneas de las tres redes con su recorrido de paradas.
 
@@ -781,7 +801,7 @@ def _lineas_desde_gtfs():
     """
     lineas = []
 
-    for fuente, carpeta, encoding in FUENTES_GTFS:
+    for fuente, carpeta, encoding in fuentes:
         faltan = [
             nombre
             for nombre in ("trips.txt", "stop_times.txt")
