@@ -158,7 +158,7 @@ async function seleccionarLinea(linea) {
 
     distintivoLinea.textContent = datos.numero;
     nombreLinea.textContent = datos.nombre;
-    fuenteLinea.textContent = NOMBRE_DE_FUENTE[redDe(datos)] ?? datos.fuente;
+    fuenteLinea.textContent = nombreDeRed(datos);
 
     // El id del recorrido y el de la lista del buscador son el mismo, así
     // que la estrella queda sincronizada entre las dos vistas.
