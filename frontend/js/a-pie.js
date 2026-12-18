@@ -526,11 +526,13 @@ function espinaDeRuta(ruta) {
       const detalle = elemento("small", "");
       detalle.appendChild(estadoDePaso(paso));
       // En bici no hay paradas: cuánto se tarda pedaleando.
-      const resto = [
-        paso.linea.id === "BICIMAD" ? duracionLegible(minutos(paso.llegada - paso.salida)) : t("ruta.nParadas", { n: paso.paradas }),
-      ];
-      if (paso.estimada) resto.push(t("ruta.estimado"));
-      detalle.appendChild(document.createTextNode(` · ${resto.join(" · ")}`));
+      detalle.appendChild(document.createTextNode(" · "));
+      detalle.appendChild(
+        paso.linea.id === "BICIMAD"
+          ? document.createTextNode(duracionLegible(minutos(paso.llegada - paso.salida)))
+          : paradasDelTramo(paso)
+      );
+      if (paso.estimada) detalle.appendChild(document.createTextNode(` · ${t("ruta.estimado")}`));
       texto.appendChild(detalle);
       return;
     }
@@ -559,6 +561,36 @@ function espinaDeRuta(ruta) {
   }
 
   return pasos;
+}
+
+// «N paradas», que se despliega con las intermedias (pedido por Abril el
+// 2026-12-18). El backend ya mandaba el recorrido; antes solo servía para
+// dibujar el tramo en el mapa. Sin subida ni bajada, que ya son filas de la
+// espina, y sin los ids que el volcado ya no tenga. Lo que esté abierto se
+// apunta aparte porque pintarRutas() rehace la espina cuando llegan los
+// tiempos afinados, y el desplegable se cerraba solo.
+const tramosDesplegados = new Set();
+
+function paradasDelTramo(paso) {
+  const texto = t("ruta.nParadas", { n: paso.paradas });
+  const intermedias = paso.recorrido
+    .slice(1, -1)
+    .map((id) => PARADAS_POR_ID.get(id)?.nombre)
+    .filter(Boolean);
+  if (intermedias.length === 0) return document.createTextNode(texto);
+
+  const clave = `${paso.linea.id}|${paso.desde.id}|${paso.hasta.id}`;
+  const detalles = elemento("details", "ruta-paradas");
+  detalles.open = tramosDesplegados.has(clave);
+  detalles.addEventListener("toggle", () => {
+    if (detalles.open) tramosDesplegados.add(clave);
+    else tramosDesplegados.delete(clave);
+  });
+  detalles.appendChild(elemento("summary", "", texto));
+  const lista = elemento("ol", "");
+  intermedias.forEach((nombre) => lista.appendChild(elemento("li", "", nombre)));
+  detalles.appendChild(lista);
+  return detalles;
 }
 
 // Un pasillo entre redes. Solo se afirma lo que dice pasillos.csv: «Sal a la

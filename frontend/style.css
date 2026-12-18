@@ -3613,6 +3613,38 @@ body {
   color: var(--texto-suave);
 }
 
+/* «N paradas» desplegable: dentro del <small> de detalle, así que hereda su
+   tamaño y color. Inline para que siga en la misma línea que «En vivo ·». */
+.ruta-paradas {
+  display: inline;
+}
+
+.ruta-paradas summary {
+  display: inline;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Inline pierde el triángulo nativo (solo lo tienen los list-item). */
+.ruta-paradas summary::after {
+  content: " ▾";
+}
+
+.ruta-paradas[open] summary::after {
+  content: " ▴";
+}
+
+.ruta-paradas ol {
+  margin: 6px 0 2px;
+  padding-left: 10px;
+  list-style: none;
+}
+
+.ruta-paradas li + li {
+  margin-top: 2px;
+}
+
 .ruta-linea {
   display: inline-flex;
   align-items: center;
