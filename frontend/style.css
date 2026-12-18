@@ -3630,13 +3630,18 @@ body {
   padding: 15px 0;
 }
 
-/* Inline pierde el triángulo nativo (solo lo tienen los list-item). */
+/* Inline pierde el triángulo nativo (solo lo tienen los list-item). La
+   flecha es adorno: con «/ ""» el lector de pantalla no la lee («triángulo
+   hacia abajo»), que el <summary> ya anuncia si está plegado o desplegado.
+   La línea sin «/» es el respaldo de los navegadores que no lo entienden. */
 .ruta-paradas summary::after {
   content: " ▾";
+  content: " ▾" / "";
 }
 
 .ruta-paradas[open] summary::after {
   content: " ▴";
+  content: " ▴" / "";
 }
 
 .ruta-paradas ol {
