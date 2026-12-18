@@ -3624,6 +3624,10 @@ body {
   cursor: pointer;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
+  /* 44 px de objetivo táctil sin mover la línea: en un elemento inline el
+     relleno vertical agranda la zona que se toca pero no el renglón. Lo
+     que queda debajo de ese relleno (la línea de «Hacia…») no se pulsa. */
+  padding: 15px 0;
 }
 
 /* Inline pierde el triángulo nativo (solo lo tienen los list-item). */

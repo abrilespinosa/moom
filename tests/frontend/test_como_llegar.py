@@ -687,6 +687,7 @@ def test_las_paradas_de_un_tramo_se_despliegan(render):
         const resumen = detalles.querySelector("summary").textContent;
         const intermedias = [...detalles.querySelectorAll("li")].map((li) => li.textContent);
         const vistaCerrado = seVe(espina);
+        const altoDelToque = detalles.querySelector("summary").getBoundingClientRect().height;
         // El evento toggle llega en la tarea siguiente; los tiempos afinados
         // que repintan, segundos después.
         const abierto = new Promise((listo) => detalles.addEventListener("toggle", listo, { once: true }));
@@ -698,11 +699,12 @@ def test_las_paradas_de_un_tramo_se_despliegan(render):
         const repintada = espinaDeRuta(ruta);
         document.body.appendChild(repintada);
         const vistaTrasRepintar = seVe(repintada);
-        responder({ resumen, intermedias, vistaCerrado, vistaAbierto, vistaTrasRepintar });
+        responder({ resumen, intermedias, altoDelToque, vistaCerrado, vistaAbierto, vistaTrasRepintar });
     """)
 
     assert resultado["resumen"] == "3 paradas"
     assert resultado["intermedias"] == ["Chueca", "Lavapies"], "ni Alsacia ni Tirso, que ya son filas"
+    assert resultado["altoDelToque"] >= 44, "objetivo táctil mínimo del proyecto"
     assert resultado["vistaCerrado"] is False
     assert resultado["vistaAbierto"] is True
     assert resultado["vistaTrasRepintar"] is True, "repintar la espina no lo cierra"
