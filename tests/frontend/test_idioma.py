@@ -746,19 +746,25 @@ def test_en_espanol_por_defecto_en_los_tests(render):
 
 
 @pytest.mark.parametrize(
-    "idioma, preferido, buscador, grupo, dias, paradas, duracion",
+    "idioma, preferido, buscador, grupo, dias, paradas, duracion, precio",
     [
         ("el", "el-GR", "Αναζήτηση στάσης ή γραμμής…", "Στάσεις", "Παρ, Σάβ",
-         ["1 στάση", "2 στάσεις", "5 στάσεις", "21 στάσεις"], "1 ώ. 5 λεπ."),
+         ["1 στάση", "2 στάσεις", "5 στάσεις", "21 στάσεις"], "1 ώ. 5 λεπ.", "1,50 € – 2,00 €"),
         ("sv", "sv-SE", "Sök hållplats eller linje…", "Hållplatser", "Fre, Lör",
-         ["1 hållplats", "2 hållplatser", "5 hållplatser", "21 hållplatser"], "1 tim 5 min"),
+         ["1 hållplats", "2 hållplatser", "5 hållplatser", "21 hållplatser"], "1 tim 5 min", "1,50 € – 2,00 €"),
         ("uk", "uk-UA", "Пошук зупинки або лінії…", "Зупинки", "Пт, Сб",
-         ["1 зупинка", "2 зупинки", "5 зупинок", "21 зупинка"], "1 год 5 хв"),
+         ["1 зупинка", "2 зупинки", "5 зупинок", "21 зупинка"], "1 год 5 хв", "1,50 € – 2,00 €"),
+        # En búlgaro solo el 1 va en singular: «21 спирки», no «21 спирка».
+        ("bg", "bg-BG", "Търсене на спирка или линия…", "Спирки", "Пт, Сб",
+         ["1 спирка", "2 спирки", "5 спирки", "21 спирки"], "1 ч 5 мин", "1,50 € – 2,00 €"),
+        # Chrome anuncia el filipino como «fil-PH»; las cifras van como en inglés.
+        ("fil", "fil-PH", "Maghanap ng hintuan o linya…", "Mga hintuan", "Biy, Sab",
+         ["1 hintuan", "2 hintuan", "5 hintuan", "21 hintuan"], "1 oras 5 min", "€1.50 hanggang €2.00"),
     ],
-    ids=["griego", "sueco", "ucraniano"],
+    ids=["griego", "sueco", "ucraniano", "bulgaro", "filipino"],
 )
-def test_en_griego_sueco_y_ucraniano(
-    render, idioma, preferido, buscador, grupo, dias, paradas, duracion,
+def test_en_griego_sueco_ucraniano_bulgaro_y_filipino(
+    render, idioma, preferido, buscador, grupo, dias, paradas, duracion, precio,
 ):
     resultado = render(f"""
         localStorage.removeItem(CLAVE_IDIOMA);
@@ -808,13 +814,13 @@ def test_en_griego_sueco_y_ucraniano(
     assert resultado["paradas"] == paradas
     assert resultado["duracion"] == duracion
     assert resultado["faltan"] == []
-    assert resultado["precio"] == "1,50 € – 2,00 €"
+    assert resultado["precio"] == precio
     assert resultado["privacidad"] == f"privacy-{idioma}.html"
     assert resultado["idiomaLegal"] == idioma
     assert resultado["anchoFiltros"] <= 288
     assert resultado["etiquetasCortadas"] == []
-    if idioma in ("el", "uk"):
-        fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2"}[idioma]
+    if idioma in ("el", "uk", "bg"):
+        fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2", "bg": "inter-cyrillic.woff2"}[idioma]
         assert any(recurso.endswith(fuente) for recurso in resultado["fuente"])
 
 
