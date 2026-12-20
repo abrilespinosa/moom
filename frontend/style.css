@@ -3621,27 +3621,35 @@ body {
 
 .ruta-paradas summary {
   display: inline;
+  position: relative;
   cursor: pointer;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
-  /* 44 px de objetivo táctil sin mover la línea: en un elemento inline el
-     relleno vertical agranda la zona que se toca pero no el renglón. Lo
-     que queda debajo de ese relleno (la línea de «Hacia…») no se pulsa. */
-  padding: 15px 0;
 }
 
-/* Inline pierde el triángulo nativo (solo lo tienen los list-item). La
-   flecha es adorno: con «/ ""» el lector de pantalla no la lee («triángulo
-   hacia abajo»), que el <summary> ya anuncia si está plegado o desplegado.
-   La línea sin «/» es el respaldo de los navegadores que no lo entienden. */
+/* 44 px de objetivo táctil sin mover la línea ni agrandar el aro de foco:
+   una capa invisible que sobresale 14 px por arriba y por abajo. Lo que
+   queda debajo (la línea de «Hacia…») no se pulsa. */
+.ruta-paradas summary::before {
+  content: "";
+  position: absolute;
+  inset: -14px -6px;
+}
+
+/* Inline pierde el triángulo nativo (solo lo tienen los list-item). Gira
+   como el de horarios y afluencia. La flecha es adorno: con «/ ""» el
+   lector de pantalla no la lee, que el <summary> ya anuncia si está plegado
+   o desplegado; la línea sin «/» es el respaldo de quien no lo entienda. */
 .ruta-paradas summary::after {
-  content: " ▾";
-  content: " ▾" / "";
+  display: inline-block;
+  margin-left: 4px;
+  content: "▾";
+  content: "▾" / "";
+  transition: transform 0.16s var(--ease-out);
 }
 
 .ruta-paradas[open] summary::after {
-  content: " ▴";
-  content: " ▴" / "";
+  transform: rotate(180deg);
 }
 
 .ruta-paradas ol {

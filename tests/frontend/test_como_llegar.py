@@ -687,7 +687,14 @@ def test_las_paradas_de_un_tramo_se_despliegan(render):
         const resumen = detalles.querySelector("summary").textContent;
         const intermedias = [...detalles.querySelectorAll("li")].map((li) => li.textContent);
         const vistaCerrado = seVe(espina);
-        const altoDelToque = detalles.querySelector("summary").getBoundingClientRect().height;
+        // La zona que se toca, no la caja del texto: se toca 14 px por encima
+        // y por debajo (objetivo de 44 px) y tiene que caer en el summary.
+        espina.style.cssText = "position: fixed; top: 120px; left: 40px; z-index: 9999; background: white";
+        const caja = detalles.querySelector("summary").getBoundingClientRect();
+        const centro = caja.left + caja.width / 2;
+        const aciertaElToque = [caja.top - 13, caja.bottom + 13].every(
+          (y) => document.elementFromPoint(centro, y)?.closest("summary") === detalles.querySelector("summary"));
+        const altoDelTexto = caja.height;
         const flecha = getComputedStyle(detalles.querySelector("summary"), "::after").content;
         // El evento toggle llega en la tarea siguiente; los tiempos afinados
         // que repintan, segundos después.
@@ -700,13 +707,14 @@ def test_las_paradas_de_un_tramo_se_despliegan(render):
         const repintada = espinaDeRuta(ruta);
         document.body.appendChild(repintada);
         const vistaTrasRepintar = seVe(repintada);
-        responder({ resumen, intermedias, altoDelToque, flecha, vistaCerrado, vistaAbierto, vistaTrasRepintar });
+        responder({ resumen, intermedias, aciertaElToque, altoDelTexto, flecha, vistaCerrado, vistaAbierto, vistaTrasRepintar });
     """)
 
     assert resultado["resumen"] == "3 paradas"
     assert resultado["intermedias"] == ["Chueca", "Lavapies"], "ni Alsacia ni Tirso, que ya son filas"
     assert resultado["flecha"].endswith('/ ""'), "la flecha es adorno: sin texto para el lector de pantalla"
-    assert resultado["altoDelToque"] >= 44, "objetivo táctil mínimo del proyecto"
+    assert resultado["aciertaElToque"], "objetivo táctil mínimo del proyecto: 44 px"
+    assert resultado["altoDelTexto"] < 30, "el aro de foco rodea el texto, no la zona táctil"
     assert resultado["vistaCerrado"] is False
     assert resultado["vistaAbierto"] is True
     assert resultado["vistaTrasRepintar"] is True, "repintar la espina no lo cierra"
