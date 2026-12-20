@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Поверителност и условия за ползване — Moom</title>
+
+  <link rel="stylesheet" href="tipografia.css" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png" />
+
+  <!--
+    Esta página no carga style.css a propósito. Ese archivo maqueta el body
+    como un grid de panel + mapa y da por hecho que existe un mapa de Leaflet;
+    aquí no hay ni una cosa ni la otra. Se repiten abajo los pocos colores que
+    hacen falta, tomados de las variables de style.css, para que las dos
+    páginas se parezcan sin que esta arrastre 34 KB que no usa.
+
+    Si algún día cambia la paleta de marca, hay que tocarla en los dos sitios.
+  -->
+  <style>
+    :root {
+      --acento: #f5a623;
+      --acento-texto: #9a5b00;
+      --superficie: #ffffff;
+      --fondo: #faf9f7;
+      --borde: #e6e3de;
+      --texto: #1f2937;
+      --texto-suave: #69707e;
+      --sombra-sutil: 0 1px 2px rgba(31, 41, 55, 0.04),
+        0 4px 12px rgba(31, 41, 55, 0.04);
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--fondo);
+      color: var(--texto);
+      font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Medida de lectura: por encima de unos 70 caracteres por línea el ojo
+       pierde el renglón al volver al margen izquierdo. */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--acento);
+      margin: 0 -20px 40px;
+      padding: 22px 20px;
+      text-align: center;
+    }
+
+    header img {
+      height: 26px;
+      vertical-align: middle;
+    }
+
+    /* La vuelta a la aplicación. Solo estaba el logo, enlazado, y nadie
+       adivina que el logo es un botón. Mismo aspecto que los «Volver» del
+       panel, y 44px de alto por la Regla del Pulgar. */
+    .volver {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: 8px;
+      color: var(--acento-texto);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .volver:hover {
+      text-decoration: underline;
+    }
+
+    /* El enlace a la otra versión del idioma, a la derecha de «Volver». */
+    .otro-idioma {
+      float: right;
+      margin: 0;
+      line-height: 44px;
+      font-size: 14px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin: 44px 0 12px;
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 28px 0 8px;
+    }
+
+    .actualizado {
+      color: var(--texto-suave);
+      font-size: 14px;
+      margin: 0 0 36px;
+    }
+
+    /* Lo importante de toda la página, y por eso es lo único destacado. */
+    .destacado {
+      background: var(--superficie);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--sombra-sutil);
+      margin: 28px 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 15px;
+    }
+
+    /* La tabla de terceros no cabe en un móvil estrecho, así que se desplaza
+       ella sola en vez de ensanchar la página entera. */
+    .tabla-scroll {
+      overflow-x: auto;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--borde);
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    a {
+      color: var(--acento-texto);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--borde);
+      color: var(--texto-suave);
+      font-size: 14px;
+    }
+
+    code {
+      background: var(--superficie);
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <a href="index.html"><img src="assets/logo.svg" alt="Moom" /></a>
+  </header>
+
+  <main>
+    <a class="volver" href="index.html" id="volver">← Обратно към картата</a>
+    <p class="otro-idioma"><a href="privacidad.html" lang="es" hreflang="es">Leer en español</a> · <a href="privacy.html" lang="en" hreflang="en">Read in English</a> · <a href="confidentialite.html" lang="fr" hreflang="fr">Lire en français</a> · <a href="privacy-it.html" lang="it" hreflang="it">Leggi in italiano</a> · <a href="privacy-pt.html" lang="pt" hreflang="pt">Ler em português</a> · <a href="privacy-de.html" lang="de" hreflang="de">Auf Deutsch lesen</a> · <a href="privacy-zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> · <a href="privacy-pl.html" lang="pl" hreflang="pl">Czytaj po polsku</a> · <a href="privacy-ja.html" lang="ja" hreflang="ja">日本語</a> · <a href="privacy-nl.html" lang="nl" hreflang="nl">Lees in het Nederlands</a> · <a href="privacy-ko.html" lang="ko" hreflang="ko">한국어</a> · <a href="privacy-ro.html" lang="ro" hreflang="ro">Citește în română</a> · <a href="privacy-ar.html" lang="ar" hreflang="ar" dir="rtl">العربية</a> · <a href="privacy-ca.html" lang="ca" hreflang="ca">Llegeix-ho en català</a> · <a href="privacy-eu.html" lang="eu" hreflang="eu">Irakurri euskaraz</a> · <a href="privacy-gl.html" lang="gl" hreflang="gl">Ler en galego</a> · <a href="privacy-ca-valencia.html" lang="ca-valencia" hreflang="ca-valencia">Llig-ho en valencià</a> · <a href="privacy-el.html" lang="el" hreflang="el">Ελληνικά</a> · <a href="privacy-sv.html" lang="sv" hreflang="sv">Svenska</a> · <a href="privacy-uk.html" lang="uk" hreflang="uk">Українська</a> · <a href="privacy-fil.html" lang="fil" hreflang="fil">Filipino</a></p>
+    <h1>Поверителност и условия за ползване</h1>
+    <p class="actualizado">Последна актуализация: 4 декември 2026 г. Това е превод; меродавна е
+      <a href="privacidad.html" lang="es" hreflang="es">версията на испански</a>.</p>
+
+    <p>
+      Moom е личен проект с нестопанска цел, който показва обществения
+      транспорт на Мадрид на карта в реално време. Няма потребителски
+      профили, не продава нищо и не се издържа от реклами.
+    </p>
+
+    <h2>Поверителност</h2>
+
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Moom не събира, не съхранява и не изпраща никъде лични данни
+        за вас.</strong> Няма профили, няма база данни и няма анализи.
+        Ако споделите местоположението си, точната ви позиция
+        <strong>никога не напуска устройството ви</strong>.
+      </p>
+    </div>
+
+    <h3>Вашето местоположение</h3>
+    <p>
+      Когато натиснете бутона за местоположение, браузърът ви иска
+      разрешение и предава координатите ви на страницата. Те се използват в
+      самия ви браузър, за да се центрира картата и да се изчисли колко
+      далеч е всяка спирка.
+      <strong>Точната ви позиция не се изпраща нито до сървъра на Moom, нито
+      до трети страни</strong>, и не се съхранява: изчезва, когато затворите
+      раздела. Ако не дадете разрешение, всичко останало работи по същия начин.
+    </p>
+    <p>
+      Има едно изключение и то е умишлено неточно: ако дадете разрешение,
+      докато пълният списък със спирки още се изтегля, браузърът иска от
+      сървъра на Moom спирките във вашия <strong>приблизителен район</strong>,
+      за да започнете по-бързо. Този район са координатите ви, закръглени до
+      два знака след десетичната запетая — мрежа от квадрати със страна около
+      1 км, която не разкрива на коя улица или до кой вход сте. Moom не го
+      съхранява, но, както всеки поискан уеб адрес, той може да остане в
+      техническите регистри на хостинг доставчика. Точният ред на спирките
+      след това се изчислява в браузъра ви.
+    </p>
+    <p>
+      Същото важи, когато поискате маршрут с метро от мястото, където сте.
+      Пътят пеша до станцията <strong>се изчислява в браузъра ви</strong>
+      върху улична карта, изтеглена на части от същата мрежа от ~1 км:
+      единственото, което стига до сървъра, е кои части се изискват, никога
+      позицията ви. Затова не се използва външна услуга за маршрути, тъй като
+      тя би трябвало да знае откъде тръгвате.
+    </p>
+
+    <p>
+      Това, което въвеждате като начална и крайна точка в планировчика на маршрути, <strong>се търси в браузъра ви</strong>: първия път се изтегля целият списък с места и улици (от OpenStreetMap) и въведеното от вас никога не напуска устройството ви. Изключението е <strong>номер на сграда</strong> („alcalá 120“): този текст, и само той, отива до сървъра на Moom, който пита CartoCiudad — уличния справочник на Националния географски институт на Испания (CartoCiudad CC BY 4.0 ign.es). CartoCiudad не получава нито вашия IP адрес, нито позицията ви, а само тези на сървъра. За да изчисли маршрута, сървърът получава станциите около началната или крайната ви точка и четирите най-близки автобусни спирки с минутите пеша до всяка от тях, но не и позицията ви или името на мястото. Взети заедно, тези минути определят района с точност до няколкостотин метра, защото автобусните спирки са близо една до друга: закръглени са до минута и Moom не ги пази, но, както всеки посетен адрес, могат да останат в техническите регистри на хостинг доставчика.
+    </p>
+
+    <p>
+      Когато картата се центрира върху позицията ви, браузърът ви иска от CARTO изображенията на картата за този район. CARTO не получава координатите ви, но получава вашия IP адрес и кои улици са на екрана, а те са приблизително тези около вас. Това се случва и когато отворите Moom, ако вече сте дали разрешение.
+    </p>
+
+    <h3>Какво се съхранява в браузъра ви</h3>
+    <p>
+      Moom <strong>не използва бисквитки</strong>. Съхранява няколко неща с
+      <code>localStorage</code> — собственото хранилище на браузъра, което
+      никога не се изпраща до сървър:
+    </p>
+    <ul>
+      <li>
+        <strong>Любимите ви</strong> (<code>moom:favoritos</code>): само
+        идентификаторите на спирките и линиите, отбелязани със звездичка,
+        включително линиите, отбелязани в дадена спирка.
+      </li>
+      <li>
+        <strong>Последните три спирки, които сте разгледали</strong>
+        (<code>moom:recientes</code>): само идентификаторите им, за да ви
+        бъдат предложени, когато се върнете.
+      </li>
+      <li><strong>Последните ви три маршрута в „Как да стигна“</strong> (<code>moom:rutas-recientes</code>): откъде и докъде, като станция, място или улица от списъка, или „Вашето местоположение“ без координати, за да ви бъдат предложени, когато се върнете. Номерата на сгради никога не се съхраняват.</li>
+      <li>
+        <strong>Ширината на панела</strong> (<code>moom:ancho-panel</code>):
+        ширината, която изберете, като плъзнете разделителя.
+      </li>
+      <li>
+        <strong>Езикът</strong> (<code>moom:idioma</code>): испански,
+        английски, френски, италиански, португалски, немски, опростен китайски, полски, японски, нидерландски, корейски, румънски, арабски, каталонски, баски, галисийски, валенсиански, гръцки, шведски, украински, български или филипински, само ако го смените от настройките.
+      </li>
+    </ul>
+    <p>
+      Те не могат да се използват, за да бъдете идентифицирани или
+      проследявани: това са вашите настройки, на вашето устройство. Можете
+      да ги изтриете по всяко време, като изчистите данните на сайта в
+      браузъра си.
+    </p>
+
+    <h3>Трети страни, от които браузърът ви изисква файлове</h3>
+    <p>
+      Въпреки че Moom не събира нищо, за да начертае картата, браузърът ви
+      трябва да изисква файлове от други сървъри, а всяка заявка в интернет
+      носи вашия IP адрес. Ето всички, без изключение:
+    </p>
+
+    <div class="tabla-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Кой</th>
+            <th>За какво</th>
+            <th>Какво получава</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>CARTO / OpenStreetMap</td>
+            <td>Изображенията на картата</td>
+            <td>Вашия IP адрес и коя част от картата гледате</td>
+          </tr>
+          <tr>
+            <td>Consorcio Regional de Transportes (crtm.es)</td>
+            <td>Листовете с разписания на линия, само ако ги отворите</td>
+            <td>Вашия IP адрес и коя линия гледате</td>
+          </tr>
+          <tr>
+            <td>Vercel</td>
+            <td>Хостинг на уебсайта</td>
+            <td>Вашия IP адрес, в регистрите си за достъп</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Шрифтът и <strong>Leaflet</strong>, библиотеката, която чертае
+      картата, <strong>се зареждат от същия домейн</strong>, а не от други
+      сървъри, точно за да не изпраща отварянето на картата вашия IP адрес
+      до Google или до CDN.
+    </p>
+    <p>
+      <strong>Времената на пристигане</strong> се искат от EMT, CRTM и Renfe
+      <strong>от сървъра</strong>, а не от браузъра ви, така че тези
+      компании не виждат вашия IP адрес: виждат сървъра на Moom. Изключение
+      правят <strong>листовете с разписания</strong>: те са изображения на
+      самия Consorcio и, както всяко изображение, браузърът ви ги изтегля
+      директно. Това става само ако отворите разписанието на линия.
+    </p>
+
+    <h3>Вашите права</h3>
+    <p>
+      Общият регламент относно защитата на данните ви дава право на достъп,
+      коригиране и изтриване на данните ви. На практика тук няма какво да
+      поискате, защото не се пазят никакви данни за вас. Ако имате въпроси,
+      можете да се свържете, като отворите issue в
+      <a href="https://github.com/abrilespinosa/moom">хранилището на проекта</a>.
+    </p>
+
+    <h2>Условия за ползване</h2>
+
+    <h3>Времената са приблизителни</h3>
+    <div class="destacado">
+      <p style="margin: 0">
+        <strong>Не разчитайте на Moom, за да хванете автобуса или влака си.</strong>
+        Времената идват от публичните API на EMT, CRTM и Renfe; може да са
+        грешни, да закъснеят или изобщо да не пристигнат. При междуградските
+        автобуси освен това няма как да се разбере дали дадено време идва от
+        автобуса по маршрута му или само от разписанието.
+      </p>
+    </div>
+    <p>
+      Разстоянието и времето пеша са <strong>приблизителни</strong>. В
+      „Наблизо“ се изчисляват по права линия плюс резерв за заобикаляне на
+      кварталите; в маршрутите с метро — по улиците на OpenStreetMap, които
+      може да не отразяват ремонти или затворен път. При съмнение валидна е
+      информацията от официалните канали на
+      <a href="https://www.emtmadrid.es">EMT Madrid</a>,
+      <a href="https://www.metromadrid.es">Metro de Madrid</a>,
+      <a href="https://www.renfe.com/es/en/cercanias/cercanias-madrid">Renfe Cercanías</a> и
+      <a href="https://www.crtm.es">CRTM</a>.
+    </p>
+
+    <h3>Без гаранция</h3>
+    <p>
+      Moom се предоставя такъв, какъвто е, безплатно и без гаранция, че
+      работи, че е наличен или че е точен. Може да спре да работи по всяко
+      време и без предупреждение, особено ако API, от които зависи, се
+      променят. Издателят му не носи отговорност за вреди, произтичащи от
+      използването му.
+    </p>
+
+    <h3>Разумно ползване</h3>
+    <p>
+      Можете да използвате Moom свободно. Молбата е само да не правите
+      масови автоматизирани заявки: зад него стоят API на трети страни,
+      едно от които с дневна квота, и злоупотребата от тук вреди на
+      обществена услуга, която не принадлежи на този проект.
+    </p>
+
+    <h2>Интелектуална собственост</h2>
+    <p>
+      <strong>Кодът</strong> на Moom е свободен софтуер с лиценз
+      <a href="https://github.com/abrilespinosa/moom/blob/main/LICENSE">MIT</a>.
+    </p>
+    <p>
+      <strong>Данните не са</strong>. Разписанията, спирките и позициите
+      принадлежат на <strong>EMT de Madrid (Mobility Labs)</strong> и на
+      <strong>Consorcio Regional de Transportes de Madrid</strong> и се
+      уреждат от условията на техните портали за отворени данни. В
+      съответствие с условията за ползване на EMT,
+      <strong>EMT Madrid MobilityLabs</strong> изрично се посочва като
+      източник на данните ѝ. Разписанията, закъсненията и позициите на
+      Cercanías са на <strong>Renfe</strong>, публикувани на
+      <a href="https://data.renfe.com">data.renfe.com</a> с лиценз
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>;
+      Moom ги комбинира и премахва „Madrid-“, което Renfe поставя пред
+      имената на станциите в столицата. Броят на велосипедите и свободните
+      места на <strong>BiciMAD</strong> е от <strong>EMT Madrid</strong>, от
+      нейния GBFS поток с лиценз Creative Commons „Некомерсиално“.
+      Картографията е от <strong>OpenStreetMap</strong> и <strong>CARTO</strong>,
+      а уличните данни за маршрутите пеша са © сътрудниците на OpenStreetMap
+      с лиценз ODbL. Шрифтът е <strong>Inter</strong> на Rasmus Andersson с
+      лиценз SIL Open Font License 1.1.
+      Версията на опростен китайски използва и Noto Sans SC със същия лиценз.
+      Японската версия използва Noto Sans JP със същия лиценз.
+      Корейската версия използва Noto Sans KR със същия лиценз.
+      Арабската версия използва Noto Sans Arabic UI със същия лиценз.
+    </p>
+    <p>
+      Честна бележка за CRTM: API, което Moom използва
+      (<code>crtm.es/widgets/api</code>), е това, което захранва
+      джаджите на собствения му уебсайт. То е публично и не изисква
+      удостоверяване, но
+      <strong>няма документация и няма публикувани условия за ползване</strong>.
+      Запитва се пестеливо (с кеширане и с интервали, съобразени с реалния
+      ритъм, с който се променят данните), но трябва да знаете, че няма
+      гаранция за стабилност, нито изрично разрешение.
+    </p>
+    <p>
+      Moom не е свързан с EMT, Metro de Madrid, Renfe или CRTM, нито е
+      одобрен от тях.
+    </p>
+
+    <footer>
+      <p>
+        Moom е личен проект на Abril Espinosa. Кодът и техническите
+        подробности са на
+        <a href="https://github.com/abrilespinosa/moom">github.com/abrilespinosa/moom</a>.
+      </p>
+    </footer>
+  </main>
+  <script src="volver.js"></script>
+</body>
+</html>
