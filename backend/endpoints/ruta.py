@@ -24,6 +24,7 @@ from backend.planificador import (
     afinar,
     aplicar_cortes,
     cargar_crtm,
+    cargar_urbanos,
     cargar_emt,
     cargar_grafo,
     cargar_horario_ligero,
@@ -130,6 +131,7 @@ def _patrones_fijos(dia, medianoche):
         **patrones_metro(cargar_grafo(), medianoche),
         **patrones_emt(cargar_emt(), dia, medianoche),
         **patrones_crtm(cargar_crtm(), dia, medianoche),
+        **patrones_crtm(cargar_urbanos(), dia, medianoche),
         **patrones_ligero(cargar_horario_ligero(), dia, medianoche),
     }
 

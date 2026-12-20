@@ -417,6 +417,63 @@ def test_las_llegadas_no_arrastran_las_incidencias(sin_salir_a_emt):
     assert len(devuelto.content) < entero / 2
 
 
+def test_las_esperas_de_emt_descuentan_lo_que_lleva_en_cache(sin_salir_a_emt, monkeypatch):
+    """
+    estimateArrive cuenta desde la consulta a EMT, y la respuesta puede salir
+    de la caché de 30 s. Sin descontarlo, un autobús a 100 s salía a 2 min.
+    Y el original de la caché no se toca: lo leen otros.
+    """
+    import time
+
+    monkeypatch.setattr(bus.emt_client, "_cache_paradas", {"72": (None, time.time() - 20)})
+
+    datos = cliente.get("/parada/72").json()
+
+    assert [b["estimateArrive"] for b in datos["data"][0]["Arrive"]] == [100, 460]
+    assert datos["antiguedad"] == 20
+    assert sin_salir_a_emt["data"][0]["Arrive"][0]["estimateArrive"] == 120
+
+
+def test_un_token_rechazado_por_emt_se_renueva(monkeypatch):
+    """
+    EMT contesta 401 (code "80") a un token que no reconoce. Antes el guardado
+    seguía valiendo hasta 23 h y la instancia daba 503 todo ese tiempo.
+    """
+    from backend import emt_client
+
+    tokens = iter(["viejo", "nuevo"])
+    monkeypatch.setattr(emt_client, "_cache_paradas", {})
+    monkeypatch.setattr(emt_client, "_token_cacheado", None)
+    monkeypatch.setattr(emt_client, "obtener_token", lambda: emt_client._token_cacheado or next(tokens))
+    monkeypatch.setattr(emt_client, "json_acotado", lambda respuesta, plazo: {"usado": respuesta.token})
+
+    class Respuesta:
+        is_redirect = False
+
+        def __init__(self, token):
+            self.token = token
+            self.status_code = 200 if token == "nuevo" else 401
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise emt_client.requests.HTTPError("401")
+
+        def close(self):
+            pass
+
+    usados = []
+
+    def post(url, headers, **_):
+        usados.append(headers["accessToken"])
+        emt_client._token_cacheado = headers["accessToken"]
+        return Respuesta(headers["accessToken"])
+
+    monkeypatch.setattr(emt_client._sesion, "post", post)
+
+    assert emt_client.obtener_llegadas_parada("72") == {"usado": "nuevo"}
+    assert usados == ["viejo", "nuevo"]
+
+
 def test_quitarlas_de_las_llegadas_no_se_las_quita_a_incidencias(sin_salir_a_emt):
     """
     Las dos rutas leen de la MISMA caché de emt_client, así que quitar el

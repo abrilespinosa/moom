@@ -125,20 +125,42 @@ def _horarios_reales(carpeta, encoding, calendario):
     Devuelve: route_id -> sentido -> patrón de días -> [horas de salida]
     """
     horarios = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
+    sin_hora = {}  # trip_id -> (route_id, sentido, patrón)
 
     with open(f"{carpeta}/trips.txt", encoding=encoding) as archivo:
         for fila in csv.DictReader(archivo):
             encontrada = _HORA_EN_TRIP_ID.search(fila["trip_id"])
-
-            if not encontrada:
-                continue
-
             patron = calendario.get(fila["service_id"], "1111111")
             sentido = fila.get("direction_id", "0")
+
+            if not encontrada:
+                sin_hora[fila["trip_id"]] = (fila["route_id"], sentido, patron)
+                continue
 
             horarios[fila["route_id"]][sentido][patron].add(
                 _hora_corta(encontrada.group(1))
             )
+
+    # Los urbanos de otros municipios (precalcular_urbanos.py) no siempre la
+    # llevan: 9.259 de 16.396 viajes en el volcado del 05-12-2026 tienen ids
+    # como "1563499_9__1__080_-11085585". Para esos, la salida de su primera
+    # parada en stop_times, que cuesta una pasada más.
+    if sin_hora:
+        primera = {}  # trip_id -> (stop_sequence, hora)
+        with open(f"{carpeta}/stop_times.txt", encoding=encoding) as archivo:
+            lector = csv.reader(archivo)
+            cabecera = next(lector)
+            i_viaje, i_hora, i_orden = (
+                cabecera.index(c) for c in ("trip_id", "departure_time", "stop_sequence")
+            )
+            for fila in lector:
+                if fila[i_viaje] in sin_hora:
+                    orden = int(fila[i_orden])
+                    if fila[i_viaje] not in primera or orden < primera[fila[i_viaje]][0]:
+                        primera[fila[i_viaje]] = (orden, fila[i_hora])
+        for viaje, (_, hora) in primera.items():
+            route_id, sentido, patron = sin_hora[viaje]
+            horarios[route_id][sentido][patron].add(_hora_corta(hora))
 
     return horarios
 
@@ -202,11 +224,11 @@ def _ordenar_dias(bloques):
     )
 
 
-def construir():
+def construir(fuentes=FUENTES_GTFS):
     horarios = {}
     resumen = []
 
-    for fuente, carpeta, encoding in FUENTES_GTFS:
+    for fuente, carpeta, encoding in fuentes:
         faltan = [
             n
             for n in ("trips.txt", "calendar.txt")

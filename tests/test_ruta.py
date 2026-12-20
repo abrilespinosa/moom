@@ -347,12 +347,40 @@ def test_a_un_pueblo_en_interurbano_con_su_horario(sin_red, monkeypatch):
     assert paso["salida"] - medianoche in horas
 
 
-def test_las_paradas_y_lineas_de_los_interurbanos_existen():
-    """Si el GTFS del CRTM trae una parada que /paradas no tiene, /ruta revienta al presentarla."""
-    from backend.comun import LINEAS_POR_ID, PARADAS_POR_ID
-    from backend.planificador import cargar_crtm
+def test_dentro_de_un_pueblo_en_su_autobus_urbano(sin_red, monkeypatch):
+    """
+    De la estación de Aranjuez a una parada lejana de su L1, un jueves a
+    mediodía: va en un urbano de Aranjuez (CRTM-9__), que antes no estaba en
+    el planificador (2026-12-17). Sin él, solo se podía andar o el interurbano.
+    """
+    from backend.planificador import cargar_urbanos
 
-    for patron in cargar_crtm()["patrones"]:
+    # El patrón más largo de la L1 es circular (sale y vuelve a la estación):
+    # se va hasta la mitad.
+    patron = max(
+        (p for p in cargar_urbanos()["patrones"] if p["linea"] == "CRTM-9__1__013_"),
+        key=lambda p: len(p["paradas"]),
+    )
+    destino = patron["paradas"][len(patron["paradas"]) // 2]
+    medianoche = int(datetime.datetime(2026, 12, 9, 23, tzinfo=datetime.timezone.utc).timestamp())
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: medianoche + 12 * 3600))
+
+    r = cliente.get("/ruta", params={
+        "origen": patron["paradas"][0], "destino": destino,
+        "fecha": "2026-12-10", "segundos": 12 * 3600,
+    })
+    assert r.status_code == 200
+    lineas = {p["linea"]["id"] for ruta_ in r.json()["rutas"] for p in ruta_["pasos"] if p["tipo"] == "tren"}
+    assert any(l.startswith("CRTM-9__") for l in lineas), lineas
+
+
+@pytest.mark.parametrize("cargar", ["cargar_crtm", "cargar_urbanos"])
+def test_las_paradas_y_lineas_de_los_interurbanos_existen(cargar):
+    """Si el GTFS del CRTM trae una parada que /paradas no tiene, /ruta revienta al presentarla."""
+    from backend import planificador
+    from backend.comun import LINEAS_POR_ID, PARADAS_POR_ID
+
+    for patron in getattr(planificador, cargar)()["patrones"]:
         assert patron["linea"] in LINEAS_POR_ID
         assert all(p in PARADAS_POR_ID for p in patron["paradas"])
 

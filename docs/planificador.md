@@ -21,7 +21,7 @@ llega antes que las que usan menos.**
 | 5 | Endpoint `/ruta` y **fase 2** (tiempos en vivo) | Hecho |
 | 6 | La interfaz | Hecha y publicada (#49) |
 | 7 | Autobuses de la EMT | Hecho (rama `feat/bus-route-planner`); falta B2, «cruza a la de enfrente» |
-| 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM; faltan los urbanos de otros pueblos |
+| 8 | Interurbanos | Hecho, con horario real (volcado del 29-07-2026) y la hora del CRTM. Los urbanos de otros pueblos, también (rama `feat/other-towns-urban-buses`, 2026-12-17) |
 | 9 | BiciMAD | Hecho (rama `feat/bicimad-route-option`): combinada con el transporte, entre las demás rutas pero nunca la primera |
 
 La interfaz nueva **sustituye** a la del planificador antiguo de Metro en la
@@ -764,9 +764,17 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
       con quién comparar. Al 193 exprés le quedan 4 salidas de noche a 27 min.
     - Sin mirar todavía: 4.761 tramos a más de 100 km/h en línea recta, 3.618
       de ellos de la 224.
-  - **Los urbanos de otros pueblos no están** (las líneas 1, 2, 3, 4 y 7 de
-    Aranjuez, la 1B…): el CRTM las publica en otro GTFS («autobús urbano»,
-    `357e63c2…`). Salían en la API en esas mismas paradas.
+  - **Los urbanos de otros pueblos** (Aranjuez, Getafe, Alcobendas…; 117
+    líneas de 35 municipios): el CRTM las publica en otro GTFS («autobús
+    urbano», `357e63c2…`). Desde el 2026-12-17 los genera
+    `python -m scripts.precalcular_urbanos` en `planificador_urbanos.json`,
+    con el mismo código y los mismos arreglos que el interurbano
+    (`precalcular_bus_crtm.precalcular(carpeta)`), y `/ruta` los carga con
+    `cargar_urbanos()`. Sus líneas son `CRTM-9__…`, así que la hora de la API
+    del CRTM las afina igual: la API ya daba sus llegadas en las mismas
+    paradas `par_8_`. Volcado del 05-12-2026: 1.166 viajes sin horas buenas
+    van estimados a 232 s/km (más lento que el interurbano, 108). **No está
+    Fuenlabrada**: no sale en ese GTFS; sin investigar por qué.
   - **Dársenas interurbanas** en `pasillos.csv` (hecho): el GTFS del CRTM
     tiene una parada por isla, no por dársena, y se clasifica por las líneas
     que paran en cada una frente a los libros del CRTM. Dentro (6:00–24:00):
