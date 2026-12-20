@@ -3613,6 +3613,55 @@ body {
   color: var(--texto-suave);
 }
 
+/* «N paradas» desplegable: dentro del <small> de detalle, así que hereda su
+   tamaño y color. Inline para que siga en la misma línea que «En vivo ·». */
+.ruta-paradas {
+  display: inline;
+}
+
+.ruta-paradas summary {
+  display: inline;
+  position: relative;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* 44 px de objetivo táctil sin mover la línea ni agrandar el aro de foco:
+   una capa invisible que sobresale 14 px por arriba y por abajo. Lo que
+   queda debajo (la línea de «Hacia…») no se pulsa. */
+.ruta-paradas summary::before {
+  content: "";
+  position: absolute;
+  inset: -14px -6px;
+}
+
+/* Inline pierde el triángulo nativo (solo lo tienen los list-item). Gira
+   como el de horarios y afluencia. La flecha es adorno: con «/ ""» el
+   lector de pantalla no la lee, que el <summary> ya anuncia si está plegado
+   o desplegado; la línea sin «/» es el respaldo de quien no lo entienda. */
+.ruta-paradas summary::after {
+  display: inline-block;
+  margin-left: 4px;
+  content: "▾";
+  content: "▾" / "";
+  transition: transform 0.16s var(--ease-out);
+}
+
+.ruta-paradas[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.ruta-paradas ol {
+  margin: 6px 0 2px;
+  padding-left: 10px;
+  list-style: none;
+}
+
+.ruta-paradas li + li {
+  margin-top: 2px;
+}
+
 .ruta-linea {
   display: inline-flex;
   align-items: center;

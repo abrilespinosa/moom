@@ -659,3 +659,90 @@ def test_las_sugerencias_se_manejan_como_un_combobox(render):
         "segundaEsLaSegunda": True, "marcadas": 1, "elegidaEnElCampo": True,
         "focoEnElCampo": True, "cerradaConEscape": True, "sinActivaTrasCerrar": True,
     }
+
+
+def test_las_paradas_de_un_tramo_se_despliegan(render):
+    """
+    Pedido por Abril (2026-12-18): «N paradas» se despliega con un toque y
+    enseña las intermedias, sin repetir la de subida ni la de bajada, que ya
+    son filas de la espina. Se mira si la lista se ve, no la propiedad
+    `open`: leer lo que se acaba de escribir no puede fallar. Y abierto
+    tiene que seguir abierto cuando llegan los tiempos afinados y la espina
+    se repinta. Con checkVisibility() y no con el alto: Chrome oculta el
+    contenido cerrado con content-visibility y getBoundingClientRect fuerza
+    a calcular su caja igual (medía 37 px cerrado).
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const ruta = { llegada: 2000, pasos: [
+          { tipo: "tren", linea: { id: "METRO-4__3___", numero: "3", color: "FFE114" },
+            desde: { id: "est_4_323", nombre: "Alsacia" }, hasta: { id: "est_4_99", nombre: "Tirso de Molina" },
+            hacia: "Moncloa", paradas: 3, recorrido: ["est_4_323", "est_4_77", "est_4_88", "est_4_99"],
+            salida: 1000, llegada: 1500, enVivo: false, aproximado: true },
+        ] };
+        const seVe = (espina) => espina.querySelector(".ruta-paradas ol").checkVisibility();
+        const espina = espinaDeRuta(ruta);
+        document.body.appendChild(espina);
+        const detalles = espina.querySelector("details.ruta-paradas");
+        const resumen = detalles.querySelector("summary").textContent;
+        const intermedias = [...detalles.querySelectorAll("li")].map((li) => li.textContent);
+        const vistaCerrado = seVe(espina);
+        // La zona que se toca, no la caja del texto: se toca 14 px por encima
+        // y por debajo (objetivo de 44 px) y tiene que caer en el summary.
+        espina.style.cssText = "position: fixed; top: 120px; left: 40px; z-index: 9999; background: white";
+        const caja = detalles.querySelector("summary").getBoundingClientRect();
+        const centro = caja.left + caja.width / 2;
+        const aciertaElToque = [caja.top - 13, caja.bottom + 13].every(
+          (y) => document.elementFromPoint(centro, y)?.closest("summary") === detalles.querySelector("summary"));
+        const altoDelTexto = caja.height;
+        const flecha = getComputedStyle(detalles.querySelector("summary"), "::after").content;
+        // El evento toggle llega en la tarea siguiente; los tiempos afinados
+        // que repintan, segundos después.
+        const abierto = new Promise((listo) => detalles.addEventListener("toggle", listo, { once: true }));
+        detalles.querySelector("summary").click();
+        await abierto;
+        const vistaAbierto = seVe(espina);
+
+        espina.remove();
+        const repintada = espinaDeRuta(ruta);
+        document.body.appendChild(repintada);
+        const vistaTrasRepintar = seVe(repintada);
+        responder({ resumen, intermedias, aciertaElToque, altoDelTexto, flecha, vistaCerrado, vistaAbierto, vistaTrasRepintar });
+    """)
+
+    assert resultado["resumen"] == "3 paradas"
+    assert resultado["intermedias"] == ["Chueca", "Lavapies"], "ni Alsacia ni Tirso, que ya son filas"
+    assert resultado["flecha"].endswith('/ ""'), "la flecha es adorno: sin texto para el lector de pantalla"
+    assert resultado["aciertaElToque"], "objetivo táctil mínimo del proyecto: 44 px"
+    assert resultado["altoDelTexto"] < 30, "el aro de foco rodea el texto, no la zona táctil"
+    assert resultado["vistaCerrado"] is False
+    assert resultado["vistaAbierto"] is True
+    assert resultado["vistaTrasRepintar"] is True, "repintar la espina no lo cierra"
+
+
+def test_sin_intermedias_conocidas_no_hay_desplegable(render):
+    """
+    Un tramo de una parada no tiene nada que desplegar, y un id que el
+    volcado ya no tiene se omite: ni desplegable vacío ni «undefined».
+    """
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const tramo = (paradas, recorrido) => ({ llegada: 2000, pasos: [
+          { tipo: "tren", linea: { id: "METRO-4__3___", numero: "3", color: "FFE114" },
+            desde: { id: recorrido[0], nombre: "Alsacia" }, hasta: { id: recorrido.at(-1), nombre: "Tirso de Molina" },
+            hacia: "Moncloa", paradas, recorrido, salida: 1000, llegada: 1500, enVivo: false, aproximado: true },
+        ] });
+        const espinas = [
+          espinaDeRuta(tramo(1, ["est_4_323", "est_4_99"])),
+          espinaDeRuta(tramo(2, ["est_4_323", "est_4_NOEXISTE", "est_4_99"])),
+        ];
+        responder({
+          desplegables: espinas.map((e) => e.querySelectorAll("details").length),
+          textos: espinas.map((e) => e.textContent),
+        });
+    """)
+
+    assert resultado["desplegables"] == [0, 0]
+    assert "1 parada" in resultado["textos"][0]
+    assert "2 paradas" in resultado["textos"][1]
+    assert all("undefined" not in texto for texto in resultado["textos"])
