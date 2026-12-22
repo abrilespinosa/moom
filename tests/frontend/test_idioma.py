@@ -760,10 +760,26 @@ def test_en_espanol_por_defecto_en_los_tests(render):
         # Chrome anuncia el filipino como «fil-PH»; las cifras van como en inglés.
         ("fil", "fil-PH", "Maghanap ng hintuan o linya…", "Mga hintuan", "Biy, Sab",
          ["1 hintuan", "2 hintuan", "5 hintuan", "21 hintuan"], "1 oras 5 min", "€1.50 hanggang €2.00"),
+        ("tr", "tr-TR", "Durak veya hat ara…", "Duraklar", "Cum, Cmt",
+         ["1 durak", "2 durak", "5 durak", "21 durak"], "1 sa 5 dk", "1,50 € – 2,00 €"),
+        ("ru", "ru-RU", "Поиск остановки или линии…", "Остановки", "Пт, Сб",
+         ["1 остановка", "2 остановки", "5 остановок", "21 остановка"], "1 ч 5 мин", "1,50 € – 2,00 €"),
+        ("hu", "hu-HU", "Megálló vagy vonal keresése…", "Megállók", "P, Szo",
+         ["1 megálló", "2 megálló", "5 megálló", "21 megálló"], "1 ó 5 perc", "1,50 € – 2,00 €"),
+        ("cs", "cs-CZ", "Hledat zastávku nebo linku…", "Zastávky", "Pá, So",
+         ["1 zastávka", "2 zastávky", "5 zastávek", "21 zastávek"], "1 h 5 min", "1,50 € – 2,00 €"),
+        ("da", "da-DK", "Søg stoppested eller linje…", "Stoppesteder", "Fre, Lør",
+         ["1 stop", "2 stop", "5 stop", "21 stop"], "1 t 5 min", "1,50 € – 2,00 €"),
+        # «no» a secas también es noruego, y tiene que caer en bokmål.
+        ("nb", "no", "Søk holdeplass eller linje…", "Holdeplasser", "Fre, Lør",
+         ["1 stopp", "2 stopp", "5 stopp", "21 stopp"], "1 t 5 min", "1,50 € – 2,00 €"),
+        ("fi", "fi-FI", "Hae pysäkkiä tai linjaa…", "Pysäkit", "Pe, La",
+         ["1 pysäkki", "2 pysäkkiä", "5 pysäkkiä", "21 pysäkkiä"], "1 h 5 min", "1,50 € – 2,00 €"),
     ],
-    ids=["griego", "sueco", "ucraniano", "bulgaro", "filipino"],
+    ids=["griego", "sueco", "ucraniano", "bulgaro", "filipino",
+         "turco", "ruso", "hungaro", "checo", "danes", "noruego", "fines"],
 )
-def test_en_griego_sueco_ucraniano_bulgaro_y_filipino(
+def test_en_los_idiomas_anadidos_desde_el_griego(
     render, idioma, preferido, buscador, grupo, dias, paradas, duracion, precio,
 ):
     resultado = render(f"""
@@ -819,8 +835,9 @@ def test_en_griego_sueco_ucraniano_bulgaro_y_filipino(
     assert resultado["idiomaLegal"] == idioma
     assert resultado["anchoFiltros"] <= 288
     assert resultado["etiquetasCortadas"] == []
-    if idioma in ("el", "uk", "bg"):
-        fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2", "bg": "inter-cyrillic.woff2"}[idioma]
+    if idioma in ("el", "uk", "bg", "ru"):
+        fuente = {"el": "inter-greek.woff2", "uk": "inter-cyrillic.woff2", "bg": "inter-cyrillic.woff2",
+                  "ru": "inter-cyrillic.woff2"}[idioma]
         assert any(recurso.endswith(fuente) for recurso in resultado["fuente"])
 
 
