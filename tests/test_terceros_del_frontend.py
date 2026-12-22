@@ -51,9 +51,11 @@ TERCEROS_PERMITIDOS = {
 # - www.w3.org es el espacio de nombres XML de los SVG incrustados como data:
 #   URI. Es un identificador, no una dirección: el navegador no lo descarga
 #   nunca. Es el falso positivo clásico de esta clase de comprobación.
+# - moom-abril-espinosa.vercel.app es la propia Moom: las etiquetas og: del
+#   index exigen direcciones completas.
 # - 127.0.0.1 es el backend en desarrollo local. En producción la constante
 #   URL_BACKEND vale "/api", del mismo dominio.
-NO_SON_TERCEROS = {"www.w3.org", "127.0.0.1", "localhost"}
+NO_SON_TERCEROS = {"www.w3.org", "moom-abril-espinosa.vercel.app", "127.0.0.1", "localhost"}
 
 # Servidores que NO deben aparecer aunque a alguien le resulten cómodos. Se
 # nombran uno a uno, en vez de confiar en la lista blanca, para que el fallo
@@ -165,3 +167,10 @@ def test_la_tipografia_se_sirve_desde_el_propio_dominio():
     assert os.path.exists(
         os.path.join(DIRECTORIO_FRONTEND, "assets", "fuentes", "OFL.txt")
     ), "Falta la licencia de Inter junto a los archivos de fuente."
+
+
+def test_la_imagen_de_vista_previa_existe():
+    """Si se renombra, los enlaces compartidos salen sin imagen y nadie se entera."""
+    with open(os.path.join(DIRECTORIO_FRONTEND, "index.html"), encoding="utf-8") as archivo:
+        ruta = re.search(r'og:image" content="https://[^/]+/([^"]+)"', archivo.read()).group(1)
+    assert os.path.isfile(os.path.join(DIRECTORIO_FRONTEND, ruta))
