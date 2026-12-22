@@ -1937,7 +1937,8 @@ body {
      inset-inline-end, arriba), así que el globo va a su izquierda también en
      árabe: con inset-inline-end saldría por fuera de la pantalla. Con el
      id del contenedor delante para ganar a la regla general, que va después. */
-  #controles-mapa #nota-accesibles {
+  #controles-mapa #nota-accesibles,
+  #controles-mapa #nota-ubicacion {
     inset-inline-end: auto;
     right: calc(100% + 10px);
   }
@@ -3106,7 +3107,8 @@ body {
    trae el navegador y el atributo se quedaría sin efecto. Ha pasado ya. */
 /* Globo a un lado de los botones del mapa: sale al encender el filtro, que
    es cuando desaparecen los autobuses. */
-#nota-accesibles {
+#nota-accesibles,
+#nota-ubicacion {
   cursor: pointer;
   position: absolute;
   top: 0;
@@ -3122,7 +3124,8 @@ body {
   line-height: 1.4;
 }
 
-#nota-accesibles[hidden] {
+#nota-accesibles[hidden],
+#nota-ubicacion[hidden] {
   display: none;
 }
 

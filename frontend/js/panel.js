@@ -106,11 +106,35 @@ const iconoUbicacion = L.divIcon({
   iconAnchor: [18, 18], // centrado, a diferencia de los buses (que anclan por la base)
 });
 
+// El fallo sale en un globo junto al botón, como la nota de accesibilidad, y
+// no en un alert(): ese diálogo para la página entera hasta que se cierra.
+const notaUbicacion = document.getElementById("nota-ubicacion");
+let temporizadorNotaUbicacion = null;
+
+function ocultarNotaUbicacion() {
+  clearTimeout(temporizadorNotaUbicacion);
+  notaUbicacion.hidden = true;
+}
+
+function mostrarNotaUbicacion(texto) {
+  ocultarNotaUbicacion();
+  // Los dos globos ocupan el mismo sitio.
+  notaAccesibles.hidden = true;
+  notaUbicacion.hidden = false;
+  notaUbicacion.textContent = texto;
+  temporizadorNotaUbicacion = setTimeout(ocultarNotaUbicacion, SEGUNDOS_NOTA_ACCESIBLES * 1000);
+}
+
+notaUbicacion.addEventListener("click", ocultarNotaUbicacion);
+botonAccesibles.addEventListener("click", ocultarNotaUbicacion);
+
 botonUbicacion.addEventListener("click", () => {
+  ocultarNotaUbicacion();
+
   // geolocation puede no existir en navegadores muy antiguos o en
   // contextos no seguros (http:// que no sea localhost).
   if (!navigator.geolocation) {
-    alert(t("error.sinGeolocalizacion"));
+    mostrarNotaUbicacion(t("error.sinGeolocalizacion"));
     return;
   }
 
@@ -119,7 +143,7 @@ botonUbicacion.addEventListener("click", () => {
     // Error: permiso denegado, GPS no disponible, timeout, etc.
     (error) => {
       console.error("Error de geolocalización:", error);
-      alert(t("error.ubicacion"));
+      mostrarNotaUbicacion(t("error.ubicacion"));
     }
   );
 });
