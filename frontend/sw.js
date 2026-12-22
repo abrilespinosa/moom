@@ -5,7 +5,11 @@
  * interfaz aparece al instante —incluso en el metro, sin cobertura— y en la
  * segunda visita no se vuelven a descargar 130 KB de tipografía ni el CSS.
  *
- * LO QUE NO HACE, Y ES DELIBERADO: no guarda ni una sola respuesta de la API.
+ * También guarda el callejero (DATOS_ESTATICOS): paradas, líneas y colores.
+ * Sin él la interfaz abría bajo tierra con el buscador vacío. No envejece como
+ * una llegada: cambia con cada volcado GTFS, no cada segundo.
+ *
+ * LO QUE NO HACE, Y ES DELIBERADO: no guarda ni una llegada en vivo.
  * Enseñar unas llegadas cacheadas sin decir de cuándo son sería exactamente lo
  * contrario del principio del proyecto —un dato viejo informa, pero solo si se
  * dice que es viejo—. Para eso hace falta antes un indicador de frescura en el
@@ -56,8 +60,7 @@
 //      danés, noruego y finés.
 const VERSION = "moom-v28";
 
-// Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
-// callejero (254 KB): eso es dato, no concha.
+// Lo mínimo para que la aplicación se dibuje sin red.
 const CONCHA = [
   "/",
   "/index.html",
@@ -117,6 +120,20 @@ const CONCHA = [
   "/assets/leaflet/leaflet.css",
 ];
 
+// Lo de la API que no depende de la hora ni de quién pregunta. Direcciones
+// exactas y no un prefijo: /api/paradas/cerca dice por dónde anda la persona
+// y no debe quedarse guardada.
+const DATOS_ESTATICOS = new Set([
+  "/api/paradas",
+  "/api/lineas",
+  "/api/paradas/lineas",
+  "/api/metro/lineas/colores",
+]);
+
+// Bajo tierra la red muchas veces no falla: se queda colgada. Pasado este
+// plazo, y solo si hay copia, se sirve la guardada. Un juicio, no una medida.
+const PLAZO_DATOS_MS = 4000;
+
 // Lo que se guarda para siempre porque su contenido no cambia sin cambiar de
 // nombre: tipografías e imágenes.
 const INMUTABLE = /\.(woff2|png|svg)$/;
@@ -133,7 +150,7 @@ self.addEventListener("install", (evento) => {
       .open(VERSION)
       // addAll falla entero si UN archivo falla, y eso dejaría la instalación
       // a medias por, digamos, un icono renombrado. Uno a uno y tolerante.
-      .then((cache) => Promise.allSettled(CONCHA.map((ruta) => cache.add(ruta))))
+      .then((cache) => Promise.allSettled([...CONCHA, ...DATOS_ESTATICOS].map((ruta) => cache.add(ruta))))
       .then(() => self.skipWaiting())
   );
 });
@@ -165,7 +182,12 @@ self.addEventListener("fetch", (evento) => {
     return;
   }
 
-  // La API nunca se cachea. Ver la nota de arriba.
+  if (DATOS_ESTATICOS.has(url.pathname) && !url.search) {
+    evento.respondWith(redConPlazo(peticion));
+    return;
+  }
+
+  // El resto de la API nunca se cachea. Ver la nota de arriba.
   if (url.pathname.startsWith("/api/")) {
     return;
   }
@@ -194,6 +216,21 @@ async function cachePrimero(peticion) {
   }
 
   return respuesta;
+}
+
+async function redConPlazo(peticion) {
+  const deLaRed = redPrimero(peticion);
+  const guardado = await caches.match(peticion);
+
+  if (!guardado) {
+    return deLaRed;
+  }
+
+  // Si la red contesta después, redPrimero deja la copia al día igualmente.
+  return Promise.race([
+    deLaRed,
+    new Promise((resolver) => setTimeout(() => resolver(guardado), PLAZO_DATOS_MS)),
+  ]);
 }
 
 async function redPrimero(peticion) {
