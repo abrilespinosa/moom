@@ -11,6 +11,7 @@ from backend.comun import (
     PARADAS_POR_ID,
     presentar_nombre,
 )
+from backend.crtm_avisos import obtener_avisos
 from backend.gtfs_loader import cargar_colores_lineas_metro
 from backend.metro_client import (
     obtener_info_estacion,
@@ -261,3 +262,14 @@ def colores_lineas_metro(respuesta: Response):
     respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
 
     return cargar_colores_lineas_metro()
+
+
+@router.get("/crtm/avisos")
+def listar_avisos_crtm(respuesta: Response):
+    """
+    Los avisos de Metro, Metro Ligero e interurbanos que publica el CRTM.
+
+    Ejemplo de uso: GET /crtm/avisos
+    """
+    respuesta.headers["Cache-Control"] = "public, max-age=300"
+    return {"avisos": obtener_avisos()}
