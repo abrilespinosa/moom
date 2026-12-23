@@ -615,11 +615,15 @@ def _sustituir_leaflet(ruta_index):
     # Los tests leen los textos en español. El Chrome de los tests tiene el
     # navegador en inglés, y la app elegiría inglés sola (textos.js), así que
     # se fija el idioma antes de que cargue. Un test que quiera probar el
-    # inglés lo cambia él mismo.
+    # inglés lo cambia él mismo, sin recargar: por eso aquí van todos los
+    # idiomas, y no solo el activo como en la página de verdad. Esa carga la
+    # prueba test_carga_de_idioma.py.
+    idiomas = sorted((ruta_index.parent / "textos").glob("*.js"), key=lambda r: len(r.stem))
     html = html.replace(
         '<script src="textos.js"></script>',
         '<script>localStorage.setItem("moom:idioma", "es");</script>\n'
-        '  <script src="textos.js"></script>',
+        '  <script src="textos.js"></script>\n'
+        + "\n".join(f'  <script src="textos/{r.name}"></script>' for r in idiomas),
     )
     assert 'moom:idioma' in html, "No se fijó el idioma de los tests en index.html"
 

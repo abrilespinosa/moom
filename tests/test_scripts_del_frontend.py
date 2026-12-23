@@ -39,3 +39,10 @@ def test_app_va_primero_y_arranque_el_ultimo():
     propios = [s for s in _scripts_de_index() if s == "app.js" or s.startswith("js/")]
     assert propios[0] == "app.js"
     assert propios[-1] == "js/arranque.js"
+
+
+def test_cada_idioma_tiene_su_archivo():
+    """Un idioma en IDIOMAS sin archivo saldría en español sin avisar."""
+    idiomas = set(re.findall(r'"([^"]+)"', re.search(r"const IDIOMAS = \[(.*?)\]", _leer("textos.js"))[1]))
+    archivos = {n.removesuffix(".js") for n in os.listdir(os.path.join(FRONTEND, "textos"))}
+    assert archivos == idiomas - {"es"}

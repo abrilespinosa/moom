@@ -73,7 +73,16 @@ document.addEventListener("visibilitychange", () => {
 // antes. Y se registra después de "load" para no competir por ancho de banda
 // con las paradas y los tiempos, que es lo que la persona está esperando.
 if ("serviceWorker" in navigator) {
+  // El idioma activo se guarda aparte de la concha (ver sw.js). También al
+  // cambiar de service worker: el nuevo empieza con su caché.
+  const guardarIdioma = () =>
+    navigator.serviceWorker.ready.then(({ active }) =>
+      active.postMessage({ guardarIdioma: archivosDeIdioma().map((ruta) => `/${ruta}`) })
+    );
+  navigator.serviceWorker.addEventListener("controllerchange", guardarIdioma);
+
   window.addEventListener("load", () => {
+    guardarIdioma();
     navigator.serviceWorker.register("sw.js").catch((error) => {
       // Falla en contextos no seguros (http:// que no sea localhost) y en
       // navegación privada de algunos navegadores. No es motivo de aviso.

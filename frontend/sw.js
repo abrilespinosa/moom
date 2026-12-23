@@ -60,7 +60,8 @@
 //      danés, noruego y finés.
 // v29: modo oscuro (tema.css y tema.js).
 // v30: teselas de red redibujadas; se llaman igual y los SVG van caché primero.
-const VERSION = "moom-v30";
+// v31: los idiomas salen de textos.js a textos/<idioma>.js.
+const VERSION = "moom-v31";
 
 // Lo mínimo para que la aplicación se dibuje sin red.
 const CONCHA = [
@@ -148,13 +149,41 @@ const INMUTABLE = /\.(woff2|png|svg)$/;
 // dónde anda la persona, y antes se acumulaban aquí sin límite.
 const RUTAS_CONCHA = new Set(CONCHA);
 
+// Los idiomas no van en la CONCHA: serían 28 archivos para usar uno. Se guarda
+// el que la página dice que usa (mensaje de reloj.js), porque el service
+// worker no puede leer localStorage y en la primera visita el archivo se pidió
+// antes de que él existiera.
+const TEXTOS_DE_IDIOMA = /^\/textos\/[a-zA-Z-]+\.js$/;
+
+// Al cambiar de versión se borra la caché anterior: sin esto, quien abriera
+// sin red justo después vería la aplicación en español.
+async function idiomasYaGuardados() {
+  const rutas = new Set();
+  for (const nombre of await caches.keys()) {
+    if (!nombre.startsWith("moom-")) continue;
+    for (const peticion of await (await caches.open(nombre)).keys()) {
+      const ruta = new URL(peticion.url).pathname;
+      if (TEXTOS_DE_IDIOMA.test(ruta)) rutas.add(ruta);
+    }
+  }
+  return [...rutas];
+}
+
+self.addEventListener("message", (evento) => {
+  const rutas = evento.data?.guardarIdioma;
+  if (!Array.isArray(rutas)) return;
+  const validas = rutas.filter((ruta) => TEXTOS_DE_IDIOMA.test(ruta));
+  evento.waitUntil(
+    caches.open(VERSION).then((cache) => Promise.allSettled(validas.map((ruta) => cache.add(ruta))))
+  );
+});
+
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
-    caches
-      .open(VERSION)
+    Promise.all([caches.open(VERSION), idiomasYaGuardados()])
       // addAll falla entero si UN archivo falla, y eso dejaría la instalación
       // a medias por, digamos, un icono renombrado. Uno a uno y tolerante.
-      .then((cache) => Promise.allSettled([...CONCHA, ...DATOS_ESTATICOS].map((ruta) => cache.add(ruta))))
+      .then(([cache, idiomas]) => Promise.allSettled([...CONCHA, ...DATOS_ESTATICOS, ...idiomas].map((ruta) => cache.add(ruta))))
       .then(() => self.skipWaiting())
   );
 });
@@ -198,7 +227,7 @@ self.addEventListener("fetch", (evento) => {
 
   if (INMUTABLE.test(url.pathname)) {
     evento.respondWith(cachePrimero(peticion));
-  } else if (RUTAS_CONCHA.has(url.pathname) && !url.search) {
+  } else if ((RUTAS_CONCHA.has(url.pathname) || TEXTOS_DE_IDIOMA.test(url.pathname)) && !url.search) {
     evento.respondWith(redPrimero(peticion));
   }
   // Lo demás: sin respondWith, el navegador lo pide como si no hubiera
