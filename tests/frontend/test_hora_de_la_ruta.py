@@ -52,3 +52,14 @@ def test_una_hora_fuera_de_hoy_y_manana_se_lleva_al_limite(render):
         responder({ pasada, lejana, segundos: segundosDeSalida() });
     """)
     assert resultado == {"pasada": True, "lejana": True, "segundos": 8 * 3600 + 30 * 60}
+
+
+def test_el_filtro_de_accesibles_del_mapa_vale_en_la_ruta(render):
+    resultado = render(ELEGIR_RUTA + """
+        const antes = pedidas()[0].searchParams.get("accesible");
+        botonAccesibles.click();
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("accesible") === "true"));
+        await esperarA(() => resultadoRuta.textContent.includes("Solo estaciones accesibles"));
+        responder({ antes });
+    """)
+    assert resultado == {"antes": None}

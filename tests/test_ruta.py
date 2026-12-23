@@ -609,3 +609,27 @@ def test_si_ya_no_da_tiempo_no_hay_ruta(sin_red):
 @pytest.mark.parametrize("para", ["mañana", "2026-12-08T10:00", "2026-12-11T10:00", "2026-12-09T10:00:00+05:00"])
 def test_solo_se_planifica_hoy_y_manana(sin_red, para):
     assert _planificar(para=para).status_code == 422
+
+
+def test_accesible_solo_sube_baja_y_cambia_donde_se_puede(sin_red):
+    # Alsacia -> Sol, las dos accesibles.
+    rutas = _planificar(accesible=True).json()["rutas"]
+    assert rutas
+    for r in rutas:
+        for p in r["pasos"]:
+            assert {p["desde"]["id"], p["hasta"]["id"]}.isdisjoint(ruta.ESTACIONES_NO_ACCESIBLES)
+
+
+def test_desde_una_estacion_sin_ascensor_no_hay_ruta_accesible(sin_red):
+    sin_ascensor = next(
+        i for i in sorted(ruta.ESTACIONES_NO_ACCESIBLES) if i.startswith("est_4_") and _planificar(origen=i).json()["rutas"]
+    )
+    assert _planificar(origen=sin_ascensor, accesible=True).json()["rutas"] == []
+
+
+def test_los_grados_con_silla_son_los_del_mapa():
+    import pathlib
+    import re
+    js = pathlib.Path("frontend/js/llegadas.js").read_text(encoding="utf-8")
+    bloque = re.search(r"GRADOS_CON_SILLA = new Set\(\[(.*?)\]\)", js, re.S).group(1)
+    assert set(re.findall(r'"(\w+)"', bloque)) == ruta.GRADOS_CON_SILLA

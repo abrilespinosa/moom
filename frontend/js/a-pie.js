@@ -64,7 +64,10 @@ async function estacionesConPaseo(extremo) {
     return [{ parada: extremo.parada, segundos: 0, paseo: null }];
   }
   const punto = extremo.tipo === "aqui" ? ubicacionUsuario : extremo;
+  // Con el filtro de accesibles, las ocho más cercanas de las que valen: si
+  // no, podían ser las ocho inaccesibles y no salía ruta.
   const cercanas = estacionesPlanificables()
+    .filter((parada) => !soloAccesibles || esAccesible(parada))
     .map((parada) => [parada, distanciaEnMetros(punto, parada)])
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
@@ -93,7 +96,10 @@ async function estacionesConPaseo(extremo) {
       // también con la hora de ahora: la de llegada no se sabe hasta tener la
       // ruta (ponytail: un acceso que cierra mientras viajas no se ve).
       const llegas = ahora + (metros * RODEO_CALLEJERO / VELOCIDAD_ANDANDO) * 3600;
-      const paseo = await caminoAndando(punto, entradaMasCercana(punto, parada, accesos, llegas));
+      // Qué boca tiene el ascensor no viene en los datos, así que con el
+      // filtro se va al centro de la estación en vez de elegir una al azar.
+      const entrada = soloAccesibles ? parada : entradaMasCercana(punto, parada, accesos, llegas);
+      const paseo = await caminoAndando(punto, entrada);
       // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
       // estás con unos metros de error, y la posición no sale del móvil
       // (privacidad.html). Hacia arriba porque es mejor llegar con margen.
@@ -145,6 +151,12 @@ selectorModoHora.addEventListener("change", () => {
   calcularRutaMetro();
 });
 inputHoraRuta.addEventListener("change", calcularRutaMetro);
+
+// El filtro de accesibles del mapa también manda aquí (decisión de Abril,
+// 2026-12-23). app.js ya ha cambiado soloAccesibles: su escucha va antes.
+botonAccesibles.addEventListener("click", () => {
+  if (planificadorVisible) calcularRutaMetro();
+});
 
 function pedirUbicacionParaRuta() {
   if (!navigator.geolocation) {
@@ -306,6 +318,7 @@ async function calcularRutaMetro() {
     segundos: String(segundos),
     modo_tachadas: casillaPaso.checked ? "paso" : "corte",
   });
+  if (soloAccesibles) parametros.set("accesible", "true");
   const para = horaElegida();
   if (para) {
     parametros.set("para", para);
@@ -428,6 +441,10 @@ function pintarRutas() {
   resultadoRuta.innerHTML = "";
   const { rutas } = estadoRuta;
 
+  if (soloAccesibles) {
+    resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.soloAccesibles")));
+  }
+
   if (!estadoRuta.cercanias) {
     resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.sinCercanias")));
   }
@@ -436,7 +453,7 @@ function pintarRutas() {
     limpiarRutaEnMapa();
     const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
     resultadoRuta.appendChild(
-      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : horaElegida() ? "ruta.sinCaminoEntonces" : "ruta.sinCamino"))
+      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : soloAccesibles ? "ruta.sinCaminoAccesible" : horaElegida() ? "ruta.sinCaminoEntonces" : "ruta.sinCamino"))
     );
     return;
   }

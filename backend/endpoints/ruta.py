@@ -64,6 +64,18 @@ PASILLOS = pasillos(PARADAS + ESTACIONES_BICI, leer_ajustes())
 POR_LA_CALLE = leer_por_la_calle()
 HORARIO_PASILLOS = leer_horarios()
 
+# Los grados con ascensor o rampa: los mismos que GRADOS_CON_SILLA en
+# frontend/js/llegadas.js, que es lo que enseña el filtro del mapa.
+GRADOS_CON_SILLA = {"universal", "solo_ascensor", "cercanias_trenes", "cercanias_estacion"}
+# Las de tren que no están en las listas oficiales, aunque de muchas (todo
+# Metro Ligero) solo sea que no se sabe: mandar a alguien a una estación sin
+# ascensor es peor que darle un rodeo. Las paradas de autobús se quedan: toda
+# la flota es accesible, y de la acera no hay dato en ningún sitio.
+ESTACIONES_NO_ACCESIBLES = frozenset(
+    p["id"] for p in PARADAS
+    if p["fuente"] in ("METRO", "CERCANIAS") and p.get("accesibilidad") not in GRADOS_CON_SILLA
+)
+
 # Para casar el destino de un tren en vivo del CRTM con una estación. Medido
 # el 2026-12-08 en 8 estaciones: 66 de 75 trenes casan por el código del
 # andén y los otros 9 por el nombre (los grandes intercambiadores tienen un
@@ -100,7 +112,7 @@ def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
     (TIMEOUT_SEGUNDOS del cliente) y lo que traigan queda en la caché del
     cliente, que es lo que aprovecha la segunda llamada (completa=true).
     """
-    ejecutor = ThreadPoolExecutor(max_workers=len(tareas))
+    ejecutor = ThreadPoolExecutor(max_workers=max(1, len(tareas)))
     futuros = [ejecutor.submit(tarea) for tarea in tareas]
     _, sin_acabar = wait(futuros, timeout=plazo)
     ejecutor.shutdown(wait=False, cancel_futures=True)
@@ -433,6 +445,7 @@ def ruta(
     modo_tachadas: str = "corte",
     para: str = "",
     llegar: bool = False,
+    accesible: bool = False,
 ):
     """
     Rutas entre estaciones de Metro, Metro Ligero o Cercanías, saliendo
@@ -470,6 +483,9 @@ def ruta(
               datos en vivo ni BiciMAD: lo de ahora no dice nada de entonces.
     llegar:   true si `para` es la hora a la que hay que estar allí. Se busca
               la salida más tardía que llega a tiempo.
+
+    accesible: true para subir, bajar y cambiar solo en estaciones que se
+              sabe que son accesibles (ver ESTACIONES_NO_ACCESIBLES). Sin bici.
 
     "ahora" en la respuesta es la hora desde la que cuenta la ruta: la de
     verdad, la elegida o, con `llegar`, a la que hay que salir.
@@ -538,6 +554,12 @@ def ruta(
     # navegador): un tren que pasa antes no le sirve. `andando` es la forma
     # antigua, con una sola estación, y se suma a todas.
     patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
+    if accesible:
+        # «paso»: el tren cruza la estación igual, solo que ahí no se puede
+        # subir ni bajar.
+        patrones = aplicar_cortes(patrones, (), ESTACIONES_NO_ACCESIBLES, "paso")
+        estaciones_tachadas = [*estaciones_tachadas, *ESTACIONES_NO_ACCESIBLES]
+
     def cerrado(a, b, hora):
         horario = HORARIO_PASILLOS.get(frozenset((a, b)))
         return horario is not None and not pasillo_abierto(horario, (hora - medianoche) % UN_DIA)
@@ -598,9 +620,10 @@ def ruta(
     # y sin plazo, así que si tardaba, tardaba toda la ruta aunque no llevase
     # bici (auditoría de seguridad, hallazgo 21). Si no llega, esta respuesta
     # sale sin bici y la completa la trae (su cliente la guarda 30 s).
-    tareas.append(_trayectos_bici_ahora)
+    if not accesible:
+        tareas.append(_trayectos_bici_ahora)
     resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO)
-    bici = resultados.pop() or {}
+    bici = {} if accesible else resultados.pop() or {}
     en_vivo = {e: r for (e, _), r in zip(consultas, resultados) if r}
     retrasos = (resultados[-1] or {}) if hay_cercanias else {}
 
