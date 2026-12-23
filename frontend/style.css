@@ -50,6 +50,10 @@
   --verde-texto: #1c7a35;
   --verde-suave: #e3f6e8;
   --rojo-texto: #b3261e;
+  --corona-a: #c8102e;
+  --corona-b: #2e7d4f;
+  --corona-c: #a84f06;
+  --corona-e: #4b5f8a;
 
   /* «Tinta» y «Gris» del kit de marca (branding/kit). El gris va un punto
      más oscuro que el del kit (#6b7280): ese da 4,48:1 sobre
@@ -3015,56 +3019,180 @@ body {
 }
 
 .tarifa-grupo {
-  margin: 16px 0 6px;
-  font-size: var(--texto-s);
+  margin: 18px 0 8px;
+  font-size: var(--texto-m);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--texto-suave);
+  color: var(--texto);
 }
 
-.lista-tarifas {
+.lista-tarifas,
+.tarifa-caja {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-radius: var(--radio-pequeno);
+  border-radius: var(--radio-medio);
   background: var(--superficie);
   box-shadow: var(--sombra-sutil);
-  overflow: hidden;
+}
+
+.tarifa-caja {
+  padding: 12px 14px;
+}
+
+/* La Tarjeta Azul, detrás del abono. */
+.lista-tarifas + .lista-tarifas {
+  margin-top: 8px;
 }
 
 .tarifa {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 11px 14px;
 }
 
 .tarifa + .tarifa {
   border-top: 1px solid var(--gris-superficie);
 }
 
+/* Dos redes, una sobre otra: en fila dejaban un hueco en las demás. */
+.tarifa-redes {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+/* El canto, por la tesela de Metro: casi negra, en oscuro no se veía. */
+.tarifa-redes img {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--separador);
+}
+
 .tarifa-que {
   flex: 1;
   min-width: 0;
+  hyphens: auto;
+  hyphenate-limit-chars: 12; /* solo las que no caben: partía «billete» */
+  overflow-wrap: break-word;
   font-size: var(--texto-m);
   color: var(--texto);
 }
 
 .tarifa-nota {
   display: block;
-  margin-top: 1px;
+  margin: 1px 0 0;
   font-size: var(--texto-s);
+  font-weight: 400;
   color: var(--texto-suave);
 }
 
 /* Tabular para que las comas de los precios queden en columna. */
 .tarifa-precio {
-  flex-shrink: 0;
   font-size: var(--texto-m);
   font-weight: 700;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
+}
+
+/* Un intervalo («1,50 € a 3,00 €») va en dos líneas: en una se comía el nombre. */
+.tarifa > .tarifa-precio {
+  max-width: 5.2em;
+  font-size: var(--texto-l);
+  text-align: end;
+}
+
+.tarifa-grupo + .tarifa-nota {
+  margin: -5px 0 8px;
+}
+
+.tarifa > .gratis {
+  max-width: none;
+  font-size: var(--texto-m);
+  color: var(--verde-texto);
+}
+
+/* Mismo ancho en las cuatro edades, para que lo demás quede en columna. */
+.tarifa-rango {
+  flex-shrink: 0;
+  min-width: 50px;
+  font-size: var(--texto-m);
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.tarifa:has(.tarifa-zonas) {
+  flex-wrap: wrap;
+}
+
+.tarifa-zonas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  flex-basis: 100%;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  text-align: center;
+}
+
+.tarifa-zonas .tarifa-precio {
+  display: block;
+  margin-top: 4px;
+}
+
+/* Los colores de las coronas en los carteles del Consorcio, oscurecidos hasta
+   que se leen (los mide tests/test_tema.py). */
+.zona-tarifaria {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 6px;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  font-size: var(--texto-s);
+  font-weight: 700;
+  text-align: center;
+  color: var(--texto);
+}
+
+.zona-tarifaria[data-corona="A"] {
+  color: var(--corona-a);
+}
+
+.zona-tarifaria[data-corona="B"] {
+  color: var(--corona-b);
+}
+
+.zona-tarifaria[data-corona="C"] {
+  color: var(--corona-c);
+}
+
+.zona-tarifaria[data-corona="E"] {
+  color: var(--corona-e);
+}
+
+.tarifa-turistico {
+  width: 100%;
+  margin: 6px 0;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: var(--texto-m);
+  color: var(--texto);
+}
+
+.tarifa-turistico th,
+.tarifa-turistico td {
+  padding: 7px 4px;
+}
+
+.tarifa-turistico th {
+  font-weight: 600;
+}
+
+.tarifa-turistico tr + tr > * {
+  border-top: 1px solid var(--gris-superficie);
 }
 
 /* --- INTERRUPTOR DE ACCESIBILIDAD ---

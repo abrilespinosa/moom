@@ -23,7 +23,6 @@ const TEXTOS = {
     "subtitulo.llegadas": "Próximas llegadas",
     "subtitulo.linea": "Recorrido de la línea",
     "subtitulo.avisos": "Avisos de servicio de la EMT",
-    "subtitulo.planos": "Planos y tarifas",
     "subtitulo.ruta": "Cómo llegar",
     "buscador.etiqueta": "Buscar una parada o una línea",
     "buscador.placeholder": "Buscar parada o línea...",
@@ -231,7 +230,23 @@ const TEXTOS = {
     "info.tarifas": "Billetes y tarifas",
     "info.accesibilidad": "Accesibilidad",
     "info.pestanaNueva": " (se abre en una pestaña nueva)",
-    "info.vigencia": "Precios vigentes desde el 1 de enero de 2026",
+    "info.vigencia": ({ ano }) => `Precios vigentes desde el 1 de enero de ${ano}`,
+    "tarifa.edad": "Edad",
+    "tarifa.segunZona": "según la zona",
+    "tarifa.ilimitados": "Viajes ilimitados",
+    "tarifa.turistico": "Billete turístico",
+    "tarifa.dias": "Días",
+    "tarifa.region": "Toda la región",
+    "tarifa.ninos": "Menores de 11 años, a mitad de precio",
+    "tarifa.entreMunicipios": "entre municipios",
+    "tarifa.dentroMunicipio": "dentro de un municipio",
+    "tarifa.suplemento": "Suplemento de aeropuerto",
+    "tarifa.suplementoNota": "se suma al billete; no hace falta con abono ni billete turístico",
+    "tarifa.expresNota": "no entra en el abono ni en el billete turístico",
+    "tarifa.tarjetas": "Tarjetas",
+    "tarifa.multiNota": "para billetes de Metro y de diez viajes",
+    "tarifa.conTarjeta": "Viajes ilimitados, tarjeta incluida",
+    "tarifa.azulNota": "solo vecinos de Madrid que cumplen los requisitos",
     "info.accesibilidad.html": `
       <p>En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa, y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la lista oficial.</p>
       <p>En <strong>Cercanías</strong>, 41 de 95 estaciones: las que marca accesibles el plano oficial de Renfe y también sus datos abiertos. Algunas lo son pero no todos sus trenes, y la ficha lo dice.</p>
@@ -312,7 +327,6 @@ const TEXTOS = {
     "ruta.sinCercanias": "Sin Cercanías: su horario no está disponible ahora mismo.",
 
     // Pie y otros
-    "pie.planos": "Planos y tarifas",
     "pie.privacidad.titulo": "Privacidad y condiciones de uso",
     "ajustes.titulo": "Ajustes",
     "ajustes.idioma": "Idioma",

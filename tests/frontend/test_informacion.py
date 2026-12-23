@@ -47,7 +47,7 @@ def test_el_boton_esta_siempre_y_abre_la_vista(render):
     """)
 
     assert resultado["visibleAntes"] is True
-    assert resultado["titulos"] == ["Planos", "Billetes y tarifas", "Accesibilidad"]
+    assert resultado["titulos"] == ["Planos", "Accesibilidad"]
     assert resultado["trasVolver"] == "vista-ajustes"
     assert resultado["alFinal"] == "vista-busqueda"
 
@@ -89,30 +89,91 @@ def test_cada_plano_dice_lo_que_pesa_antes_de_abrirlo(render):
         assert "noopener" in (ficha["rel"] or "")
 
 
-def test_los_precios_llevan_la_fecha_desde_la_que_valen(render):
+@pytest.mark.parametrize("ano, metro", [(2026, "1,50 € a 2,00 €"), (2027, "1,50 €")])
+def test_los_precios_son_los_del_ano_y_lo_dicen(render, ano, metro):
     """
-    Cambian al menos una vez al año —en 2025 cambiaron dos veces— y desde aquí
-    no hay forma de enterarse. Un precio viejo sin fecha es una mentira; con
-    la fecha delante sigue informando, que es el principio del proyecto.
+    Un precio viejo sin fecha es una mentira; con la fecha delante sigue
+    informando. Los de 2027 entran solos el 1 de enero, en hora de Madrid.
     """
-    resultado = render("""
-        document.getElementById("boton-informacion").click();
+    resultado = render(f"""
+        ahoraEnMadrid = () => ({{ fecha: "{ano}-{'12-31' if ano == 2026 else '01-01'}", segundos: 0 }});
+        document.getElementById("boton-tarifas").click();
         await esperarA(() => vistaVisible() === "vista-informacion");
 
-        const precios = [...document.querySelectorAll(".tarifa-precio")]
-                          .map((p) => p.textContent.trim());
-
-        responder({
-          vigencia: document.querySelector(".informacion-vigencia").textContent.trim(),
-          cuantos: precios.length,
-          // Todos tienen que ser una cantidad, no un hueco vacío.
-          todosConImporte: precios.every((p) => /\\d/.test(p)),
-        });
+        const texto = (e) => e.textContent.trim().replace(/\\u00a0/g, " ");
+        const filas = [...document.querySelectorAll(".tarifa")];
+        responder({{
+          vigencia: texto(document.querySelector(".informacion-vigencia")),
+          precios: [...document.querySelectorAll(".tarifa-precio:not(.gratis)")].map(texto),
+          metro: filas.filter((f) => f.textContent.includes("Metro, zona A"))
+                      .map((f) => texto(f.querySelector(".tarifa-precio"))),
+          zonas: [...document.querySelectorAll(".tarifa-zonas li")].map(texto),
+          enlaceBocm: Boolean(document.querySelector('a[href*="bocm-20251231"]')),
+          // Nada se sale por el lado, ni en el ancho más estrecho del panel.
+          desborda: contenidoInformacion.scrollWidth > contenidoInformacion.clientWidth,
+        }});
     """)
 
-    assert "2026" in resultado["vigencia"]
-    assert resultado["cuantos"] > 10
-    assert resultado["todosConImporte"] is True
+    assert str(ano) in resultado["vigencia"]
+    assert resultado["metro"] == [metro]
+    assert len(resultado["precios"]) > 20 and all("€" in p for p in resultado["precios"])
+    assert resultado["zonas"][0] == "A32,70 €" and len(resultado["zonas"]) == 8
+    # El boletín de 2026 no es la fuente de los precios de 2027.
+    assert resultado["enlaceBocm"] is (ano == 2026)
+    assert not resultado["desborda"]
+
+
+def test_los_precios_con_letra_pequena_la_cuentan(render):
+    """
+    Cotejado con el CRTM el 2026-12-23. Sin esto, quien va al aeropuerto en
+    Metro no contaba con 3 € y los gratuitos parecían valer hasta Toledo.
+    """
+    filas = render("""
+        document.getElementById("boton-tarifas").click();
+        await esperarA(() => vistaVisible() === "vista-informacion");
+        responder([...document.querySelectorAll(".tarifa")]
+          .map((f) => f.textContent.replace(/\\u00a0/g, " ").trim()));
+    """)
+
+    def fila(texto):
+        return [f for f in filas if texto in f]
+
+    assert any("entre municipios" in f and "3,00 €" in f for f in fila("Autobús interurbano"))
+    assert any("dentro de un municipio" in f and "1,50 €" in f for f in fila("Autobús interurbano"))
+    assert "3,00 €" in fila("Suplemento de aeropuerto")[0]
+    assert "no entra en el abono" in fila("Exprés Aeropuerto")[0]
+    assert fila("0–14") == ["0–14A – C2Gratis"] and fila("65+") == ["65+A – C2Gratis"]
+
+
+def test_planos_y_tarifas_son_dos_pantallas(render):
+    """
+    Separadas por Abril el 2026-12-23. Cada una con su dirección, y al pasar de
+    una a otra no se queda lo de la anterior.
+    """
+    resultado = render("""
+        const ver = async (boton) => {
+          document.getElementById("boton-ajustes").click();
+          document.getElementById(boton).click();
+          await esperarA(() => vistaVisible() === "vista-informacion");
+          return {
+            titulos: [...document.querySelectorAll(".informacion-titulo")].map((h) => h.textContent),
+            direccion: location.hash,
+            subtitulo: subtituloHeader.getBoundingClientRect().height > 0,
+            tarifas: document.querySelectorAll(".tarifa").length > 0,
+          };
+        };
+        const tarifas = await ver("boton-tarifas");
+        const planos = await ver("boton-informacion");
+
+        // Quien recarga o abre un enlace entra por la dirección.
+        location.hash = "#/tarifas";
+        await esperarA(() => document.querySelector(".tarifa"));
+        responder({ tarifas, planos, porEnlace: document.getElementById("titulo-informacion").textContent });
+    """)
+
+    assert resultado["tarifas"] == {"titulos": ["Billetes y tarifas"], "direccion": "#/tarifas", "subtitulo": False, "tarifas": True}
+    assert resultado["planos"] == {"titulos": ["Planos", "Accesibilidad"], "direccion": "#/planos", "subtitulo": False, "tarifas": False}
+    assert resultado["porEnlace"] == "Billetes y tarifas"
 
 
 def test_volver_regresa_a_donde_se_estaba(render):

@@ -51,6 +51,12 @@ def test_los_pares_sueltos_se_leen_en_oscuro():
     assert _contraste(OSCURO["--estrella-apagada"], OSCURO["--superficie"]) >= 3
 
 
+@pytest.mark.parametrize("tema", [CLARO, OSCURO])
+@pytest.mark.parametrize("corona", "abce")
+def test_las_zonas_tarifarias_se_leen(corona, tema):
+    assert _contraste(tema[f"--corona-{corona}"], tema["--superficie"]) >= 4.5
+
+
 def test_todas_las_paginas_llevan_el_tema():
     """Una página de privacidad blanca, abierta de noche desde Ajustes, deslumbra."""
     for pagina in FRONTEND.glob("*.html"):

@@ -61,53 +61,83 @@ const PLANOS = [
   },
 ];
 
-// Los precios salen del BOCM del 31-12-2025, que es la fuente oficial, y
-// están cruzados con la nota de prensa de la Comunidad de Madrid: las dos
-// coinciden en los abonos, en el de 10 viajes y en la Tarjeta Azul.
+// Los precios de 2026 salen del BOCM del 31-12-2025. Los de 2027, de la nota
+// de la Comunidad de Madrid del 9-12-2026: el sencillo de Metro en zona A pasa
+// a costar siempre 1,50 € y lo demás se mantiene. El BOCM de 2027 no estaba
+// publicado el 2026-12-23: cuando salga, cotejarlo y poner su enlace abajo.
+// Los del turístico no están en ese BOCM: son los de la web del CRTM ese día.
 //
 // LLEVAN FECHA A LA VISTA A PROPÓSITO. Cambian al menos una vez al año —en
 // 2025 cambiaron dos veces— y aquí no hay forma de enterarse solo. Un precio
 // viejo sin fecha es una mentira; con la fecha delante, sigue informando.
-// Al actualizarlos hay que tocar también "info.vigencia" en textos.js.
+//
+// Condiciones cotejadas el 2026-12-23 con las fichas de la web del CRTM: los
+// abonos gratuitos llegan hasta la C2 (el Joven, hasta la E2), el suplemento
+// del aeropuerto no lo pagan ni el abono con zona A ni el turístico, y el
+// Exprés Aeropuerto no entra en ninguno de los dos. El interurbano no va por
+// zonas en el billete sencillo: 3 € entre municipios y 1,50 € dentro de uno.
+//
+// `clave` y `titulo` son claves de textos.js; `nota` y `que`, tablas de aquí.
+//
+// `hasta` y `desde` son años: la fila solo sale en los suyos, y así el cambio
+// de enero no depende de desplegar esa noche.
+function anoDeTarifas() {
+  return ahoraEnMadrid().fecha >= "2027" ? 2027 : 2026;
+}
+
+const deEsteAno = ({ desde = 0, hasta = Infinity }) => desde <= anoDeTarifas() && anoDeTarifas() <= hasta;
 
 const TARIFAS = [
   {
     grupo: { es: "Un viaje suelto", en: "Single ticket", fr: "Un trajet simple", it: "Biglietto singolo", pt: "Bilhete simples", de: "Einzelfahrt", "zh-Hans": "单程票", pl: "Bilet jednorazowy", ja: "片道きっぷ", nl: "Enkele rit", ko: "1회권", ro: "O călătorie", ar: "تذكرة رحلة واحدة", ca: "Un bitllet senzill", eu: "Bidaia bakarreko txartela", gl: "Unha viaxe", el: "Μονή διαδρομή", sv: "Enkelbiljett", uk: "Разовий квиток", bg: "Еднократен билет", fil: "Isahang tiket", tr: "Tek yolculuk", ru: "Разовая поездка", hu: "Egyszeri utazás", cs: "Jednotlivá jízda", da: "Enkeltrejse", nb: "Enkeltreise", fi: "Kertamatka" },
     filas: [
-      { que: { es: "Autobús de la EMT", en: "EMT city bus", fr: "Bus urbain de l’EMT", it: "Bus urbano EMT", pt: "Autocarro da EMT", de: "Stadtbus der EMT", "zh-Hans": "EMT 公交", pl: "Autobus EMT", ja: "EMTのバス", nl: "EMT-bus", ko: "EMT 버스", ro: "Autobuz EMT", ar: "حافلة EMT", ca: "Autobús de l’EMT", eu: "EMTko autobusa", gl: "Autobús da EMT", el: "Λεωφορείο EMT", sv: "EMT-buss", uk: "Автобус EMT", bg: "Градски автобус на EMT", fil: "Bus sa lungsod ng EMT", tr: "EMT otobüsü", ru: "Автобус EMT", hu: "EMT-busz", cs: "Autobus EMT", da: "EMT-bus", nb: "EMT-buss", fi: "EMT:n bussi" }, precio: "1,50 €" },
-      { que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A", "zh-Hans": "Metro A 区", pl: "Metro, strefa A", ja: "Metro、ゾーンA", nl: "Metro, zone A", ko: "Metro A 구역", ro: "Metro, zona A", ar: "Metro، المنطقة A", ca: "Metro, zona A", eu: "Metro, A eremua", gl: "Metro, zona A", el: "Metro, ζώνη A", sv: "Metro, zon A", uk: "Metro, зона A", bg: "Метро, зона A", fil: "Metro, zone A", tr: "Metro, A bölgesi", ru: "Метро, зона A", hu: "Metro, A zóna", cs: "Metro, zóna A", da: "Metro, zone A", nb: "Metro, sone A", fi: "Metro, vyöhyke A" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations", fr: "selon le nombre de stations", it: "in base al numero di stazioni", pt: "consoante o número de estações", de: "je nach Anzahl der Stationen", "zh-Hans": "视乘坐站数而定", pl: "zależnie od liczby stacji", ja: "利用駅数によって異なります", nl: "afhankelijk van het aantal stations", ko: "이용하는 역 수에 따라 다름", ro: "în funcție de numărul de stații", ar: "حسب عدد المحطات", ca: "segons el nombre d’estacions", eu: "geltoki kopuruaren arabera", gl: "segundo o número de estacións", el: "ανάλογα με το πόσοι σταθμοί", sv: "beroende på hur många stationer", uk: "в залежності від кількості станцій", bg: "според броя на станциите", fil: "depende sa dami ng istasyon", tr: "istasyon sayısına göre", ru: "в зависимости от числа станций", hu: "az állomások számától függően", cs: "podle počtu stanic", da: "afhængigt af antal stationer", nb: "avhengig av antall stasjoner", fi: "asemien määrän mukaan" } },
-      { que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)", fr: "Metro + Metro Ligero (combiné)", it: "Metro + Metro Ligero (combinato)", pt: "Metro + Metro Ligero (combinado)", de: "Metro + Metro Ligero (Kombiticket)", "zh-Hans": "Metro + Metro Ligero（联票）", pl: "Metro + Metro Ligero (bilet łączony)", ja: "Metro + Metro Ligero（共通きっぷ）", nl: "Metro + Metro Ligero (combinatiekaartje)", ko: "Metro + Metro Ligero (통합권)", ro: "Metro + Metro Ligero (bilet combinat)", ar: "Metro وMetro Ligero (تذكرة مشتركة)", ca: "Metro + Metro Ligero (combinat)", eu: "Metro + Metro Ligero (txartel konbinatua)", gl: "Metro + Metro Ligero (combinado)", el: "Μετρό + Metro Ligero (συνδυασμένο)", sv: "Metro + Metro Ligero (kombinerat)", uk: "Метро + Metro Ligero (об'єднані)", bg: "Метро + лек метротрамвай (комбиниран)", fil: "Metro + Metro Ligero (pinagsama)", tr: "Metro + Metro Ligero (birleşik)", ru: "Метро + Metro Ligero (комбинированный)", hu: "Metro + Metro Ligero (kombinált)", cs: "Metro + Metro Ligero (kombinovaná)", da: "Metro + Metro Ligero (kombineret)", nb: "Metro + Metro Ligero (kombinert)", fi: "Metro + Metro Ligero (yhdistelmä)" }, precio: "3,00 €" },
-      { que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus", "zh-Hans": "城际公交", pl: "Autobus podmiejski", ja: "郊外バス", nl: "Streekbus", ko: "광역버스", ro: "Autobuz interurban", ar: "حافلة الضواحي", ca: "Autobús interurbà", eu: "Hiriarteko autobusa", gl: "Autobús interurbano", el: "Υπεραστικό λεωφορείο", sv: "Intercity buss", uk: "Міжміський автобус", bg: "Междуградски автобус", fil: "Bus na interurbano", tr: "Bölgesel otobüs", ru: "Пригородный автобус", hu: "Helyközi busz", cs: "Příměstský autobus", da: "Regionalbus", nb: "Regionbuss", fi: "Seutubussi" }, precio: "1,50 € a 3,00 €", nota: { es: "según las zonas que cruces", en: "depending on the zones you cross", fr: "selon les zones traversées", it: "in base alle zone attraversate", pt: "consoante as zonas atravessadas", de: "je nach durchfahrenen Tarifzonen", "zh-Hans": "视途经的票价分区而定", pl: "zależnie od stref na trasie", ja: "通過するゾーンによって異なります", nl: "afhankelijk van de zones op je route", ko: "통과하는 구역에 따라 다름", ro: "în funcție de zonele traversate", ar: "حسب المناطق التي تمر بها", ca: "segons les zones que travessis", eu: "zeharkatzen dituzun eremuen arabera", gl: "segundo as zonas que atraveses", el: "ανάλογα με τις περιοχές που διασχίζετε", sv: "beroende på vilka områden du korsar", uk: "залежно від районів, які ви перетинаєте", bg: "според зоните, които пресичате", fil: "depende sa mga zone na dadaanan mo", tr: "geçtiğiniz bölgelere göre", ru: "в зависимости от пересекаемых зон", hu: "az érintett zónáktól függően", cs: "podle projetých zón", da: "afhængigt af de zoner, du krydser", nb: "avhengig av sonene du krysser", fi: "ylitettävien vyöhykkeiden mukaan" } },
-      { que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)", fr: "Exprés Aeropuerto (EMT)", it: "Exprés Aeropuerto (EMT)", pt: "Exprés Aeropuerto (EMT)", de: "Exprés Aeropuerto (EMT)", "zh-Hans": "Exprés Aeropuerto（EMT）", pl: "Exprés Aeropuerto (EMT)", ja: "Exprés Aeropuerto（EMT）", nl: "Exprés Aeropuerto (EMT)", ko: "Exprés Aeropuerto (EMT)", ro: "Exprés Aeropuerto (EMT)", ar: "Exprés Aeropuerto (EMT)", ca: "Exprés Aeropuerto (EMT)", eu: "Exprés Aeropuerto (EMT)", gl: "Exprés Aeropuerto (EMT)", el: "Airport Express (EMT)", sv: "Airport Express (EMT)", uk: "Експрес до аеропорту (EMT)", bg: "Exprés Aeropuerto (EMT)", fil: "Exprés Aeropuerto (EMT)", tr: "Havalimanı Ekspresi (EMT)", ru: "Экспресс в аэропорт (EMT)", hu: "Repülőtéri expressz (EMT)", cs: "Letištní expres (EMT)", da: "Lufthavnsekspres (EMT)", nb: "Flyplassekspress (EMT)", fi: "Lentokenttäbussi (EMT)" }, precio: "5,00 €" },
+      { redes: ["METRO"], que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A", "zh-Hans": "Metro A 区", pl: "Metro, strefa A", ja: "Metro、ゾーンA", nl: "Metro, zone A", ko: "Metro A 구역", ro: "Metro, zona A", ar: "Metro، المنطقة A", ca: "Metro, zona A", eu: "Metro, A eremua", gl: "Metro, zona A", el: "Metro, ζώνη A", sv: "Metro, zon A", uk: "Metro, зона A", bg: "Метро, зона A", fil: "Metro, zone A", tr: "Metro, A bölgesi", ru: "Метро, зона A", hu: "Metro, A zóna", cs: "Metro, zóna A", da: "Metro, zone A", nb: "Metro, sone A", fi: "Metro, vyöhyke A" }, precio: "1,50 € a 2,00 €", nota: { es: "según cuántas estaciones", en: "depending on the number of stations", fr: "selon le nombre de stations", it: "in base al numero di stazioni", pt: "consoante o número de estações", de: "je nach Anzahl der Stationen", "zh-Hans": "视乘坐站数而定", pl: "zależnie od liczby stacji", ja: "利用駅数によって異なります", nl: "afhankelijk van het aantal stations", ko: "이용하는 역 수에 따라 다름", ro: "în funcție de numărul de stații", ar: "حسب عدد المحطات", ca: "segons el nombre d’estacions", eu: "geltoki kopuruaren arabera", gl: "segundo o número de estacións", el: "ανάλογα με το πόσοι σταθμοί", sv: "beroende på hur många stationer", uk: "в залежності від кількості станцій", bg: "според броя на станциите", fil: "depende sa dami ng istasyon", tr: "istasyon sayısına göre", ru: "в зависимости от числа станций", hu: "az állomások számától függően", cs: "podle počtu stanic", da: "afhængigt af antal stationer", nb: "avhengig av antall stasjoner", fi: "asemien määrän mukaan" }, hasta: 2026 },
+      { redes: ["METRO"], que: { es: "Metro, zona A", en: "Metro, zone A", fr: "Metro, zone A", it: "Metro, zona A", pt: "Metro, zona A", de: "Metro, Zone A", "zh-Hans": "Metro A 区", pl: "Metro, strefa A", ja: "Metro、ゾーンA", nl: "Metro, zone A", ko: "Metro A 구역", ro: "Metro, zona A", ar: "Metro، المنطقة A", ca: "Metro, zona A", eu: "Metro, A eremua", gl: "Metro, zona A", el: "Metro, ζώνη A", sv: "Metro, zon A", uk: "Metro, зона A", bg: "Метро, зона A", fil: "Metro, zone A", tr: "Metro, A bölgesi", ru: "Метро, зона A", hu: "Metro, A zóna", cs: "Metro, zóna A", da: "Metro, zone A", nb: "Metro, sone A", fi: "Metro, vyöhyke A" }, precio: "1,50 €", desde: 2027 },
+      { redes: ["EMT"], que: { es: "Autobús de la EMT", en: "EMT city bus", fr: "Bus urbain de l’EMT", it: "Bus urbano EMT", pt: "Autocarro da EMT", de: "Stadtbus der EMT", "zh-Hans": "EMT 公交", pl: "Autobus EMT", ja: "EMTのバス", nl: "EMT-bus", ko: "EMT 버스", ro: "Autobuz EMT", ar: "حافلة EMT", ca: "Autobús de l’EMT", eu: "EMTko autobusa", gl: "Autobús da EMT", el: "Λεωφορείο EMT", sv: "EMT-buss", uk: "Автобус EMT", bg: "Градски автобус на EMT", fil: "Bus sa lungsod ng EMT", tr: "EMT otobüsü", ru: "Автобус EMT", hu: "EMT-busz", cs: "Autobus EMT", da: "EMT-bus", nb: "EMT-buss", fi: "EMT:n bussi" }, precio: "1,50 €" },
+      { redes: ["CRTM"], que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus", "zh-Hans": "城际公交", pl: "Autobus podmiejski", ja: "郊外バス", nl: "Streekbus", ko: "광역버스", ro: "Autobuz interurban", ar: "حافلة الضواحي", ca: "Autobús interurbà", eu: "Hiriarteko autobusa", gl: "Autobús interurbano", el: "Υπεραστικό λεωφορείο", sv: "Intercity buss", uk: "Міжміський автобус", bg: "Междуградски автобус", fil: "Bus na interurbano", tr: "Bölgesel otobüs", ru: "Пригородный автобус", hu: "Helyközi busz", cs: "Příměstský autobus", da: "Regionalbus", nb: "Regionbuss", fi: "Seutubussi" }, precio: "3,00 €", clave: "tarifa.entreMunicipios" },
+      { redes: ["CRTM"], que: { es: "Autobús interurbano", en: "Intercity bus", fr: "Bus interurbain", it: "Bus extraurbano", pt: "Autocarro interurbano", de: "Regionalbus", "zh-Hans": "城际公交", pl: "Autobus podmiejski", ja: "郊外バス", nl: "Streekbus", ko: "광역버스", ro: "Autobuz interurban", ar: "حافلة الضواحي", ca: "Autobús interurbà", eu: "Hiriarteko autobusa", gl: "Autobús interurbano", el: "Υπεραστικό λεωφορείο", sv: "Intercity buss", uk: "Міжміський автобус", bg: "Междуградски автобус", fil: "Bus na interurbano", tr: "Bölgesel otobüs", ru: "Пригородный автобус", hu: "Helyközi busz", cs: "Příměstský autobus", da: "Regionalbus", nb: "Regionbuss", fi: "Seutubussi" }, precio: "1,50 €", clave: "tarifa.dentroMunicipio" },
+      { redes: ["METRO","METRO_LIGERO"], que: { es: "Metro + Metro Ligero (combinado)", en: "Metro + Light Rail (combined)", fr: "Metro + Metro Ligero (combiné)", it: "Metro + Metro Ligero (combinato)", pt: "Metro + Metro Ligero (combinado)", de: "Metro + Metro Ligero (Kombiticket)", "zh-Hans": "Metro + Metro Ligero（联票）", pl: "Metro + Metro Ligero (bilet łączony)", ja: "Metro + Metro Ligero（共通きっぷ）", nl: "Metro + Metro Ligero (combinatiekaartje)", ko: "Metro + Metro Ligero (통합권)", ro: "Metro + Metro Ligero (bilet combinat)", ar: "Metro وMetro Ligero (تذكرة مشتركة)", ca: "Metro + Metro Ligero (combinat)", eu: "Metro + Metro Ligero (txartel konbinatua)", gl: "Metro + Metro Ligero (combinado)", el: "Μετρό + Metro Ligero (συνδυασμένο)", sv: "Metro + Metro Ligero (kombinerat)", uk: "Метро + Metro Ligero (об'єднані)", bg: "Метро + лек метротрамвай (комбиниран)", fil: "Metro + Metro Ligero (pinagsama)", tr: "Metro + Metro Ligero (birleşik)", ru: "Метро + Metro Ligero (комбинированный)", hu: "Metro + Metro Ligero (kombinált)", cs: "Metro + Metro Ligero (kombinovaná)", da: "Metro + Metro Ligero (kombineret)", nb: "Metro + Metro Ligero (kombinert)", fi: "Metro + Metro Ligero (yhdistelmä)" }, precio: "3,00 €" },
+      { redes: ["METRO"], titulo: "tarifa.suplemento", precio: "3,00 €", clave: "tarifa.suplementoNota" },
+      { redes: ["EMT"], que: { es: "Exprés Aeropuerto (EMT)", en: "Airport Express (EMT)", fr: "Exprés Aeropuerto (EMT)", it: "Exprés Aeropuerto (EMT)", pt: "Exprés Aeropuerto (EMT)", de: "Exprés Aeropuerto (EMT)", "zh-Hans": "Exprés Aeropuerto（EMT）", pl: "Exprés Aeropuerto (EMT)", ja: "Exprés Aeropuerto（EMT）", nl: "Exprés Aeropuerto (EMT)", ko: "Exprés Aeropuerto (EMT)", ro: "Exprés Aeropuerto (EMT)", ar: "Exprés Aeropuerto (EMT)", ca: "Exprés Aeropuerto (EMT)", eu: "Exprés Aeropuerto (EMT)", gl: "Exprés Aeropuerto (EMT)", el: "Airport Express (EMT)", sv: "Airport Express (EMT)", uk: "Експрес до аеропорту (EMT)", bg: "Exprés Aeropuerto (EMT)", fil: "Exprés Aeropuerto (EMT)", tr: "Havalimanı Ekspresi (EMT)", ru: "Экспресс в аэропорт (EMT)", hu: "Repülőtéri expressz (EMT)", cs: "Letištní expres (EMT)", da: "Lufthavnsekspres (EMT)", nb: "Flyplassekspress (EMT)", fi: "Lentokenttäbussi (EMT)" }, precio: "5,00 €", clave: "tarifa.expresNota" },
     ],
   },
   {
     grupo: { es: "Diez viajes", en: "Ten trips", fr: "Dix trajets", it: "Dieci viaggi", pt: "Dez viagens", de: "Zehn Fahrten", "zh-Hans": "十次票", pl: "Dziesięć przejazdów", ja: "10回券", nl: "Tien ritten", ko: "10회권", ro: "Zece călătorii", ar: "عشر رحلات", ca: "Deu viatges", eu: "Hamar bidaia", gl: "Dez viaxes", el: "Δέκα διαδρομές", sv: "Tio resor", uk: "Десять поїздок", bg: "Десет пътувания", fil: "Sampung biyahe", tr: "On yolculuk", ru: "Десять поездок", hu: "Tíz utazás", cs: "Deset jízd", da: "Ti rejser", nb: "Ti reiser", fi: "Kymmenen matkaa" },
     filas: [
-      { que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1", fr: "Metro zone A, EMT et ML1", it: "Metro zona A, EMT e ML1", pt: "Metro zona A, EMT e ML1", de: "Metro Zone A, EMT und ML1", "zh-Hans": "Metro A 区、EMT 和 ML1", pl: "Metro w strefie A, EMT i ML1", ja: "MetroのゾーンA、EMT、ML1", nl: "Metro zone A, EMT en ML1", ko: "Metro A 구역, EMT 및 ML1", ro: "Metro zona A, EMT și ML1", ar: "Metro في المنطقة A وEMT وML1", ca: "Metro zona A, EMT i ML1", eu: "Metro A eremua, EMT eta ML1", gl: "Metro zona A, EMT e ML1", el: "Metro ζώνης A, EMT και ML1", sv: "Metro zon A, EMT och ML1", uk: "Metro зони A, EMT та ML1", bg: "Метро зона A, EMT и ML1", fil: "Metro zone A, EMT at ML1", tr: "Metro A bölgesi, EMT ve ML1", ru: "Метро зоны A, EMT и ML1", hu: "Metro A zóna, EMT és ML1", cs: "Metro zóna A, EMT a ML1", da: "Metro zone A, EMT og ML1", nb: "Metro sone A, EMT og ML1", fi: "Metron vyöhyke A, EMT ja ML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús", fr: "l’ancien Metrobús", it: "l’ex Metrobús", pt: "o antigo Metrobús", de: "früher Metrobús", "zh-Hans": "原 Metrobús", pl: "dawny Metrobús", ja: "旧Metrobús", nl: "voorheen Metrobús", ko: "이전 명칭 Metrobús", ro: "fostul Metrobús", ar: "المعروفة سابقًا باسم Metrobús", ca: "l’antic Metrobús", eu: "lehengo Metrobús", gl: "o antigo Metrobús", el: "πρώην Metrobús", sv: "tidigare Metrobús", uk: "колишній Metrobús", bg: "бившият Metrobús", fil: "ang dating Metrobús", tr: "eski Metrobús", ru: "бывший Metrobús", hu: "a korábbi Metrobús", cs: "dřívější Metrobús", da: "den tidligere Metrobús", nb: "tidligere Metrobús", fi: "entinen Metrobús" } },
-      { que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur", fr: "MetroEste, MetroNorte et MetroSur", it: "MetroEste, MetroNorte e MetroSur", pt: "MetroEste, MetroNorte e MetroSur", de: "MetroEste, MetroNorte und MetroSur", "zh-Hans": "MetroEste、MetroNorte 和 MetroSur", pl: "MetroEste, MetroNorte i MetroSur", ja: "MetroEste、MetroNorte、MetroSur", nl: "MetroEste, MetroNorte en MetroSur", ko: "MetroEste, MetroNorte 및 MetroSur", ro: "MetroEste, MetroNorte și MetroSur", ar: "MetroEste وMetroNorte وMetroSur", ca: "MetroEste, MetroNorte i MetroSur", eu: "MetroEste, MetroNorte eta MetroSur", gl: "MetroEste, MetroNorte e MetroSur", el: "MetroEste, MetroNorte και MetroSur", sv: "MetroEste, MetroNorte och MetroSur", uk: "MetroEste, MetroNorte і MetroSur", bg: "MetroEste, MetroNorte и MetroSur", fil: "MetroEste, MetroNorte at MetroSur", tr: "MetroEste, MetroNorte ve MetroSur", ru: "MetroEste, MetroNorte и MetroSur", hu: "MetroEste, MetroNorte és MetroSur", cs: "MetroEste, MetroNorte a MetroSur", da: "MetroEste, MetroNorte og MetroSur", nb: "MetroEste, MetroNorte og MetroSur", fi: "MetroEste, MetroNorte ja MetroSur" }, precio: "6,70 €" },
-      { que: { es: "Combinado Metro", en: "Metro combined", fr: "Combiné Metro", it: "Biglietto combinato Metro", pt: "Combinado Metro", de: "Metro-Kombiticket", "zh-Hans": "Metro 联票", pl: "Bilet łączony Metro", ja: "Metro共通きっぷ", nl: "Metro-combinatiekaartje", ko: "Metro 통합권", ro: "Bilet combinat Metro", ar: "تذكرة Metro المشتركة", ca: "Combinat Metro", eu: "Metroko txartel konbinatua", gl: "Combinado Metro", el: "Συνδυαστικό εισιτήριο Metro", sv: "Kombinerad Metro-biljett", uk: "Комбінований квиток Metro", bg: "Комбиниран за метро", fil: "Metro na pinagsama", tr: "Birleşik Metro bileti", ru: "Комбинированный билет на метро", hu: "Kombinált Metro-jegy", cs: "Kombinovaná jízdenka Metro", da: "Kombineret Metro-billet", nb: "Kombinert Metro-billett", fi: "Metron yhdistelmälippu" }, precio: "10,90 €" },
-    ],
-  },
-  {
-    grupo: { es: "Abono de 30 días", en: "30-day pass", fr: "Abonnement 30 jours", it: "Abbonamento di 30 giorni", pt: "Passe de 30 dias", de: "30-Tage-Abo", "zh-Hans": "30 天通票", pl: "Bilet 30-dniowy", ja: "30日間定期券", nl: "30-dagenabonnement", ko: "30일 정기권", ro: "Abonament pentru 30 de zile", ar: "اشتراك لمدة 30 يومًا", ca: "Abonament de 30 dies", eu: "30 eguneko abonua", gl: "Abono de 30 días", el: "Κάρτα 30 ημερών", sv: "30-dagarskort", uk: "Проїзний на 30 днів", bg: "Карта за 30 дни", fil: "Pass na 30 araw", tr: "30 günlük abonman", ru: "Проездной на 30 дней", hu: "30 napos bérlet", cs: "Jízdenka na 30 dní", da: "30-dageskort", nb: "30-dagerskort", fi: "30 päivän lippu" },
-    filas: [
-      { que: { es: "Zona A", en: "Zone A", fr: "Zone A", it: "Zona A", pt: "Zona A", de: "Zone A", "zh-Hans": "A 区", pl: "Strefa A", ja: "ゾーンA", nl: "Zone A", ko: "A 구역", ro: "Zona A", ar: "المنطقة A", ca: "Zona A", eu: "A eremua", gl: "Zona A", el: "Ζώνη A", sv: "Zon A", uk: "Зона A", bg: "Зона A", fil: "Zone A", tr: "A bölgesi", ru: "Зона A", hu: "A zóna", cs: "Zóna A", da: "Zone A", nb: "Sone A", fi: "Vyöhyke A" }, precio: "32,70 €" },
-      { que: { es: "Zona B1", en: "Zone B1", fr: "Zone B1", it: "Zona B1", pt: "Zona B1", de: "Zone B1", "zh-Hans": "B1 区", pl: "Strefa B1", ja: "ゾーンB1", nl: "Zone B1", ko: "B1 구역", ro: "Zona B1", ar: "المنطقة B1", ca: "Zona B1", eu: "B1 eremua", gl: "Zona B1", el: "Ζώνη B1", sv: "Zon B1", uk: "Зона B1", bg: "Зона B1", fil: "Zone B1", tr: "B1 bölgesi", ru: "Зона B1", hu: "B1 zóna", cs: "Zóna B1", da: "Zone B1", nb: "Sone B1", fi: "Vyöhyke B1" }, precio: "38,20 €" },
-      { que: { es: "Zona B2", en: "Zone B2", fr: "Zone B2", it: "Zona B2", pt: "Zona B2", de: "Zone B2", "zh-Hans": "B2 区", pl: "Strefa B2", ja: "ゾーンB2", nl: "Zone B2", ko: "B2 구역", ro: "Zona B2", ar: "المنطقة B2", ca: "Zona B2", eu: "B2 eremua", gl: "Zona B2", el: "Ζώνη B2", sv: "Zon B2", uk: "Зона B2", bg: "Зона B2", fil: "Zone B2", tr: "B2 bölgesi", ru: "Зона B2", hu: "B2 zóna", cs: "Zóna B2", da: "Zone B2", nb: "Sone B2", fi: "Vyöhyke B2" }, precio: "43,20 €" },
-      { que: { es: "Zonas B3, C1 y C2", en: "Zones B3, C1 and C2", fr: "Zones B3, C1 et C2", it: "Zone B3, C1 e C2", pt: "Zonas B3, C1 e C2", de: "Zonen B3, C1 und C2", "zh-Hans": "B3、C1 和 C2 区", pl: "Strefy B3, C1 i C2", ja: "ゾーンB3、C1、C2", nl: "Zones B3, C1 en C2", ko: "B3, C1 및 C2 구역", ro: "Zonele B3, C1 și C2", ar: "المناطق B3 وC1 وC2", ca: "Zones B3, C1 i C2", eu: "B3, C1 eta C2 eremuak", gl: "Zonas B3, C1 e C2", el: "Ζώνες B3, C1 και C2", sv: "Zonerna B3, C1 och C2", uk: "Зони B3, C1 і C2", bg: "Зони B3, C1 и C2", fil: "Mga zone B3, C1 at C2", tr: "B3, C1 ve C2 bölgeleri", ru: "Зоны B3, C1 и C2", hu: "B3, C1 és C2 zóna", cs: "Zóny B3, C1 a C2", da: "Zonerne B3, C1 og C2", nb: "Sonene B3, C1 og C2", fi: "Vyöhykkeet B3, C1 ja C2" }, precio: "49,20 €" },
-      { que: { es: "Abono Joven, hasta 25 años", en: "Youth pass, up to age 25", fr: "Abono Joven, jusqu’à 25 ans", it: "Abono Joven, fino a 25 anni", pt: "Abono Joven, até aos 25 anos", de: "Abono Joven, bis 25 Jahre", "zh-Hans": "Abono Joven（25 岁及以下）", pl: "Abono Joven, do 25. roku życia włącznie", ja: "Abono Joven（25歳まで）", nl: "Abono Joven, tot en met 25 jaar", ko: "Abono Joven (만 25세 이하)", ro: "Abono Joven, până la 25 de ani inclusiv", ar: "Abono Joven، حتى سن 25 عامًا", ca: "Abono Joven, fins a 25 anys", eu: "Abono Joven, 25 urtera arte", gl: "Abono Joven, ata 25 anos", el: "Abono Joven, έως 25 ετών", sv: "Abono Joven, upp till 25 år", uk: "Abono Joven, до 25 років", bg: "Младежка карта, до 25 години", fil: "Pass para sa kabataan, hanggang 25 taong gulang", tr: "Abono Joven, 25 yaşına kadar", ru: "Abono Joven, до 25 лет", hu: "Abono Joven, 25 éves korig", cs: "Abono Joven, do 25 let", da: "Abono Joven, til og med 25 år", nb: "Abono Joven, til og med 25 år", fi: "Abono Joven, 25 ikävuoteen asti" }, precio: "10,00 €", nota: { es: "cualquier zona", en: "any zone", fr: "toutes zones", it: "tutte le zone", pt: "qualquer zona", de: "alle Zonen", "zh-Hans": "所有分区", pl: "dowolna strefa", ja: "全ゾーン", nl: "alle zones", ko: "모든 구역", ro: "orice zonă", ar: "جميع المناطق", ca: "qualsevol zona", eu: "edozein eremu", gl: "calquera zona", el: "όλες οι ζώνες", sv: "alla zoner", uk: "усі зони", bg: "всяка зона", fil: "kahit anong zone", tr: "tüm bölgeler", ru: "любая зона", hu: "bármelyik zóna", cs: "všechny zóny", da: "alle zoner", nb: "alle soner", fi: "kaikki vyöhykkeet" } },
-      { que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)", fr: "Tarjeta Azul (carte bleue)", it: "Tarjeta Azul", pt: "Tarjeta Azul", de: "Tarjeta Azul", "zh-Hans": "Tarjeta Azul", pl: "Tarjeta Azul", ja: "Tarjeta Azul", nl: "Tarjeta Azul", ko: "Tarjeta Azul", ro: "Tarjeta Azul", ar: "Tarjeta Azul", ca: "Tarjeta Azul", eu: "Tarjeta Azul", gl: "Tarjeta Azul", el: "Tarjeta Azul", sv: "Tarjeta Azul", uk: "Tarjeta Azul", bg: "Tarjeta Azul (Синя карта)", fil: "Tarjeta Azul (Asul na Card)", tr: "Tarjeta Azul", ru: "Tarjeta Azul", hu: "Tarjeta Azul", cs: "Tarjeta Azul", da: "Tarjeta Azul", nb: "Tarjeta Azul", fi: "Tarjeta Azul" }, precio: "3,70 €" },
-    ],
-  },
-  {
-    grupo: { es: "Gratis", en: "Free", fr: "Gratuit", it: "Gratis", pt: "Grátis", de: "Kostenlos", "zh-Hans": "免费", pl: "Bezpłatnie", ja: "無料", nl: "Gratis", ko: "무료", ro: "Gratuit", ar: "مجاني", ca: "De franc", eu: "Doan", gl: "De balde", el: "Δωρεάν", sv: "Gratis", uk: "Безкоштовно", bg: "Безплатно", fil: "Libre", tr: "Ücretsiz", ru: "Бесплатно", hu: "Ingyenes", cs: "Zdarma", da: "Gratis", nb: "Gratis", fi: "Ilmainen" },
-    filas: [
-      { que: { es: "De 7 a 14 años", en: "Ages 7 to 14", fr: "De 7 à 14 ans", it: "Da 7 a 14 anni", pt: "Dos 7 aos 14 anos", de: "7 bis 14 Jahre", "zh-Hans": "7 至 14 岁", pl: "Wiek od 7 do 14 lat", ja: "7〜14歳", nl: "Van 7 tot en met 14 jaar", ko: "만 7~14세", ro: "Între 7 și 14 ani", ar: "من 7 إلى 14 عامًا", ca: "De 7 a 14 anys", eu: "7 eta 14 urte bitartekoak", gl: "De 7 a 14 anos", el: "Από 7 έως 14 ετών", sv: "Från 7 till 14 år", uk: "Від 7 до 14 років", bg: "От 7 до 14 години", fil: "Edad 7 hanggang 14", tr: "7–14 yaş", ru: "От 7 до 14 лет", hu: "7–14 évesek", cs: "Od 7 do 14 let", da: "Fra 7 til 14 år", nb: "Fra 7 til 14 år", fi: "7–14-vuotiaat" }, precio: "0 €" },
-      { que: { es: "Menores de 7 años", en: "Under 7", fr: "Moins de 7 ans", it: "Sotto i 7 anni", pt: "Menores de 7 anos", de: "Unter 7 Jahren", "zh-Hans": "7 岁以下", pl: "Dzieci poniżej 7 lat", ja: "7歳未満", nl: "Jonger dan 7 jaar", ko: "만 7세 미만", ro: "Sub 7 ani", ar: "دون 7 أعوام", ca: "Menors de 7 anys", eu: "7 urtetik beherakoak", gl: "Menores de 7 anos", el: "Παιδιά κάτω των 7 ετών", sv: "Barn under 7 år", uk: "Діти до 7 років", bg: "Под 7 години", fil: "Wala pang 7 taong gulang", tr: "7 yaş altı", ru: "Дети до 7 лет", hu: "7 év alattiak", cs: "Děti do 7 let", da: "Børn under 7 år", nb: "Barn under 7 år", fi: "Alle 7-vuotiaat" }, precio: "0 €" },
+      { redes: ["METRO","EMT"], que: { es: "Metro zona A, EMT y ML1", en: "Metro zone A, EMT and ML1", fr: "Metro zone A, EMT et ML1", it: "Metro zona A, EMT e ML1", pt: "Metro zona A, EMT e ML1", de: "Metro Zone A, EMT und ML1", "zh-Hans": "Metro A 区、EMT 和 ML1", pl: "Metro w strefie A, EMT i ML1", ja: "MetroのゾーンA、EMT、ML1", nl: "Metro zone A, EMT en ML1", ko: "Metro A 구역, EMT 및 ML1", ro: "Metro zona A, EMT și ML1", ar: "Metro في المنطقة A وEMT وML1", ca: "Metro zona A, EMT i ML1", eu: "Metro A eremua, EMT eta ML1", gl: "Metro zona A, EMT e ML1", el: "Metro ζώνης A, EMT και ML1", sv: "Metro zon A, EMT och ML1", uk: "Metro зони A, EMT та ML1", bg: "Метро зона A, EMT и ML1", fil: "Metro zone A, EMT at ML1", tr: "Metro A bölgesi, EMT ve ML1", ru: "Метро зоны A, EMT и ML1", hu: "Metro A zóna, EMT és ML1", cs: "Metro zóna A, EMT a ML1", da: "Metro zone A, EMT og ML1", nb: "Metro sone A, EMT og ML1", fi: "Metron vyöhyke A, EMT ja ML1" }, precio: "7,30 €", nota: { es: "el antiguo Metrobús", en: "the former Metrobús", fr: "l’ancien Metrobús", it: "l’ex Metrobús", pt: "o antigo Metrobús", de: "früher Metrobús", "zh-Hans": "原 Metrobús", pl: "dawny Metrobús", ja: "旧Metrobús", nl: "voorheen Metrobús", ko: "이전 명칭 Metrobús", ro: "fostul Metrobús", ar: "المعروفة سابقًا باسم Metrobús", ca: "l’antic Metrobús", eu: "lehengo Metrobús", gl: "o antigo Metrobús", el: "πρώην Metrobús", sv: "tidigare Metrobús", uk: "колишній Metrobús", bg: "бившият Metrobús", fil: "ang dating Metrobús", tr: "eski Metrobús", ru: "бывший Metrobús", hu: "a korábbi Metrobús", cs: "dřívější Metrobús", da: "den tidligere Metrobús", nb: "tidligere Metrobús", fi: "entinen Metrobús" } },
+      { redes: ["METRO"], que: { es: "MetroEste, MetroNorte y MetroSur", en: "MetroEste, MetroNorte and MetroSur", fr: "MetroEste, MetroNorte et MetroSur", it: "MetroEste, MetroNorte e MetroSur", pt: "MetroEste, MetroNorte e MetroSur", de: "MetroEste, MetroNorte und MetroSur", "zh-Hans": "MetroEste、MetroNorte 和 MetroSur", pl: "MetroEste, MetroNorte i MetroSur", ja: "MetroEste、MetroNorte、MetroSur", nl: "MetroEste, MetroNorte en MetroSur", ko: "MetroEste, MetroNorte 및 MetroSur", ro: "MetroEste, MetroNorte și MetroSur", ar: "MetroEste وMetroNorte وMetroSur", ca: "MetroEste, MetroNorte i MetroSur", eu: "MetroEste, MetroNorte eta MetroSur", gl: "MetroEste, MetroNorte e MetroSur", el: "MetroEste, MetroNorte και MetroSur", sv: "MetroEste, MetroNorte och MetroSur", uk: "MetroEste, MetroNorte і MetroSur", bg: "MetroEste, MetroNorte и MetroSur", fil: "MetroEste, MetroNorte at MetroSur", tr: "MetroEste, MetroNorte ve MetroSur", ru: "MetroEste, MetroNorte и MetroSur", hu: "MetroEste, MetroNorte és MetroSur", cs: "MetroEste, MetroNorte a MetroSur", da: "MetroEste, MetroNorte og MetroSur", nb: "MetroEste, MetroNorte og MetroSur", fi: "MetroEste, MetroNorte ja MetroSur" }, precio: "6,70 €" },
+      { redes: ["METRO","METRO_LIGERO"], que: { es: "Combinado Metro", en: "Metro combined", fr: "Combiné Metro", it: "Biglietto combinato Metro", pt: "Combinado Metro", de: "Metro-Kombiticket", "zh-Hans": "Metro 联票", pl: "Bilet łączony Metro", ja: "Metro共通きっぷ", nl: "Metro-combinatiekaartje", ko: "Metro 통합권", ro: "Bilet combinat Metro", ar: "تذكرة Metro المشتركة", ca: "Combinat Metro", eu: "Metroko txartel konbinatua", gl: "Combinado Metro", el: "Συνδυαστικό εισιτήριο Metro", sv: "Kombinerad Metro-biljett", uk: "Комбінований квиток Metro", bg: "Комбиниран за метро", fil: "Metro na pinagsama", tr: "Birleşik Metro bileti", ru: "Комбинированный билет на метро", hu: "Kombinált Metro-jegy", cs: "Kombinovaná jízdenka Metro", da: "Kombineret Metro-billet", nb: "Kombinert Metro-billett", fi: "Metron yhdistelmälippu" }, precio: "10,90 €" },
     ],
   },
 ];
+
+// El abono de 30 días: la edad decide si es gratis, fijo o por zonas.
+const ABONO = {
+  grupo: { es: "Abono de 30 días", en: "30-day pass", fr: "Abonnement 30 jours", it: "Abbonamento di 30 giorni", pt: "Passe de 30 dias", de: "30-Tage-Abo", "zh-Hans": "30 天通票", pl: "Bilet 30-dniowy", ja: "30日間定期券", nl: "30-dagenabonnement", ko: "30일 정기권", ro: "Abonament pentru 30 de zile", ar: "اشتراك لمدة 30 يومًا", ca: "Abonament de 30 dies", eu: "30 eguneko abonua", gl: "Abono de 30 días", el: "Κάρτα 30 ημερών", sv: "30-dagarskort", uk: "Проїзний на 30 днів", bg: "Карта за 30 дни", fil: "Pass na 30 araw", tr: "30 günlük abonman", ru: "Проездной на 30 дней", hu: "30 napos bérlet", cs: "Jízdenka na 30 dní", da: "30-dageskort", nb: "30-dagerskort", fi: "30 päivän lippu" },
+  gratis: { es: "Gratis", en: "Free", fr: "Gratuit", it: "Gratis", pt: "Grátis", de: "Kostenlos", "zh-Hans": "免费", pl: "Bezpłatnie", ja: "無料", nl: "Gratis", ko: "무료", ro: "Gratuit", ar: "مجاني", ca: "De franc", eu: "Doan", gl: "De balde", el: "Δωρεάν", sv: "Gratis", uk: "Безкоштовно", bg: "Безплатно", fil: "Libre", tr: "Ücretsiz", ru: "Бесплатно", hu: "Ingyenes", cs: "Zdarma", da: "Gratis", nb: "Gratis", fi: "Ilmainen" },
+  joven: "10 €",
+  cualquierZona: { es: "cualquier zona", en: "any zone", fr: "toutes zones", it: "tutte le zone", pt: "qualquer zona", de: "alle Zonen", "zh-Hans": "所有分区", pl: "dowolna strefa", ja: "全ゾーン", nl: "alle zones", ko: "모든 구역", ro: "orice zonă", ar: "جميع المناطق", ca: "qualsevol zona", eu: "edozein eremu", gl: "calquera zona", el: "όλες οι ζώνες", sv: "alla zoner", uk: "усі зони", bg: "всяка зона", fil: "kahit anong zone", tr: "tüm bölgeler", ru: "любая зона", hu: "bármelyik zóna", cs: "všechny zóny", da: "alle zoner", nb: "alle soner", fi: "kaikki vyöhykkeet" },
+  zonas: [["A", "32,70 €"], ["B1", "38,20 €"], ["B2", "43,20 €"], ["B3", "49,20 €"], ["C1", "49,20 €"], ["C2", "49,20 €"], ["E1", "66,30 €"], ["E2", "79,00 €"]],
+  tarjetaAzul: { redes: ["METRO", "EMT"], clave: "tarifa.azulNota", que: { es: "Tarjeta Azul", en: "Tarjeta Azul (Blue Card)", fr: "Tarjeta Azul (carte bleue)", it: "Tarjeta Azul", pt: "Tarjeta Azul", de: "Tarjeta Azul", "zh-Hans": "Tarjeta Azul", pl: "Tarjeta Azul", ja: "Tarjeta Azul", nl: "Tarjeta Azul", ko: "Tarjeta Azul", ro: "Tarjeta Azul", ar: "Tarjeta Azul", ca: "Tarjeta Azul", eu: "Tarjeta Azul", gl: "Tarjeta Azul", el: "Tarjeta Azul", sv: "Tarjeta Azul", uk: "Tarjeta Azul", bg: "Tarjeta Azul (Синя карта)", fil: "Tarjeta Azul (Asul na Card)", tr: "Tarjeta Azul", ru: "Tarjeta Azul", hu: "Tarjeta Azul", cs: "Tarjeta Azul", da: "Tarjeta Azul", nb: "Tarjeta Azul", fi: "Tarjeta Azul" }, precio: "3,70 €" },
+};
+
+// El plástico se paga aparte la primera vez, salvo con el turístico, que lo trae.
+const TARJETAS = [
+  { redes: [], nombre: "Tarjeta Multi", precio: "2,50 €", clave: "tarifa.multiNota" },
+  { redes: [], nombre: "Tarjeta Personal", precio: "4,00 €", nota: ABONO.grupo },
+];
+
+// Días, zona A y zona T (toda la región, con E1 y E2).
+const TURISTICO = {
+  filas: [
+    [1, "10,30 €", "15,40 €"],
+    [2, "17,50 €", "26,20 €"],
+    [3, "23,10 €", "35,00 €"],
+    [4, "27,80 €", "43,20 €"],
+    [5, "33,40 €", "50,40 €"],
+    [7, "43,20 €", "62,80 €"],
+  ],
+};
 
 const ENLACES_DE_TARIFAS = [
   {
@@ -120,6 +150,8 @@ const ENLACES_DE_TARIFAS = [
     detalle: { es: "El boletín del que salen estas cifras", en: "The official bulletin these prices come from (in Spanish)", fr: "Le bulletin officiel d’où viennent ces prix (en espagnol)", it: "Il bollettino ufficiale da cui provengono questi prezzi", pt: "O boletim oficial em que estes preços foram publicados", de: "Das Amtsblatt, in dem diese Preise veröffentlicht wurden", "zh-Hans": "公布这些票价的官方公报", pl: "Dziennik urzędowy, w którym ogłoszono ceny", ja: "この運賃を掲載した官報", nl: "Het publicatieblad waarin deze tarieven staan", ko: "요금이 게재된 관보", ro: "Buletinul oficial în care sunt publicate tarifele", ar: "الجريدة الرسمية التي نُشرت فيها الأسعار", ca: "El butlletí oficial on es publiquen aquestes tarifes", eu: "Tarifak argitaratu dituen aldizkari ofiziala", gl: "O boletín no que se publicaron estes prezos", el: "Το δελτίο από το οποίο προέρχονται αυτά τα στοιχεία", sv: "Bulletinen från vilken dessa siffror kommer", uk: "Бюлетень, з якого походять ці цифри", bg: "Официалният бюлетин, от който са тези цени (на испански)", fil: "Ang opisyal na bulletin na pinagmulan ng mga presyong ito (sa Espanyol)", tr: "Bu rakamların alındığı resmî gazete", ru: "Официальный бюллетень, откуда взяты эти цифры", hu: "A közlöny, amelyből ezek az adatok származnak", cs: "Úřední věstník, z něhož tyto údaje pocházejí", da: "Den officielle tidende, som tallene kommer fra", nb: "Den offisielle kunngjøringen tallene kommer fra", fi: "Virallinen lehti, josta luvut ovat peräisin" },
     peso: "PDF · 0,15 MB",
     url: "https://www.crtm.es/media/s1qi0nmo/bocm-20251231-precios_transporte.pdf",
+    // El boletín de 2026: en 2027 «de donde salen estas cifras» sería mentira.
+    hasta: 2026,
   },
 ];
 
@@ -197,7 +229,7 @@ let vistaAntesDeInformacion = "busqueda";
 
 // Se pinta una sola vez y se reutiliza: son datos fijos, no hay nada que
 // refrescar y volver a construir el DOM en cada visita no aporta nada.
-let informacionPintada = false;
+let seccionPintada = null;
 
 function crearEnlaceExterno({ titulo, detalle, peso, url }) {
   const item = document.createElement("li");
@@ -245,124 +277,183 @@ function crearEnlaceExterno({ titulo, detalle, peso, url }) {
   return item;
 }
 
-function pintarInformacion() {
-  if (informacionPintada) {
+// Con espacio duro: un intervalo se parte entre las dos cifras, no antes del €.
+const precioDeTarifa = (precio, etiqueta = "span") =>
+  elemento(etiqueta, "tarifa-precio", cifraEnIdioma(precio).replace(/(\d) €/g, "$1\u00a0€").replace(/€ (?=\d)/g, "€\u00a0"));
+
+function chipDeZona(zona) {
+  const chip = elemento("span", "zona-tarifaria", zona);
+  chip.dataset.corona = zona[0];
+  return chip;
+}
+
+// Un billete por fila: las redes en las que vale, qué es y cuánto cuesta.
+function listaDeTarifas(filas) {
+  const lista = elemento("ul", "lista-tarifas");
+  filas.forEach(({ redes, que, titulo, nombre, nota, clave, precio }) => {
+    const item = elemento("li", "tarifa");
+    if (redes.length) {
+      const iconos = elemento("span", "tarifa-redes");
+      redes.forEach((red) => {
+        const icono = document.createElement("img");
+        icono.src = `assets/${ICONO_CABECERA_POR_FUENTE[red]}`;
+        icono.alt = ""; // el texto de al lado ya dice la red
+        iconos.appendChild(icono);
+      });
+      item.appendChild(iconos);
+    }
+    const texto = elemento("span", "tarifa-que", nombre ?? (titulo ? t(titulo) : enIdioma(que)));
+    if (nota || clave) texto.appendChild(elemento("span", "tarifa-nota", clave ? t(clave) : enIdioma(nota)));
+    item.append(texto, precioDeTarifa(precio));
+    lista.appendChild(item);
+  });
+  return lista;
+}
+
+// Una fila por edad, como en el cartel; la de 26 a 64 lleva debajo sus zonas.
+function pintarAbono() {
+  const lista = elemento("ul", "lista-tarifas");
+  lista.setAttribute("aria-label", t("tarifa.edad"));
+  const fila = (anos, ambito, precio) => {
+    const item = elemento("li", "tarifa");
+    // «65+» suelto lo desordena el árabe.
+    const rango = elemento("span", "tarifa-rango", anos);
+    rango.dir = "ltr";
+    const donde = elemento("span", "tarifa-que");
+    donde.append(...ambito);
+    item.append(rango, donde);
+    if (precio) item.appendChild(precio);
+    lista.appendChild(item);
+    return item;
+  };
+  const gratis = () => elemento("span", "tarifa-precio gratis", enIdioma(ABONO.gratis));
+  const hastaC2 = () => [chipDeZona("A"), " – ", chipDeZona("C2")];
+
+  fila("0–14", hastaC2(), gratis());
+  fila("15–25", [enIdioma(ABONO.cualquierZona)], precioDeTarifa(ABONO.joven));
+  const zonas = elemento("ul", "tarifa-zonas");
+  ABONO.zonas.forEach(([zona, precio]) => {
+    const item = document.createElement("li");
+    item.append(chipDeZona(zona), precioDeTarifa(precio));
+    zonas.appendChild(item);
+  });
+  fila("26–64", [t("tarifa.segunZona")]).appendChild(zonas);
+  fila("65+", hastaC2(), gratis());
+
+  return [
+    elemento("h3", "tarifa-grupo", enIdioma(ABONO.grupo)),
+    elemento("p", "tarifa-nota", t("tarifa.ilimitados")),
+    lista,
+    listaDeTarifas([ABONO.tarjetaAzul]),
+  ];
+}
+
+function pintarTuristico() {
+  const caja = elemento("div", "tarifa-caja");
+  const tabla = elemento("table", "tarifa-turistico");
+  const fila = (...celdas) => {
+    const tr = document.createElement("tr");
+    tr.append(...celdas);
+    tabla.appendChild(tr);
+  };
+  const cabeza = (ambito, ...contenido) => {
+    const th = document.createElement("th");
+    th.scope = ambito;
+    th.append(...contenido);
+    return th;
+  };
+  fila(
+    cabeza("col", t("tarifa.dias")),
+    // La zona A es, casi exacta, el municipio de Madrid.
+    cabeza("col", chipDeZona("A"), " Madrid"),
+    cabeza("col", chipDeZona("T"), ` ${t("tarifa.region")}`)
+  );
+  TURISTICO.filas.forEach(([dias, zonaA, zonaT]) =>
+    fila(cabeza("row", String(dias)), precioDeTarifa(zonaA, "td"), precioDeTarifa(zonaT, "td"))
+  );
+  caja.append(tabla, elemento("p", "tarifa-nota", t("tarifa.ninos")));
+  return [
+    elemento("h3", "tarifa-grupo", t("tarifa.turistico")),
+    elemento("p", "tarifa-nota", t("tarifa.conTarjeta")),
+    caja,
+  ];
+}
+
+function listaDeEnlaces(enlaces) {
+  const lista = elemento("ul", "lista-fichas");
+  lista.append(...enlaces.map(crearEnlaceExterno));
+  return lista;
+}
+
+function pintarPlanos() {
+  const explicacion = elemento("div", "bloque-accesibilidad");
+  explicacion.innerHTML = t("info.accesibilidad.html");
+  return [
+    elemento("h2", "informacion-titulo", t("info.planos")),
+    listaDeEnlaces(PLANOS),
+    elemento("h2", "informacion-titulo", t("info.accesibilidad")),
+    explicacion,
+    listaDeEnlaces(ENLACES_DE_ACCESIBILIDAD),
+  ];
+}
+
+function pintarTarifas() {
+  return [
+    elemento("h2", "informacion-titulo", t("info.tarifas")),
+    elemento("p", "informacion-vigencia", t("info.vigencia", { ano: anoDeTarifas() })),
+    ...TARIFAS.flatMap(({ grupo, filas }) => [
+      elemento("h3", "tarifa-grupo", enIdioma(grupo)),
+      listaDeTarifas(filas.filter(deEsteAno)),
+    ]),
+    ...pintarAbono(),
+    ...pintarTuristico(),
+    elemento("h3", "tarifa-grupo", t("tarifa.tarjetas")),
+    listaDeTarifas(TARJETAS),
+    listaDeEnlaces(ENLACES_DE_TARIFAS.filter(deEsteAno)),
+  ];
+}
+
+// `seccion` es «planos» o «tarifas»: dos pantallas que comparten la vista.
+// Hasta el 2026-12-23 eran una sola y los precios quedaban bajo ocho planos.
+function pintarInformacion(seccion) {
+  if (seccionPintada === seccion) {
     return;
   }
 
-  contenidoInformacion.innerHTML = "";
-
-  const titulo = document.createElement("h2");
+  contenidoInformacion.replaceChildren(...(seccion === "tarifas" ? pintarTarifas() : pintarPlanos()));
+  const titulo = contenidoInformacion.querySelector("h2");
   titulo.id = "titulo-informacion";
   titulo.tabIndex = -1;
-  titulo.className = "informacion-titulo";
-  titulo.textContent = t("info.planos");
-  contenidoInformacion.appendChild(titulo);
-
-  const listaPlanos = document.createElement("ul");
-  listaPlanos.className = "lista-fichas";
-  PLANOS.forEach((p) => listaPlanos.appendChild(crearEnlaceExterno(p)));
-  contenidoInformacion.appendChild(listaPlanos);
-
-  const tituloTarifas = document.createElement("h2");
-  tituloTarifas.className = "informacion-titulo";
-  tituloTarifas.textContent = t("info.tarifas");
-  contenidoInformacion.appendChild(tituloTarifas);
-
-  const vigencia = document.createElement("p");
-  vigencia.className = "informacion-vigencia";
-  vigencia.textContent = t("info.vigencia");
-  contenidoInformacion.appendChild(vigencia);
-
-  TARIFAS.forEach((bloque) => {
-    const encabezado = document.createElement("h3");
-    encabezado.className = "tarifa-grupo";
-    encabezado.textContent = enIdioma(bloque.grupo);
-    contenidoInformacion.appendChild(encabezado);
-
-    const lista = document.createElement("ul");
-    lista.className = "lista-tarifas";
-
-    bloque.filas.forEach((fila) => {
-      const item = document.createElement("li");
-      item.className = "tarifa";
-
-      const que = document.createElement("span");
-      que.className = "tarifa-que";
-      que.textContent = enIdioma(fila.que);
-
-      if (fila.nota) {
-        const nota = document.createElement("span");
-        nota.className = "tarifa-nota";
-        nota.textContent = enIdioma(fila.nota);
-        que.appendChild(nota);
-      }
-
-      const precio = document.createElement("span");
-      precio.className = "tarifa-precio";
-      precio.textContent = cifraEnIdioma(fila.precio);
-
-      item.append(que, precio);
-      lista.appendChild(item);
-    });
-
-    contenidoInformacion.appendChild(lista);
-  });
-
-  const listaEnlaces = document.createElement("ul");
-  listaEnlaces.className = "lista-fichas";
-  ENLACES_DE_TARIFAS.forEach((e) => listaEnlaces.appendChild(crearEnlaceExterno(e)));
-  contenidoInformacion.appendChild(listaEnlaces);
-
-  const tituloAcceso = document.createElement("h2");
-  tituloAcceso.className = "informacion-titulo";
-  tituloAcceso.textContent = t("info.accesibilidad");
-  contenidoInformacion.appendChild(tituloAcceso);
-
-  const explicacion = document.createElement("div");
-  explicacion.className = "bloque-accesibilidad";
-  explicacion.innerHTML = t("info.accesibilidad.html");
-  contenidoInformacion.appendChild(explicacion);
-
-  const listaAcceso = document.createElement("ul");
-  listaAcceso.className = "lista-fichas";
-  ENLACES_DE_ACCESIBILIDAD.forEach((e) => listaAcceso.appendChild(crearEnlaceExterno(e)));
-  contenidoInformacion.appendChild(listaAcceso);
-
-  informacionPintada = true;
+  seccionPintada = seccion;
 }
 
-botonInformacion.addEventListener("click", () => {
+function abrirInformacion(seccion) {
   const actual = vistaVisibleAhora();
 
-  // Nunca apuntar el "Volver" a la vista de la que no se ha salido. El botón
-  // vive en el pie, así que se puede pulsar estando ya en planos; sin esta
-  // guarda, vistaAntesDeInformacion pasaba a valer "informacion" y Volver
-  // dejaba de hacer nada. Sin historial de navegador, la única salida era
-  // recargar.
+  // Nunca apuntar el "Volver" a la vista de la que no se ha salido: dejaría de
+  // hacer nada.
   if (actual !== "informacion") {
     vistaAntesDeInformacion = actual;
   }
-  pintarInformacion();
+  pintarInformacion(seccion);
   mostrarVista("informacion");
-  subtituloHeader.textContent = t("subtitulo.planos");
-  escribirRuta(RUTAS.planos());
-});
+  vistaInformacion.scrollTop = 0; // si no, hereda lo bajado en la otra
+  escribirRuta(RUTAS[seccion]());
+}
+
+botonInformacion.addEventListener("click", () => abrirInformacion("planos"));
+document.getElementById("boton-tarifas").addEventListener("click", () => abrirInformacion("tarifas"));
 
 botonVolverInformacion.addEventListener("click", () => {
   escribirRuta(rutaDeVista(vistaAntesDeInformacion));
   mostrarVista(vistaAntesDeInformacion);
-  subtituloHeader.textContent =
-    vistaAntesDeInformacion === "busqueda"
-      ? t("subtitulo.buscar")
-      : subtituloHeader.textContent;
 });
 
 // --- AJUSTES ---
 //
-// Idioma, planos y tarifas, privacidad y la atribución de los datos. Se entra
-// por el engranaje de la banda naranja. Vive aquí porque Planos y tarifas, que
-// cuelga de él, también.
+// Idioma, tarifas, planos, privacidad y la atribución de los datos. Se entra
+// por el engranaje de la banda naranja. Vive aquí porque Tarifas y Planos, que
+// cuelgan de él, también.
 const botonAjustes = document.getElementById("boton-ajustes");
 const botonVolverAjustes = document.getElementById("boton-volver-ajustes");
 let vistaAntesDeAjustes = "busqueda";
