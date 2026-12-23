@@ -1,7 +1,7 @@
 {
   "name": "Moom — Transporte de Madrid en tiempo real",
   "short_name": "Moom",
-  "description": "Autobuses de la EMT, interurbanos y Metro de Madrid en un solo mapa, en tiempo real.",
+  "description": "Autobuses, Metro, Metro Ligero, Cercanías y BiciMAD de Madrid en un solo mapa: cuánto falta para el tuyo y cómo llegar.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",
