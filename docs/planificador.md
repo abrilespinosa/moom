@@ -849,3 +849,22 @@ por la calzada**.
 - **Pendiente**: la tarjeta dice «1 tren» también para la bici (y para el
   autobús, de antes); no se sabe si el GBFS refleja bicis averiadas
   como disponibles; las cuestas; `CERRAR` BiciMAD como un chip.
+
+## Hora, accesibilidad, Casa y Trabajo (2026-12-23)
+
+Tres ramas encadenadas: `feat/choose-departure-time`, `feat/step-free-routes` y
+`feat/home-and-work`. Decisiones de Abril del mismo día.
+
+- **Otra hora**: `/ruta` admite `para` («AAAA-MM-DDTHH:MM», hora de Madrid, hoy
+  o mañana) y `llegar`. No usa datos en vivo ni BiciMAD: solo valen para ahora.
+  «Llegar antes de» no busca hacia atrás: prueba salidas dentro de las 4 h
+  anteriores y se queda, por bisección al minuto, con la última que llega.
+  Interfaz: una línea «Salir ahora» bajo los campos, con selectores nativos.
+- **Solo estaciones accesibles**: `accesible=true` quita subir, bajar y
+  transbordar en las estaciones de Metro y Cercanías que no lo son, y la bici.
+  Lo enciende el botón de accesibles del mapa, y la ruta lo dice. Límites: no
+  hay datos de las paradas de autobús ni del estado de los ascensores. En el
+  móvil ese botón no se ve con el planificador abierto: se enciende antes.
+- **Casa y Trabajo** (`moom:sitios`): lo primero en las sugerencias de los dos
+  campos. Aquí sí se guarda el portal, porque lo pide la persona; las rutas
+  recientes siguen sin guardarlo. Se borran en Ajustes.
