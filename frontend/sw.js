@@ -58,7 +58,9 @@
 // v27: se añaden las páginas de privacidad en búlgaro y filipino.
 // v28: se añaden las páginas de privacidad en turco, ruso, húngaro, checo,
 //      danés, noruego y finés.
-const VERSION = "moom-v29";
+// v29: modo oscuro (tema.css y tema.js).
+// v30: teselas de red redibujadas; se llaman igual y los SVG van caché primero.
+const VERSION = "moom-v30";
 
 // Lo mínimo para que la aplicación se dibuje sin red.
 const CONCHA = [
