@@ -85,7 +85,9 @@ def _hosts_del_frontend():
     # app.js, y sin mirarla el test dejaría pasar un host nuevo sin decir nada.
     # assets/ no, que lleva Leaflet con sus enlaces de atribución.
     nombres = os.listdir(DIRECTORIO_FRONTEND) + [
-        os.path.join("js", n) for n in os.listdir(os.path.join(DIRECTORIO_FRONTEND, "js"))
+        os.path.join(carpeta, n)
+        for carpeta in ("js", "textos")
+        for n in os.listdir(os.path.join(DIRECTORIO_FRONTEND, carpeta))
     ]
     for nombre in nombres:
         if not nombre.endswith((".html", ".css", ".js")):

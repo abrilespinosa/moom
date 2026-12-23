@@ -110,7 +110,8 @@ pierden algunos de los scripts que la página pide a la vez. Abre
 
 - `frontend/` — HTML, CSS y JavaScript con Leaflet. El *service worker*
   guarda la interfaz, las paradas y las líneas, nunca las llegadas. Los textos
-  están en `textos.js` y los colores del modo oscuro en `tema.css`.
+  están en `textos.js` (español) y `textos/` (un archivo por idioma, y solo se
+  carga el activo), y los colores del modo oscuro en `tema.css`.
 - `backend/` — FastAPI, con un archivo por tema en `endpoints/`, los clientes de
   EMT, CRTM, Renfe, BiciMAD y CartoCiudad, y el planificador, que usa RAPTOR.
   [Cómo funciona el planificador](docs/planificador.md)
