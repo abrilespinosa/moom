@@ -84,7 +84,23 @@ let soloAccesibles = false;
 // Creamos el mapa centrado en Madrid. Zoom 14 muestra ya el detalle
 // de la ciudad (barrios, calles principales) en vez de toda la
 // Comunidad de Madrid, que se veía vacía con el estilo minimalista.
-const mapa = L.map("mapa").setView([40.4168, -3.7038], 14);
+//
+// Con «reducir movimiento» el mapa salta en vez de deslizarse. El CSS no llega
+// hasta aquí: Leaflet mueve el mapa por JS, y todo desplazamiento animado
+// (setView, fitBounds, teclado) acaba pasando por panBy.
+const MENOS_MOVIMIENTO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mapa = L.map("mapa", MENOS_MOVIMIENTO
+  ? { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false }
+  : {});
+if (MENOS_MOVIMIENTO) {
+  const panBy = mapa.panBy;
+  mapa.panBy = (salto, opciones) => panBy.call(mapa, salto, { ...opciones, animate: false });
+}
+mapa.setView([40.4168, -3.7038], 14);
+
+// Safari en iOS solo aplica :active si hay alguien escuchando toques. El panel
+// ya escucha; los botones que flotan sobre el mapa están fuera de él.
+document.getElementById("controles-mapa").addEventListener("touchstart", () => {}, { passive: true });
 
 // CartoDB "Voyager": más detalle y calidez que Positron (colores
 // suaves en parques/agua, nombres de barrio) sin llegar a la
