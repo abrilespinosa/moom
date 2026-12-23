@@ -3317,6 +3317,32 @@ body {
   min-width: 0;
 }
 
+.ruta-cuando {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 8px;
+}
+
+/* Texto naranja, como «Cortes y ajustes»: es la misma clase de cosa. 16px en
+   el campo de la hora porque por debajo Safari hace zoom al enfocarlo. */
+.ruta-cuando select,
+.ruta-cuando input {
+  min-height: 44px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: transparent;
+  color: var(--acento-texto);
+  font: inherit;
+  font-size: var(--texto-campo);
+  cursor: pointer;
+}
+
+.ruta-cuando input[hidden] {
+  display: none;
+}
+
 #ruta-ajustes {
   margin-top: 12px;
   font-size: var(--texto-m);
@@ -3827,6 +3853,7 @@ body {
   body.ruta-en-mapa .ruta-extremos,
   body.ruta-en-mapa #ruta-sugerencias,
   body.ruta-en-mapa #ruta-ajustes,
+  body.ruta-en-mapa .ruta-cuando,
   body.ruta-en-mapa .ruta-nota,
   body.ruta-en-mapa .ruta-afinando,
   body.ruta-en-mapa .ruta-tarjeta:not(.abierta),

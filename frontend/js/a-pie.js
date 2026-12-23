@@ -86,7 +86,7 @@ async function estacionesConPaseo(extremo) {
   if (elegidas.length === 0 && paradasBus.length === 0) elegidas = cercanas.slice(0, 3);
   elegidas = [...elegidas, ...paradasBus];
   const accesos = await cargarAccesos();
-  const ahora = ahoraEnMadrid().segundos;
+  const ahora = segundosDeSalida();
   return Promise.all(
     elegidas.map(async ([parada, metros]) => {
       // Abierto cuando llegas andando, no ahora. Hacia el destino se mira
@@ -102,6 +102,49 @@ async function estacionesConPaseo(extremo) {
     })
   ).then((paseos) => paseos.filter(({ segundos }) => segundos <= PASEO_MAXIMO));
 }
+
+// --- OTRA HORA ---
+//
+// Un datetime-local no lleva zona horaria: lo que se elige es la hora del
+// reloj de Madrid, y así se manda. Por eso todo aquí son textos
+// «AAAA-MM-DDTHH:MM» y nunca un Date, que la leería en la zona del móvil.
+function limitesDeHora() {
+  const { fecha, segundos } = ahoraEnMadrid();
+  const dosCifras = (n) => String(Math.floor(n)).padStart(2, "0");
+  // A mediodía en UTC, sumar un día no tropieza con ningún cambio de hora.
+  const manana = new Date(Date.parse(`${fecha}T12:00:00Z`) + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return {
+    desde: `${fecha}T${dosCifras(segundos / 3600)}:${dosCifras((segundos / 60) % 60)}`,
+    hasta: `${manana}T23:59`,
+  };
+}
+
+// La hora elegida, o null si se sale ahora. Fuera de hoy y mañana se lleva al
+// límite más cercano: escribiéndola a mano, min y max no la frenan.
+function horaElegida() {
+  if (selectorModoHora.value === "ahora") return null;
+  const { desde, hasta } = limitesDeHora();
+  const elegida = inputHoraRuta.value;
+  const valida = !elegida || elegida < desde ? desde : elegida > hasta ? hasta : elegida;
+  if (valida !== elegida) inputHoraRuta.value = valida;
+  return valida;
+}
+
+function segundosDeSalida() {
+  const elegida = horaElegida();
+  if (!elegida) return ahoraEnMadrid().segundos;
+  const [horas, minutosElegidos] = elegida.slice(11).split(":").map(Number);
+  return horas * 3600 + minutosElegidos * 60;
+}
+
+selectorModoHora.addEventListener("change", () => {
+  const { desde, hasta } = limitesDeHora();
+  inputHoraRuta.min = desde;
+  inputHoraRuta.max = hasta;
+  inputHoraRuta.hidden = selectorModoHora.value === "ahora";
+  calcularRutaMetro();
+});
+inputHoraRuta.addEventListener("change", calcularRutaMetro);
 
 function pedirUbicacionParaRuta() {
   if (!navigator.geolocation) {
@@ -263,6 +306,11 @@ async function calcularRutaMetro() {
     segundos: String(segundos),
     modo_tachadas: casillaPaso.checked ? "paso" : "corte",
   });
+  const para = horaElegida();
+  if (para) {
+    parametros.set("para", para);
+    parametros.set("llegar", String(selectorModoHora.value === "llegar"));
+  }
   if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
   if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
 
@@ -388,7 +436,7 @@ function pintarRutas() {
     limpiarRutaEnMapa();
     const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
     resultadoRuta.appendChild(
-      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : "ruta.sinCamino"))
+      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : horaElegida() ? "ruta.sinCaminoEntonces" : "ruta.sinCamino"))
     );
     return;
   }

@@ -574,3 +574,38 @@ def test_un_reloj_de_movil_desviado_sigue_dando_ruta(sin_red):
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos + 40 * 60})
     assert r.status_code == 200
+
+
+def _planificar(**extra):
+    fecha, segundos = _ahora_en_madrid()
+    return cliente.get("/ruta", params={
+        "origen": "est_4_323", "destino": "est_90_58", "fecha": fecha, "segundos": segundos, **extra,
+    })
+
+
+def test_salir_mas_tarde_no_usa_datos_en_vivo(sin_red):
+    r = _planificar(para="2026-12-10T08:30")
+    datos = r.json()
+    las_ocho_y_media = AHORA + 22 * 3600 + 30 * 60
+    assert datos["ahora"] == las_ocho_y_media
+    assert datos["rutas"] and all(p["salida"] >= las_ocho_y_media for r in datos["rutas"] for p in r["pasos"] if p["tipo"] == "tren")
+    assert not sin_red, "la hora de los trenes de ahora no dice nada de los de mañana"
+
+
+def test_llegar_antes_sale_lo_mas_tarde_posible(sin_red):
+    limite = AHORA + 3 * 3600
+    datos = _planificar(para="2026-12-09T13:00", llegar=True).json()
+    assert datos["rutas"] and all(r["llegada"] <= limite for r in datos["rutas"])
+    # Un minuto después ya no se llega: si no, se podía apurar más.
+    hora = datetime.datetime.fromtimestamp(datos["ahora"] + 60, datetime.timezone(datetime.timedelta(hours=1)))
+    tarde = _planificar(para=hora.strftime("%Y-%m-%dT%H:%M")).json()
+    assert all(r["llegada"] > limite for r in tarde["rutas"])
+
+
+def test_si_ya_no_da_tiempo_no_hay_ruta(sin_red):
+    assert _planificar(para="2026-12-09T10:02", llegar=True).json()["rutas"] == []
+
+
+@pytest.mark.parametrize("para", ["mañana", "2026-12-08T10:00", "2026-12-11T10:00", "2026-12-09T10:00:00+05:00"])
+def test_solo_se_planifica_hoy_y_manana(sin_red, para):
+    assert _planificar(para=para).status_code == 422

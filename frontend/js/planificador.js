@@ -15,8 +15,8 @@
 //   se supone que el tren acaba de irse); «Sal a la calle» solo cuando el
 //   transbordo no se puede hacer por dentro de la estación.
 //
-// No hay «Llegar a las…»: el backend no sabe buscar hacia atrás y no se
-// enseña lo que no se puede cumplir.
+// «Salir a las…» y «Llegar antes de…» (2026-12-23) valen para hoy y mañana y
+// van con horarios, sin nada en vivo: ver `para` en backend/endpoints/ruta.py.
 
 const inputRutaOrigen = document.getElementById("ruta-origen");
 const inputRutaDestino = document.getElementById("ruta-destino");
@@ -31,6 +31,8 @@ const inputTachar = document.getElementById("ruta-tachar");
 const botonTachar = document.getElementById("ruta-boton-tachar");
 const listaTachadas = document.getElementById("ruta-tachadas");
 const casillaPaso = document.getElementById("ruta-paso");
+const selectorModoHora = document.getElementById("ruta-modo-hora");
+const inputHoraRuta = document.getElementById("ruta-hora");
 const listaSugerencias = document.getElementById("ruta-sugerencias");
 
 const estadoRuta = {
