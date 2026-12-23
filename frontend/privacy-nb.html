@@ -199,12 +199,13 @@
     <p>Når kartet sentreres på posisjonen din, ber nettleseren CARTO om bildene av området. CARTO får ikke koordinatene dine, men får IP-adressen din og hvilke gater som vises på kartet, og det er omtrent de der du er. Det skjer også når du åpner Moom hvis du allerede hadde gitt tillatelse.</p>
 
     <h3>Det som lagres i nettleseren din</h3>
-    <p>Moom <strong>bruker ikke informasjonskapsler</strong>. Det lagrer fire ting med <code>localStorage</code>, som er nettleserens eget lager og aldri sendes til noen server:</p>
+    <p>Moom <strong>bruker ikke informasjonskapsler</strong>. Det lagrer følgende med <code>localStorage</code>, som er nettleserens eget lager og aldri sendes til noen server:</p>
 
     <ul>
       <li><strong>Favorittene dine</strong> (<code>moom:favoritos</code>): bare ID-ene til holdeplassene og linjene du merker med stjernen, også linjer merket inne på en holdeplass.</li>
       <li><strong>De tre siste holdeplassene du har sett på</strong> (<code>moom:recientes</code>): bare ID-ene, slik at de kan foreslås når du kommer tilbake.</li>
-      <li><strong>De tre siste rutene dine i «Finn veien»</strong> (<code>moom:rutas-recientes</code>): hvorfra og hvor, som stasjon, sted eller gate fra listen eller «Din posisjon» uten koordinater, slik at de kan foreslås når du kommer tilbake. Husnumre lagres aldri.</li>
+      <li><strong>De tre siste rutene dine i «Finn veien»</strong> (<code>moom:rutas-recientes</code>): hvorfra og hvor, som stasjon, sted eller gate fra listen eller «Din posisjon» uten koordinater, slik at de kan foreslås når du kommer tilbake. Husnumre lagres bare hvis du legger dem til som Hjem eller Arbeid.</li>
+      <li><strong>Hjem og Arbeid</strong> (<code>moom:sitios</code>): bare hvis du legger dem til: adressen eller stasjonen du velger, med koordinater. Du kan slette dem i Innstillinger.</li>
       <li><strong>Bredden på panelet</strong> (<code>moom:ancho-panel</code>): bredden du velger ved å dra i skillelinjen.</li>
       <li><strong>Språket</strong> (<code>moom:idioma</code>): spansk, engelsk, fransk, italiensk, portugisisk, tysk, forenklet kinesisk, polsk, japansk, nederlandsk, koreansk, rumensk, arabisk, katalansk, baskisk, galisisk, valensiansk, gresk, svensk, ukrainsk, bulgarsk, filippinsk, tyrkisk, russisk, ungarsk, tsjekkisk, dansk, norsk eller finsk, bare hvis du endrer det i innstillingene.</li>
     </ul>

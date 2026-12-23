@@ -241,7 +241,7 @@
 
     <h3>Vad sparas i din webbläsare</h3>
     <p>
-      Moom <strong>använder inte cookies</strong>. Det sparar fyra saker med <code>localStorage</code>,
+      Moom <strong>använder inte cookies</strong>. Det sparar följande med <code>localStorage</code>,
       som är webbläsarens egen lagring och aldrig går till några servrar:
     </p>
     <ul>
@@ -254,7 +254,8 @@
         <strong>De tre senaste stoppen du tittade på</strong> (<code>moom:recientes</code>): endast deras
         identifierare, så jag kan erbjuda dig dem när du kommer tillbaka.
       </li>
-      <li><strong>Dina tre senaste resvägar</strong> (<code>moom:rutas-recientes</code>): varifrån och vart, som station, plats eller gata ur listan, eller ”Din plats” utan koordinater, så jag kan erbjuda dig dem när du kommer tillbaka. Gatunummer sparas aldrig.</li>
+      <li><strong>Dina tre senaste resvägar</strong> (<code>moom:rutas-recientes</code>): varifrån och vart, som station, plats eller gata ur listan, eller ”Din plats” utan koordinater, så jag kan erbjuda dig dem när du kommer tillbaka. Gatunummer sparas bara om du lägger till dem som Hem eller Arbete.</li>
+      <li><strong>Hem och Arbete</strong> (<code>moom:sitios</code>): bara om du lägger till dem: adressen eller stationen du väljer, med koordinater. Du tar bort dem i Inställningar.</li>
       <li>
         <strong>Bredden på panelen</strong> (<code>moom:ancho-panel</code>): Bredden du väljer genom att dra
         avdelaren.

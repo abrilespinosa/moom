@@ -227,11 +227,12 @@
     </p>
 
     <h3>브라우저에 저장하는 정보</h3>
-    <p>Moom은 <strong>쿠키를 사용하지 않습니다</strong>. 다음 네 항목은 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다.</p>
+    <p>Moom은 <strong>쿠키를 사용하지 않습니다</strong>. 다음 항목은 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다.</p>
     <ul>
       <li><strong>즐겨찾기</strong> (<code>moom:favoritos</code>): 별표로 표시한 정류장과 노선의 식별자만 저장합니다. 정류장 상세 화면에서 추가한 노선도 포함됩니다.</li>
       <li><strong>최근 확인한 정류장 세 곳</strong> (<code>moom:recientes</code>): 다음 방문 때 다시 표시할 수 있도록 식별자만 저장합니다.</li>
-      <li><strong>최근 길찾기 세 건</strong> (<code>moom:rutas-recientes</code>): 출발지와 도착지를 역, 장소, 거리 또는 좌표 없는 ‘현재 위치’로만 저장해 다음 방문 때 다시 표시합니다. 번지는 저장하지 않습니다.</li>
+      <li><strong>최근 길찾기 세 건</strong> (<code>moom:rutas-recientes</code>): 출발지와 도착지를 역, 장소, 거리 또는 좌표 없는 ‘현재 위치’로만 저장해 다음 방문 때 다시 표시합니다. 번지는 집이나 직장으로 추가할 때만 저장합니다.</li>
+      <li><strong>집과 직장</strong> (<code>moom:sitios</code>): 직접 추가할 때만 선택한 주소나 역을 좌표와 함께 저장합니다. 설정에서 삭제할 수 있습니다.</li>
       <li><strong>패널 너비</strong> (<code>moom:ancho-panel</code>): 구분선을 드래그하여 설정한 너비입니다.</li>
       <li><strong>언어</strong> (<code>moom:idioma</code>): 스페인어, 영어, 프랑스어, 이탈리아어, 포르투갈어, 독일어, 중국어 간체, 폴란드어, 일본어, 네덜란드어, 한국어, 루마니아어, 아랍어, 카탈루냐어, 바스크어, 갈리시아어, 발렌시아어, Ελληνικά, Svenska, Українська, Български, Filipino, Türkçe, Русский, Magyar, Čeština, Dansk, Norsk bokmål 또는 Suomi입니다. 상단 언어 메뉴에서 바꾼 경우에만 저장합니다.</li>
     </ul>

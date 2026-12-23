@@ -199,12 +199,13 @@
     <p>Když se mapa vystředí na vaši polohu, prohlížeč si od CARTO vyžádá obrázky této oblasti. CARTO nedostane vaše souřadnice, ale dostane vaši IP adresu a informaci, které ulice jsou na mapě vidět, což jsou přibližně ty, kde jste. Děje se to i při otevření Moomu, pokud jste svolení dali už dříve.</p>
 
     <h3>Co se ukládá ve vašem prohlížeči</h3>
-    <p>Moom <strong>nepoužívá cookies</strong>. Ukládá čtyři věci pomocí <code>localStorage</code>, což je úložiště samotného prohlížeče, které se nikdy neposílá na žádný server:</p>
+    <p>Moom <strong>nepoužívá cookies</strong>. Ukládá následující údaje pomocí <code>localStorage</code>, což je úložiště samotného prohlížeče, které se nikdy neposílá na žádný server:</p>
 
     <ul>
       <li><strong>Vaše oblíbené</strong> (<code>moom:favoritos</code>): jen identifikátory zastávek a linek, které označíte hvězdičkou, včetně linek označených uvnitř zastávky.</li>
       <li><strong>Tři naposledy zobrazené zastávky</strong> (<code>moom:recientes</code>): jen jejich identifikátory, abychom vám je mohli po návratu nabídnout.</li>
-      <li><strong>Tři poslední trasy z „Jak se tam dostat“</strong> (<code>moom:rutas-recientes</code>): odkud a kam, jako stanice, místo nebo ulice ze seznamu, případně „Vaše poloha“ bez souřadnic, abychom vám je mohli po návratu nabídnout. Čísla domů se nikdy neukládají.</li>
+      <li><strong>Tři poslední trasy z „Jak se tam dostat“</strong> (<code>moom:rutas-recientes</code>): odkud a kam, jako stanice, místo nebo ulice ze seznamu, případně „Vaše poloha“ bez souřadnic, abychom vám je mohli po návratu nabídnout. Čísla domů se ukládají, jen když je přidáte jako Domov nebo Práce.</li>
+      <li><strong>Domov a Práce</strong> (<code>moom:sitios</code>): jen když je přidáte: vybraná adresa nebo stanice i se souřadnicemi. Smazat je můžete v Nastavení.</li>
       <li><strong>Šířka panelu</strong> (<code>moom:ancho-panel</code>): šířka, kterou zvolíte tažením oddělovače.</li>
       <li><strong>Jazyk</strong> (<code>moom:idioma</code>): španělština, angličtina, francouzština, italština, portugalština, němčina, zjednodušená čínština, polština, japonština, nizozemština, korejština, rumunština, arabština, katalánština, baskičtina, galicijština, valencijština, řečtina, švédština, ukrajinština, bulharština, filipínština, turečtina, ruština, maďarština, čeština, dánština, norština nebo finština, jen pokud ho změníte v nastavení.</li>
     </ul>

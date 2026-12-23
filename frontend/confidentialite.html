@@ -240,8 +240,7 @@
 
     <h3>Ce qui est enregistré dans votre navigateur</h3>
     <p>
-      Moom <strong>n’utilise pas de cookies</strong>. Il enregistre quatre
-      choses avec <code>localStorage</code>, le stockage propre au navigateur,
+      Moom <strong>n’utilise pas de cookies</strong>. Il enregistre ce qui suit avec <code>localStorage</code>, le stockage propre au navigateur,
       qui ne voyage jamais vers aucun serveur :
     </p>
     <ul>
@@ -254,7 +253,8 @@
         (<code>moom:recientes</code>) : uniquement leurs identifiants, pour
         vous les proposer à votre retour.
       </li>
-      <li><strong>Vos trois derniers itinéraires</strong> (<code>moom:rutas-recientes</code>) : le départ et l’arrivée, sous forme de station, de lieu ou de rue de la liste, ou « Votre position » sans coordonnées, pour vous les proposer à votre retour. Les numéros de rue ne sont jamais enregistrés.</li>
+      <li><strong>Vos trois derniers itinéraires</strong> (<code>moom:rutas-recientes</code>) : le départ et l’arrivée, sous forme de station, de lieu ou de rue de la liste, ou « Votre position » sans coordonnées, pour vous les proposer à votre retour. Les numéros de rue ne sont enregistrés que si vous les ajoutez comme Domicile ou Travail.</li>
+      <li><strong>Domicile et Travail</strong> (<code>moom:sitios</code>) : seulement si vous les ajoutez : l’adresse ou la station choisie, avec ses coordonnées. Vous pouvez les supprimer dans les Réglages.</li>
       <li>
         <strong>La largeur du panneau</strong> (<code>moom:ancho-panel</code>) :
         celle que vous choisissez en faisant glisser le séparateur.

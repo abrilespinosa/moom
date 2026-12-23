@@ -270,13 +270,16 @@ def test_en_movil_las_entradas_de_ajustes_se_pulsan_bien(render):
     ahí, que es la zona pulsable mínima.
     """
     resultado = render("""
+        // Con Casa y Trabajo guardados, que añaden sus dos filas de borrar.
+        guardarSitio("casa", { tipo: "lugar", nombre: "A", lat: 40.4, lon: -3.7 });
+        guardarSitio("trabajo", { tipo: "lugar", nombre: "B", lat: 40.4, lon: -3.7 });
         document.getElementById("boton-ajustes").click();
         await esperarA(() => vistaVisible() === "vista-ajustes");
         responder([...document.querySelectorAll("#vista-ajustes .ajuste")]
                     .map((e) => e.getBoundingClientRect().height >= 44));
     """, ventana=MOVIL)
 
-    assert resultado == [True, True, True]
+    assert len(resultado) >= 3 and all(resultado)
 
 
 def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):
