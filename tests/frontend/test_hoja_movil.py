@@ -276,7 +276,7 @@ def test_en_movil_las_entradas_de_ajustes_se_pulsan_bien(render):
                     .map((e) => e.getBoundingClientRect().height >= 44));
     """, ventana=MOVIL)
 
-    assert resultado == [True, True, True]
+    assert len(resultado) >= 3 and all(resultado)
 
 
 def test_al_arrancar_y_al_cambiar_de_vista_la_hoja_se_recoloca(render):

@@ -54,7 +54,7 @@
 // v27: se añaden las páginas de privacidad en búlgaro y filipino.
 // v28: se añaden las páginas de privacidad en turco, ruso, húngaro, checo,
 //      danés, noruego y finés.
-const VERSION = "moom-v28";
+const VERSION = "moom-v29";
 
 // Lo mínimo para que la aplicación se dibuje sin red. No se precachea el
 // callejero (254 KB): eso es dato, no concha.
@@ -63,6 +63,8 @@ const CONCHA = [
   "/index.html",
   "/style.css",
   "/tipografia.css",
+  "/tema.css",
+  "/tema.js",
   "/textos.js",
   "/app.js",
   "/js/bicimad.js",

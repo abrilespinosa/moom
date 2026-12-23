@@ -32,12 +32,24 @@
   --texto-campo: 16px;
   --acento: #f5a623;
   --acento-texto: #9a5b00;
+  --acento-tenue: #fbe7c8;
   --acento-suave: #fff7e6; /* «Crema» del kit de marca: hover y fila seleccionada */
   --texto-sobre-acento: #1f2937;
 
   --superficie: #ffffff; /* tarjetas y cabecera */
   --fondo: #faf9f7; /* el panel, un blanco apenas cálido para que las tarjetas se despeguen */
   --borde: #e6e3de;
+  --superficie-hover: #fafafa;
+  --velo: rgba(255, 255, 255, 0.5);
+  /* El material de los controles que flotan sobre el mapa. */
+  --vidrio: rgba(255, 255, 255, 0.72);
+  --vidrio-hover: rgba(255, 255, 255, 0.88);
+  --vidrio-canto: rgba(255, 255, 255, 0.6);
+  --canto-tesela: #ffffff;
+  --orden: #9a9aa0;
+  --verde-texto: #1c7a35;
+  --verde-suave: #e3f6e8;
+  --rojo-texto: #b3261e;
 
   /* «Tinta» y «Gris» del kit de marca (branding/kit). El gris va un punto
      más oscuro que el del kit (#6b7280): ese da 4,48:1 sobre
@@ -265,7 +277,7 @@ body {
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--texto);
+  color: var(--texto-sobre-acento);
   cursor: pointer;
   isolation: isolate;
 }
@@ -281,11 +293,11 @@ body {
 }
 
 #boton-ajustes:hover::before {
-  background: var(--superficie);
+  background: #ffffff;
 }
 
 #boton-ajustes:focus-visible {
-  outline: 2px solid var(--texto);
+  outline: 2px solid var(--texto-sobre-acento);
   outline-offset: -2px;
 }
 
@@ -482,7 +494,7 @@ body {
    de la EMT, verde del interurbano, y neutro para Metro, cuyo rombo ya
    lleva rojo y azul y se ensucia sobre un fondo de color. */
 .filtro-boton:hover:not(.activo) {
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--velo);
   color: var(--texto);
 }
 
@@ -700,7 +712,7 @@ body {
 }
 
 .boton-ruta:hover {
-  background: #fbe7c8;
+  background: var(--acento-tenue);
 }
 
 #ruta-origen-auto {
@@ -930,7 +942,7 @@ body {
   flex-shrink: 0;
   width: 22px;
   text-align: end;
-  color: #9a9aa0;
+  color: var(--orden);
   font-size: var(--texto-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -1136,7 +1148,7 @@ body {
    los tiles, que tienen colores parecidos al verde del interurbano. */
 .parada-tesela {
   border-radius: 6px;
-  box-shadow: 0 0 0 2px var(--superficie), 0 1px 4px rgba(31, 41, 55, 0.3);
+  box-shadow: 0 0 0 2px var(--canto-tesela), 0 1px 4px rgba(31, 41, 55, 0.3);
 }
 
 /* --- LA PARADA ELEGIDA EN EL MAPA ---
@@ -1509,11 +1521,11 @@ body {
      declaraciones: -webkit- para Safari, que es justo donde más se nota.
      El color de reserva es opaco, para navegadores sin backdrop-filter:
      translúcido sin desenfoque se leería como un botón medio borrado. */
-  background: rgba(255, 255, 255, 0.98);
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--superficie);
+  background: var(--vidrio);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--sombra-flotante), inset 0 0 0 0.5px rgba(255, 255, 255, 0.6);
+  box-shadow: var(--sombra-flotante), inset 0 0 0 0.5px var(--vidrio-canto);
   color: var(--texto);
   cursor: pointer;
   transition: transform 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out);
@@ -1524,7 +1536,7 @@ body {
 
 #boton-ubicacion:hover,
 #filtro-accesibles:hover {
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--vidrio-hover);
   transform: scale(1.04);
 }
 
@@ -2057,7 +2069,7 @@ body {
 
   #boton-ubicacion:hover,
   #filtro-accesibles:hover {
-    background: rgba(255, 255, 255, 0.72);
+    background: var(--vidrio);
     transform: none;
   }
 
@@ -2639,7 +2651,7 @@ body {
 .accesibilidad-universal,
 .accesibilidad-cercanias_trenes {
   background: rgba(52, 199, 89, 0.14);
-  color: #1c7a35; /* el --verde puro sobre su propio fondo no llega a 4,5:1 */
+  color: var(--verde-texto); /* el --verde puro sobre su propio fondo no llega a 4,5:1 */
 }
 
 /* Ascensor sí, medidas complementarias no: se puede entrar, pero no es lo
@@ -2752,7 +2764,7 @@ body {
 }
 
 #boton-incidencias.te-afecta:hover {
-  background: #fbe7c8;
+  background: var(--acento-tenue);
 }
 
 #vista-incidencias {
@@ -2811,7 +2823,7 @@ body {
    aplicación donde se usa, y por eso significa algo. */
 .incidencia-en-curso .incidencia-estado {
   background: rgba(255, 59, 48, 0.12);
-  color: #b3261e; /* el --rojo puro sobre su fondo no llega a 4,5:1 */
+  color: var(--rojo-texto); /* el --rojo puro sobre su fondo no llega a 4,5:1 */
 }
 
 .incidencia-programada .incidencia-estado {
@@ -2892,7 +2904,7 @@ body {
 }
 
 .ajuste:hover {
-  background: #fafafa;
+  background: var(--superficie-hover);
 }
 
 /* 16px: con menos, Safari en iOS hace zoom al enfocar el selector. */
@@ -2978,7 +2990,7 @@ body {
 }
 
 .ficha-enlace a:hover {
-  background: #fafafa;
+  background: var(--superficie-hover);
 }
 
 .ficha-texto {
@@ -3094,9 +3106,9 @@ body {
    color aquí significa algo, que es la única condición para usarlo. */
 #filtro-accesibles.activo,
 #filtro-accesibles.activo:hover {
-  background: #e3f6e8;
-  color: #1c7a35;
-  box-shadow: var(--sombra-flotante), inset 0 0 0 2px #1c7a35;
+  background: var(--verde-suave);
+  color: var(--verde-texto);
+  box-shadow: var(--sombra-flotante), inset 0 0 0 2px var(--verde-texto);
 }
 
 /* La nota que explica el alcance del filtro de accesibilidad. Aparece solo
@@ -3759,7 +3771,7 @@ body {
 }
 
 .boton-afluencia:hover {
-  background: #fbe7c8;
+  background: var(--acento-tenue);
 }
 
 /* Abierta: relleno de marca con texto oscuro, como lo activo. */
