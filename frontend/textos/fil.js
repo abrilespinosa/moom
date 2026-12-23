@@ -6,7 +6,6 @@ TEXTOS.fil = {
   "subtitulo.llegadas": "Mga susunod na darating",
   "subtitulo.linea": "Ruta ng linya",
   "subtitulo.avisos": "Mga abiso ng EMT",
-  "subtitulo.planos": "Mga mapa at pamasahe",
   "subtitulo.ruta": "Paano pumunta",
   "buscador.etiqueta": "Maghanap ng hintuan o linya",
   "buscador.placeholder": "Maghanap ng hintuan o linya…",
@@ -293,7 +292,6 @@ TEXTOS.fil = {
   "ruta.afinandoDetalle": "Kung may rutang mas maagang darating, lilipat ito sa itaas.",
   "ruta.sinCercanias": "Walang Cercanías: hindi available ngayon ang iskedyul nito.",
 
-  "pie.planos": "Mga mapa at pamasahe",
   "pie.privacidad.titulo": "Privacy at mga tuntunin ng paggamit",
   "ajustes.titulo": "Mga setting",
   "ajustes.idioma": "Wika",

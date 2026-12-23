@@ -16,6 +16,7 @@ const RUTAS = {
   linea: (id) => `#/linea/${encodeURIComponent(id)}`,
   avisos: () => "#/avisos",
   planos: () => "#/planos",
+  tarifas: () => "#/tarifas",
   ajustes: () => "#/ajustes",
   // Con origen y destino cuando ya los hay; sin ellos, la vista vacía.
   // «/mapa» es la ruta elegida sobre el mapa en el móvil: una entrada propia
@@ -129,11 +130,10 @@ async function irADondeDigaLaRuta() {
     return;
   }
 
-  if (tipo === "planos") {
+  if (tipo === "planos" || tipo === "tarifas") {
     vistaAntesDeInformacion = "busqueda";
-    pintarInformacion();
+    pintarInformacion(tipo);
     mostrarVista("informacion");
-    subtituloHeader.textContent = t("subtitulo.planos");
     return;
   }
 

@@ -6,7 +6,6 @@ TEXTOS.de = {
   "subtitulo.llegadas": "Nächste Ankünfte",
   "subtitulo.linea": "Linienverlauf",
   "subtitulo.avisos": "Verkehrsmeldungen der EMT",
-  "subtitulo.planos": "Pläne und Tarife",
   "subtitulo.ruta": "Route",
   "buscador.etiqueta": "Haltestelle oder Linie suchen",
   "buscador.placeholder": "Haltestelle oder Linie suchen...",
@@ -292,7 +291,6 @@ TEXTOS.de = {
   "ruta.afinandoDetalle": "Kommt eine Route früher an, rückt sie nach oben.",
   "ruta.sinCercanias": "Ohne Cercanías: der Fahrplan ist gerade nicht verfügbar.",
 
-  "pie.planos": "Pläne und Tarife",
   "pie.privacidad.titulo": "Datenschutz und Nutzungsbedingungen",
   "ajustes.titulo": "Einstellungen",
   "ajustes.idioma": "Sprache",

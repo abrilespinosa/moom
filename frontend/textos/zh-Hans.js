@@ -6,7 +6,6 @@ TEXTOS["zh-Hans"] = {
   "subtitulo.llegadas": "即将到站",
   "subtitulo.linea": "线路走向",
   "subtitulo.avisos": "EMT 运营公告",
-  "subtitulo.planos": "线路图和票价",
   "subtitulo.ruta": "路线规划",
   "buscador.etiqueta": "搜索站点或线路",
   "buscador.placeholder": "搜索站点或线路…",
@@ -287,7 +286,6 @@ TEXTOS["zh-Hans"] = {
   "ruta.afinandoDetalle": "更早到达的路线会排在首位。",
   "ruta.sinCercanias": "Cercanías 时刻表暂不可用，本次路线未包含该网络。",
 
-  "pie.planos": "线路图和票价",
   "pie.privacidad.titulo": "隐私与使用条款",
   "ajustes.titulo": "设置",
   "ajustes.idioma": "语言",

@@ -47,7 +47,7 @@ def test_el_boton_esta_siempre_y_abre_la_vista(render):
     """)
 
     assert resultado["visibleAntes"] is True
-    assert resultado["titulos"] == ["Planos", "Billetes y tarifas", "Accesibilidad"]
+    assert resultado["titulos"] == ["Planos", "Accesibilidad"]
     assert resultado["trasVolver"] == "vista-ajustes"
     assert resultado["alFinal"] == "vista-busqueda"
 
@@ -97,7 +97,7 @@ def test_los_precios_son_los_del_ano_y_lo_dicen(render, ano, metro):
     """
     resultado = render(f"""
         ahoraEnMadrid = () => ({{ fecha: "{ano}-{'12-31' if ano == 2026 else '01-01'}", segundos: 0 }});
-        document.getElementById("boton-informacion").click();
+        document.getElementById("boton-tarifas").click();
         await esperarA(() => vistaVisible() === "vista-informacion");
 
         const texto = (e) => e.textContent.trim().replace(/\\u00a0/g, " ");
@@ -129,7 +129,7 @@ def test_los_precios_con_letra_pequena_la_cuentan(render):
     Metro no contaba con 3 € y los gratuitos parecían valer hasta Toledo.
     """
     filas = render("""
-        document.getElementById("boton-informacion").click();
+        document.getElementById("boton-tarifas").click();
         await esperarA(() => vistaVisible() === "vista-informacion");
         responder([...document.querySelectorAll(".tarifa")]
           .map((f) => f.textContent.replace(/\\u00a0/g, " ").trim()));
@@ -143,6 +143,37 @@ def test_los_precios_con_letra_pequena_la_cuentan(render):
     assert "3,00 €" in fila("Suplemento de aeropuerto")[0]
     assert "no entra en el abono" in fila("Exprés Aeropuerto")[0]
     assert fila("0–14") == ["0–14A – C2Gratis"] and fila("65+") == ["65+A – C2Gratis"]
+
+
+def test_planos_y_tarifas_son_dos_pantallas(render):
+    """
+    Separadas por Abril el 2026-12-23. Cada una con su dirección, y al pasar de
+    una a otra no se queda lo de la anterior.
+    """
+    resultado = render("""
+        const ver = async (boton) => {
+          document.getElementById("boton-ajustes").click();
+          document.getElementById(boton).click();
+          await esperarA(() => vistaVisible() === "vista-informacion");
+          return {
+            titulos: [...document.querySelectorAll(".informacion-titulo")].map((h) => h.textContent),
+            direccion: location.hash,
+            subtitulo: subtituloHeader.getBoundingClientRect().height > 0,
+            tarifas: document.querySelectorAll(".tarifa").length > 0,
+          };
+        };
+        const tarifas = await ver("boton-tarifas");
+        const planos = await ver("boton-informacion");
+
+        // Quien recarga o abre un enlace entra por la dirección.
+        location.hash = "#/tarifas";
+        await esperarA(() => document.querySelector(".tarifa"));
+        responder({ tarifas, planos, porEnlace: document.getElementById("titulo-informacion").textContent });
+    """)
+
+    assert resultado["tarifas"] == {"titulos": ["Billetes y tarifas"], "direccion": "#/tarifas", "subtitulo": False, "tarifas": True}
+    assert resultado["planos"] == {"titulos": ["Planos", "Accesibilidad"], "direccion": "#/planos", "subtitulo": False, "tarifas": False}
+    assert resultado["porEnlace"] == "Billetes y tarifas"
 
 
 def test_volver_regresa_a_donde_se_estaba(render):

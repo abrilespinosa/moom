@@ -6,7 +6,6 @@ TEXTOS.bg = {
   "subtitulo.llegadas": "Следващи пристигания",
   "subtitulo.linea": "Маршрут на линията",
   "subtitulo.avisos": "Съобщения на EMT",
-  "subtitulo.planos": "Карти и цени",
   "subtitulo.ruta": "Как да стигна",
   "buscador.etiqueta": "Търсете спирка или линия",
   "buscador.placeholder": "Търсене на спирка или линия…",
@@ -294,7 +293,6 @@ TEXTOS.bg = {
   "ruta.afinandoDetalle": "Ако някой маршрут пристига по-рано, той се премества най-горе.",
   "ruta.sinCercanias": "Без Cercanías: разписанието им в момента не е налично.",
 
-  "pie.planos": "Карти и цени",
   "pie.privacidad.titulo": "Поверителност и условия за ползване",
   "ajustes.titulo": "Настройки",
   "ajustes.idioma": "Език",

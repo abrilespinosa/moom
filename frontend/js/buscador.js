@@ -889,8 +889,8 @@ function mostrarVista(nombre) {
   // En llegadas también sobra: decía «Próximas llegadas» encima de la ficha
   // de la parada, que ya dice de sobra dónde estás, y bajaba la primera
   // llegada 39px más.
-  // En ajustes también: la vista lleva su propio título.
-  subtituloHeader.hidden = nombre === "busqueda" || nombre === "llegadas" || nombre === "ajustes";
+  // En ajustes, tarifas y planos también: llevan su propio título.
+  subtituloHeader.hidden = ["busqueda", "llegadas", "ajustes", "informacion"].includes(nombre);
   vistaLinea.style.display = nombre === "linea" ? "flex" : "none";
   vistaLlegadas.style.display = nombre === "llegadas" ? "flex" : "none";
   vistaIncidencias.style.display = nombre === "incidencias" ? "flex" : "none";

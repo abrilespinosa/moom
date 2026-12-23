@@ -229,7 +229,7 @@ let vistaAntesDeInformacion = "busqueda";
 
 // Se pinta una sola vez y se reutiliza: son datos fijos, no hay nada que
 // refrescar y volver a construir el DOM en cada visita no aporta nada.
-let informacionPintada = false;
+let seccionPintada = null;
 
 function crearEnlaceExterno({ titulo, detalle, peso, url }) {
   const item = document.createElement("li");
@@ -379,101 +379,81 @@ function pintarTuristico() {
   ];
 }
 
-function pintarInformacion() {
-  if (informacionPintada) {
+function listaDeEnlaces(enlaces) {
+  const lista = elemento("ul", "lista-fichas");
+  lista.append(...enlaces.map(crearEnlaceExterno));
+  return lista;
+}
+
+function pintarPlanos() {
+  const explicacion = elemento("div", "bloque-accesibilidad");
+  explicacion.innerHTML = t("info.accesibilidad.html");
+  return [
+    elemento("h2", "informacion-titulo", t("info.planos")),
+    listaDeEnlaces(PLANOS),
+    elemento("h2", "informacion-titulo", t("info.accesibilidad")),
+    explicacion,
+    listaDeEnlaces(ENLACES_DE_ACCESIBILIDAD),
+  ];
+}
+
+function pintarTarifas() {
+  return [
+    elemento("h2", "informacion-titulo", t("info.tarifas")),
+    elemento("p", "informacion-vigencia", t("info.vigencia", { ano: anoDeTarifas() })),
+    ...TARIFAS.flatMap(({ grupo, filas }) => [
+      elemento("h3", "tarifa-grupo", enIdioma(grupo)),
+      listaDeTarifas(filas.filter(deEsteAno)),
+    ]),
+    ...pintarAbono(),
+    ...pintarTuristico(),
+    elemento("h3", "tarifa-grupo", t("tarifa.tarjetas")),
+    listaDeTarifas(TARJETAS),
+    listaDeEnlaces(ENLACES_DE_TARIFAS.filter(deEsteAno)),
+  ];
+}
+
+// `seccion` es «planos» o «tarifas»: dos pantallas que comparten la vista.
+// Hasta el 2026-12-23 eran una sola y los precios quedaban bajo ocho planos.
+function pintarInformacion(seccion) {
+  if (seccionPintada === seccion) {
     return;
   }
 
-  contenidoInformacion.innerHTML = "";
-
-  const titulo = document.createElement("h2");
+  contenidoInformacion.replaceChildren(...(seccion === "tarifas" ? pintarTarifas() : pintarPlanos()));
+  const titulo = contenidoInformacion.querySelector("h2");
   titulo.id = "titulo-informacion";
   titulo.tabIndex = -1;
-  titulo.className = "informacion-titulo";
-  titulo.textContent = t("info.planos");
-  contenidoInformacion.appendChild(titulo);
-
-  const listaPlanos = document.createElement("ul");
-  listaPlanos.className = "lista-fichas";
-  PLANOS.forEach((p) => listaPlanos.appendChild(crearEnlaceExterno(p)));
-  contenidoInformacion.appendChild(listaPlanos);
-
-  const tituloTarifas = document.createElement("h2");
-  tituloTarifas.className = "informacion-titulo";
-  tituloTarifas.textContent = t("info.tarifas");
-  contenidoInformacion.appendChild(tituloTarifas);
-
-  const vigencia = document.createElement("p");
-  vigencia.className = "informacion-vigencia";
-  vigencia.textContent = t("info.vigencia", { ano: anoDeTarifas() });
-  contenidoInformacion.appendChild(vigencia);
-
-  TARIFAS.forEach((bloque) => {
-    contenidoInformacion.append(
-      elemento("h3", "tarifa-grupo", enIdioma(bloque.grupo)),
-      listaDeTarifas(bloque.filas.filter(deEsteAno))
-    );
-  });
-  contenidoInformacion.append(...pintarAbono(),
-    ...pintarTuristico(),
-    elemento("h3", "tarifa-grupo", t("tarifa.tarjetas")),
-    listaDeTarifas(TARJETAS)
-  );
-
-  const listaEnlaces = document.createElement("ul");
-  listaEnlaces.className = "lista-fichas";
-  ENLACES_DE_TARIFAS.filter(deEsteAno).forEach((e) => listaEnlaces.appendChild(crearEnlaceExterno(e)));
-  contenidoInformacion.appendChild(listaEnlaces);
-
-  const tituloAcceso = document.createElement("h2");
-  tituloAcceso.className = "informacion-titulo";
-  tituloAcceso.textContent = t("info.accesibilidad");
-  contenidoInformacion.appendChild(tituloAcceso);
-
-  const explicacion = document.createElement("div");
-  explicacion.className = "bloque-accesibilidad";
-  explicacion.innerHTML = t("info.accesibilidad.html");
-  contenidoInformacion.appendChild(explicacion);
-
-  const listaAcceso = document.createElement("ul");
-  listaAcceso.className = "lista-fichas";
-  ENLACES_DE_ACCESIBILIDAD.forEach((e) => listaAcceso.appendChild(crearEnlaceExterno(e)));
-  contenidoInformacion.appendChild(listaAcceso);
-
-  informacionPintada = true;
+  seccionPintada = seccion;
 }
 
-botonInformacion.addEventListener("click", () => {
+function abrirInformacion(seccion) {
   const actual = vistaVisibleAhora();
 
-  // Nunca apuntar el "Volver" a la vista de la que no se ha salido. El botón
-  // vive en el pie, así que se puede pulsar estando ya en planos; sin esta
-  // guarda, vistaAntesDeInformacion pasaba a valer "informacion" y Volver
-  // dejaba de hacer nada. Sin historial de navegador, la única salida era
-  // recargar.
+  // Nunca apuntar el "Volver" a la vista de la que no se ha salido: dejaría de
+  // hacer nada.
   if (actual !== "informacion") {
     vistaAntesDeInformacion = actual;
   }
-  pintarInformacion();
+  pintarInformacion(seccion);
   mostrarVista("informacion");
-  subtituloHeader.textContent = t("subtitulo.planos");
-  escribirRuta(RUTAS.planos());
-});
+  vistaInformacion.scrollTop = 0; // si no, hereda lo bajado en la otra
+  escribirRuta(RUTAS[seccion]());
+}
+
+botonInformacion.addEventListener("click", () => abrirInformacion("planos"));
+document.getElementById("boton-tarifas").addEventListener("click", () => abrirInformacion("tarifas"));
 
 botonVolverInformacion.addEventListener("click", () => {
   escribirRuta(rutaDeVista(vistaAntesDeInformacion));
   mostrarVista(vistaAntesDeInformacion);
-  subtituloHeader.textContent =
-    vistaAntesDeInformacion === "busqueda"
-      ? t("subtitulo.buscar")
-      : subtituloHeader.textContent;
 });
 
 // --- AJUSTES ---
 //
-// Idioma, planos y tarifas, privacidad y la atribución de los datos. Se entra
-// por el engranaje de la banda naranja. Vive aquí porque Planos y tarifas, que
-// cuelga de él, también.
+// Idioma, tarifas, planos, privacidad y la atribución de los datos. Se entra
+// por el engranaje de la banda naranja. Vive aquí porque Tarifas y Planos, que
+// cuelgan de él, también.
 const botonAjustes = document.getElementById("boton-ajustes");
 const botonVolverAjustes = document.getElementById("boton-volver-ajustes");
 let vistaAntesDeAjustes = "busqueda";

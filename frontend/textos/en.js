@@ -6,7 +6,6 @@ TEXTOS.en = {
   "subtitulo.llegadas": "Next arrivals",
   "subtitulo.linea": "Line route",
   "subtitulo.avisos": "EMT service alerts",
-  "subtitulo.planos": "Maps and fares",
   "subtitulo.ruta": "Directions",
   "buscador.etiqueta": "Search for a stop or a line",
   "buscador.placeholder": "Search stop or line...",
@@ -294,7 +293,6 @@ TEXTOS.en = {
   "ruta.afinandoDetalle": "If a route arrives sooner, it moves to the top.",
   "ruta.sinCercanias": "No commuter rail: its timetable isn't available right now.",
 
-  "pie.planos": "Maps and fares",
   "pie.privacidad.titulo": "Privacy and terms of use",
   "ajustes.titulo": "Settings",
   "ajustes.idioma": "Language",

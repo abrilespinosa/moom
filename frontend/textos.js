@@ -23,7 +23,6 @@ const TEXTOS = {
     "subtitulo.llegadas": "Próximas llegadas",
     "subtitulo.linea": "Recorrido de la línea",
     "subtitulo.avisos": "Avisos de servicio de la EMT",
-    "subtitulo.planos": "Planos y tarifas",
     "subtitulo.ruta": "Cómo llegar",
     "buscador.etiqueta": "Buscar una parada o una línea",
     "buscador.placeholder": "Buscar parada o línea...",
@@ -328,7 +327,6 @@ const TEXTOS = {
     "ruta.sinCercanias": "Sin Cercanías: su horario no está disponible ahora mismo.",
 
     // Pie y otros
-    "pie.planos": "Planos y tarifas",
     "pie.privacidad.titulo": "Privacidad y condiciones de uso",
     "ajustes.titulo": "Ajustes",
     "ajustes.idioma": "Idioma",

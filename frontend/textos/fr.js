@@ -6,7 +6,6 @@ TEXTOS.fr = {
   "subtitulo.llegadas": "Prochains passages",
   "subtitulo.linea": "Parcours de la ligne",
   "subtitulo.avisos": "Infos trafic de l’EMT",
-  "subtitulo.planos": "Plans et tarifs",
   "subtitulo.ruta": "Itinéraire",
   "buscador.etiqueta": "Cherchez un arrêt ou une ligne",
   "buscador.placeholder": "Arrêt ou ligne...",
@@ -294,7 +293,6 @@ TEXTOS.fr = {
   "ruta.afinandoDetalle": "Si un itinéraire arrive plus tôt, il passe en premier.",
   "ruta.sinCercanias": "Sans train de banlieue : son horaire n’est pas disponible pour le moment.",
 
-  "pie.planos": "Plans et tarifs",
   "pie.privacidad.titulo": "Confidentialité et conditions d’utilisation",
   "ajustes.titulo": "Réglages",
   "ajustes.idioma": "Langue",
