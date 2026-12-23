@@ -112,6 +112,7 @@ TEXTOS["zh-Hans"] = {
   "volver.aBuscar": "返回搜索",
   "comoLlegarDesdeAqui": "从这里出发",
   "compartir": "发送此站",
+  "compartir.ruta": "发送此路线",
   "compartir.copiado": "网址已复制",
 
   "acc.universal": "全面无障碍",

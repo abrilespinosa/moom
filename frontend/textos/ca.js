@@ -105,6 +105,7 @@ TEXTOS.ca = {
   "volver.aBuscar": "Torna a la cerca",
   "comoLlegarDesdeAqui": "Com arribar-hi des d’aquí",
   "compartir": "Comparteix la parada",
+  "compartir.ruta": "Comparteix la ruta",
   "compartir.copiado": "Enllaç copiat",
   "acc.universal": "Accessibilitat universal",
   "acc.universal.detalle": "Ascensor o rampa, amb mesures complementàries",

@@ -105,6 +105,7 @@ TEXTOS.da = {
   "volver.aBuscar": "Tilbage til søgning",
   "comoLlegarDesdeAqui": "Find vej herfra",
   "compartir": "Del stoppestedet",
+  "compartir.ruta": "Del ruten",
   "compartir.copiado": "Link kopieret",
   "acc.universal": "Fuld tilgængelighed",
   "acc.universal.detalle": "Elevator eller rampe med supplerende tiltag",

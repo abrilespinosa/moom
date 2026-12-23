@@ -113,6 +113,7 @@ TEXTOS.fil = {
   "volver.aBuscar": "Bumalik sa paghahanap",
   "comoLlegarDesdeAqui": "Paano pumunta mula rito",
   "compartir": "Ibahagi ang hintuan",
+  "compartir.ruta": "Ibahagi ang ruta",
   "compartir.copiado": "Nakopya ang link",
 
   "acc.universal": "Ganap na accessible",

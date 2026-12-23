@@ -3177,6 +3177,7 @@ body {
    viene a ver ahí son los trenes, así que es texto de acento y no un botón
    relleno que compita con ellos. */
 #boton-ir-desde,
+#boton-compartir-ruta,
 #boton-compartir {
   min-height: 44px;
   margin: 0 16px 8px;
@@ -3191,13 +3192,20 @@ body {
   text-align: start;
 }
 
+/* La vista del planificador ya trae su margen a los lados. */
+#boton-compartir-ruta {
+  margin-inline: 0;
+}
+
 #boton-ir-desde:hover,
+#boton-compartir-ruta:hover,
 #boton-compartir:hover {
   text-decoration: underline;
 }
 
 /* hidden pierde contra un selector de id (ver CLAUDE.md): sin esto el botón
    salía también en las paradas de autobús. */
+#boton-compartir-ruta[hidden],
 #boton-ir-desde[hidden] {
   display: none;
 }
@@ -3899,6 +3907,7 @@ body {
   body.ruta-en-mapa #ruta-ajustes,
   body.ruta-en-mapa .ruta-cuando,
   body.ruta-en-mapa .ruta-nota,
+  body.ruta-en-mapa #boton-compartir-ruta,
   body.ruta-en-mapa .ruta-corte,
   body.ruta-en-mapa .ruta-afinando,
   body.ruta-en-mapa .ruta-tarjeta:not(.abierta),

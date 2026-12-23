@@ -105,6 +105,7 @@ TEXTOS.pl = {
   "volver.aBuscar": "Wróć do wyszukiwania",
   "comoLlegarDesdeAqui": "Jak dojechać stąd",
   "compartir": "Udostępnij przystanek",
+  "compartir.ruta": "Udostępnij trasę",
   "compartir.copiado": "Link skopiowany",
   "acc.universal": "Pełna dostępność",
   "acc.universal.detalle": "Winda lub pochylnia i dodatkowe udogodnienia",

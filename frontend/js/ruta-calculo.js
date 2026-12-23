@@ -230,6 +230,7 @@ async function calcularRutaMetro() {
   // termina sin pedir nada (falta un extremo) dejaba viva la respuesta del
   // anterior, que llegaba y pintaba la ruta de un destino ya borrado.
   const numero = ++ultimoCalculoRuta;
+  document.getElementById("boton-compartir-ruta").hidden = true;
   pintarTachadas();
   const { origen, destino } = estadoRuta;
 

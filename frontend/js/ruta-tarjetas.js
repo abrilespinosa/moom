@@ -51,7 +51,18 @@ function estadoDePaso(paso) {
   return nodo;
 }
 
+// Un portal no va en la dirección (ver PORTALES_DE_ESTA_PESTANA): el enlace
+// llegaría cojo. Y «hasta mi ubicación» llevaría a la de quien lo abre.
+const botonCompartirRuta = document.getElementById("boton-compartir-ruta");
+
+function sePuedeCompartirLaRuta() {
+  const { origen, destino, rutas } = estadoRuta;
+  return Boolean(rutas.length && origen && destino && !origen.portal && !destino.portal && destino.tipo !== "aqui");
+}
+
 function pintarRutas() {
+  botonCompartirRuta.hidden = !sePuedeCompartirLaRuta();
+  botonCompartirRuta.textContent = t("compartir.ruta");
   resultadoRuta.innerHTML = "";
   const { rutas } = estadoRuta;
   pintarCortes();

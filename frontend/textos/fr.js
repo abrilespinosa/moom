@@ -114,6 +114,7 @@ TEXTOS.fr = {
   "volver.aBuscar": "Retour à la recherche",
   "comoLlegarDesdeAqui": "Itinéraire depuis ici",
   "compartir": "Partager cet arrêt",
+  "compartir.ruta": "Partager cet itinéraire",
   "compartir.copiado": "Lien copié",
 
   "acc.universal": "Entièrement accessible",

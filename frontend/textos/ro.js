@@ -105,6 +105,7 @@ TEXTOS.ro = {
   "volver.aBuscar": "Înapoi la căutare",
   "comoLlegarDesdeAqui": "Traseu de aici",
   "compartir": "Distribuie stația",
+  "compartir.ruta": "Distribuie traseul",
   "compartir.copiado": "Link copiat",
   "acc.universal": "Accesibilitate completă",
   "acc.universal.detalle": "Lift sau rampă și facilități suplimentare",
