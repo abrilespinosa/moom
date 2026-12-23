@@ -471,6 +471,7 @@ RESPUESTAS = {
     ]},
     "/cercanias/estacion/cer_18001": llegadas_cercanias,
     "/cercanias/avisos": AVISOS_RENFE,
+    "/crtm/avisos": {"avisos": []},
     "/paradas": PARADAS,
     "/incidencias": INCIDENCIAS,
     "/metro/parada/est_4_323": METRO_ALSACIA,

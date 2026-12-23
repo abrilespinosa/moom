@@ -134,7 +134,7 @@ def listar_incidencias(respuesta: Response):
     por eso mismo, porque lo que está pasando ahora es lo único que cambia una
     decisión en la parada.
 
-    Solo hay de EMT: ni el CRTM ni Metro publican incidencias por esta vía.
+    Solo los de la EMT. Los de Metro e interurbanos, en /crtm/avisos.
     """
     global _cache_incidencias, _incidencias_pedidas_en
 

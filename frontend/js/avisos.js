@@ -1,4 +1,4 @@
-// --- INCIDENCIAS DE LA EMT ---
+// --- AVISOS DE SERVICIO (EMT, CRTM y Renfe) ---
 //
 // El botón solo aparece si hay algo que contar, y solo cuenta lo que está EN
 // CURSO. La API devuelve un arrastre de semanas —hoy, 20 de 21 ya habían
@@ -95,7 +95,8 @@ function pintarIncidencias(datos) {
     descripcion.dir = "auto";
     descripcion.textContent = incidencia.descripcion;
 
-    item.append(cabecera, titulo, descripcion);
+    item.append(cabecera, titulo);
+    if (incidencia.descripcion) item.appendChild(descripcion);
 
     if (incidencia.masInfo) {
       const enlace = document.createElement("a");
@@ -103,7 +104,7 @@ function pintarIncidencias(datos) {
       enlace.href = incidencia.masInfo;
       enlace.target = "_blank";
       enlace.rel = "noopener";
-      enlace.textContent = t("avisos.verPdf");
+      enlace.textContent = t(incidencia.red ? "avisos.verWeb" : "avisos.verPdf");
       item.appendChild(enlace);
     }
 
@@ -131,8 +132,8 @@ const LISTA_DE_LINEAS = new RegExp(
 );
 
 function lineasDelAviso(aviso) {
-  // Los de Renfe ya traen sus líneas como dato (ver cargarIncidencias).
-  if (aviso.red === "CERCANIAS") return new Set(aviso.lineas);
+  // Los de Renfe y el CRTM ya traen sus líneas (ver cargarIncidencias).
+  if (aviso.red) return new Set(aviso.lineas);
   const texto = `${aviso.titulo}. ${aviso.descripcion}`;
   const lineas = new Set();
   for (const lista of texto.matchAll(LISTA_DE_LINEAS)) {
@@ -142,7 +143,7 @@ function lineasDelAviso(aviso) {
 }
 
 function paradasDelAviso(aviso) {
-  if (aviso.red === "CERCANIAS") return new Set();
+  if (aviso.red) return new Set();
   const texto = `${aviso.titulo}. ${aviso.descripcion}`;
   return new Set([...texto.matchAll(/parada\s+(\d+)/g)].map((m) => m[1]));
 }
@@ -179,7 +180,7 @@ function pintarBotonIncidencias() {
     return;
   }
 
-  const mias = { EMT: tusLineas("EMT"), CERCANIAS: tusLineas("CERCANIAS") };
+  const mias = Object.fromEntries(["EMT", "CRTM", "METRO", "CERCANIAS"].map((red) => [red, tusLineas(red)]));
   const afectadas = new Set();
   let teAfectan = 0;
 
@@ -217,13 +218,15 @@ const ORDEN_DE_ESTADO = { en_curso: 0, programada: 1, desconocida: 2, terminada:
 
 async function cargarIncidencias() {
   // Por separado: que falle una fuente no esconde los avisos de la otra.
-  const [emt, renfe] = await Promise.allSettled([
+  const [emt, renfe, crtm] = await Promise.allSettled([
     pedirJson(`${URL_BACKEND}/incidencias`),
     pedirJson(`${URL_BACKEND}/cercanias/avisos`),
+    pedirJson(`${URL_BACKEND}/crtm/avisos`),
   ]);
   if (emt.status === "rejected") console.error("No se pudieron cargar los avisos de la EMT:", emt.reason);
   if (renfe.status === "rejected") console.error("No se pudieron cargar los avisos de Renfe:", renfe.reason);
-  if (emt.status === "rejected" && renfe.status === "rejected") return;
+  if (crtm.status === "rejected") console.error("No se pudieron cargar los avisos del CRTM:", crtm.reason);
+  if ([emt, renfe, crtm].every((fuente) => fuente.status === "rejected")) return;
 
   try {
     avisosCercanias = renfe.value?.avisos ?? [];
@@ -236,7 +239,9 @@ async function cargarIncidencias() {
         red: "CERCANIAS",
         lineas: aviso.lineas,
       }));
-    const incidencias = [...(emt.value?.incidencias ?? []), ...deLinea].sort(
+    // Del CRTM solo hay título y enlace: el detalle está en su página.
+    const delCrtm = (crtm.value?.avisos ?? []).map((aviso) => ({ ...aviso, descripcion: "" }));
+    const incidencias = [...(emt.value?.incidencias ?? []), ...delCrtm, ...deLinea].sort(
       (a, b) => (ORDEN_DE_ESTADO[a.estado] ?? 9) - (ORDEN_DE_ESTADO[b.estado] ?? 9)
     );
     const cuantas = (estado) => incidencias.filter((i) => i.estado === estado).length;
