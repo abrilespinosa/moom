@@ -26,7 +26,10 @@ function horaElegida() {
   const { desde, hasta } = limitesDeHora();
   const elegida = inputHoraRuta.value;
   const valida = !elegida || elegida < desde ? desde : elegida > hasta ? hasta : elegida;
-  if (valida !== elegida) inputHoraRuta.value = valida;
+  // Nunca mientras se escribe: tecleando «18:30», con el 1 el campo vale las
+  // 01:xx, que ya han pasado, y corregirlo ahí borraba lo escrito. No había
+  // forma de poner la hora con el teclado (reportado el 2026-12-23).
+  if (valida !== elegida && document.activeElement !== inputHoraRuta) inputHoraRuta.value = valida;
   return valida;
 }
 
@@ -42,9 +45,21 @@ selectorModoHora.addEventListener("change", () => {
   inputHoraRuta.min = desde;
   inputHoraRuta.max = hasta;
   inputHoraRuta.hidden = selectorModoHora.value === "ahora";
+  // Con la hora puesta aunque falte el origen o el destino.
+  horaElegida();
   calcularRutaMetro();
 });
-inputHoraRuta.addEventListener("change", calcularRutaMetro);
+
+// El campo avisa en cada cifra: se espera a que se pare de escribir para no
+// pedir una ruta por tecla.
+const PAUSA_AL_ESCRIBIR_HORA = 600;
+let esperaDeHora = null;
+inputHoraRuta.addEventListener("change", () => {
+  clearTimeout(esperaDeHora);
+  esperaDeHora = setTimeout(calcularRutaMetro, PAUSA_AL_ESCRIBIR_HORA);
+});
+// Al salir del campo sí se corrige lo que se haya quedado fuera de límites.
+inputHoraRuta.addEventListener("blur", horaElegida);
 
 // El filtro de accesibles del mapa también manda aquí (decisión de Abril,
 // 2026-12-23). app.js ya ha cambiado soloAccesibles: su escucha va antes.
