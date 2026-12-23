@@ -884,8 +884,12 @@ del corte y dejar usar el tramo a mano, por si el aviso está mal.
 - **Cuándo se avisa**: `/ruta` repite la búsqueda sin el corte y solo dice
   `tramosEvitados` si alguna ruta habría pasado por él.
 - **Límites**: solo Metro. Ni Cercanías, ni autobuses, ni el autobús
-  sustitutivo (S10), que no está en los datos. Una estación cerrada sin corte
-  de vía (Santiago Bernabéu, tras el 11-1-2027) tampoco se quita sola.
+  sustitutivo (S10), que no está en los datos.
+- **Estaciones cerradas** (`fix/closed-bernabeu-station`): una estación cerrada
+  sin corte de vía no se deduce del aviso, así que va a mano, con su último
+  día, en `ESTACIONES_CERRADAS` (`backend/endpoints/ruta.py`). Los trenes pasan
+  sin parar y a su puerta se llega en autobús o andando. Hoy solo Santiago
+  Bernabéu, hasta el 31-3-2027: es la previsión del CRTM, hay que revisarla.
 - **El CRTM se contradice** (2026-12-23, 10:19): su aviso da el tramo por
   cortado y su API en vivo sigue dando trenes de la L10 en Cuzco hacia Puerta
   del Sur y hasta en Santiago Bernabéu. Sin comprobar cuál acierta; se cree al
