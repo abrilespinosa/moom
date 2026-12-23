@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Solo la portada y la privacidad: las paradas van detrás de # y para un
+     buscador no son páginas distintas. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://moom-abril-espinosa.vercel.app/</loc></url>
+  <url><loc>https://moom-abril-espinosa.vercel.app/privacidad.html</loc></url>
+</urlset>

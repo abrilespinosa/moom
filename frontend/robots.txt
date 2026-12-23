@@ -1,0 +1,6 @@
+# Sin bloquear /api/ a propósito: Google ejecuta la página para leerla, y sin
+# la API vería el aviso de que no hay conexión.
+User-agent: *
+Allow: /
+
+Sitemap: https://moom-abril-espinosa.vercel.app/sitemap.xml
