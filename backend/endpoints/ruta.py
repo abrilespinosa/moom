@@ -23,6 +23,8 @@ from backend.planificador import (
     trayectos_bicimad,
     afinar,
     aplicar_cortes,
+    cortar_vias,
+    vias_del_tramo,
     cargar_crtm,
     cargar_urbanos,
     cargar_emt,
@@ -446,6 +448,7 @@ def ruta(
     para: str = "",
     llegar: bool = False,
     accesible: bool = False,
+    tramos: str = "",
 ):
     """
     Rutas entre estaciones de Metro, Metro Ligero o Cercanías, saliendo
@@ -487,6 +490,13 @@ def ruta(
     accesible: true para subir, bajar y cambiar solo en estaciones que se
               sabe que son accesibles (ver ESTACIONES_NO_ACCESIBLES). Sin bici.
 
+    tramos:   tramos sin servicio, "linea:estacion:estacion" separados por
+              comas. Los manda el navegador (salen de /crtm/avisos) y no se
+              miran aquí: así quien no se fíe del aviso puede no mandarlo, y
+              /ruta no espera a la web del CRTM. "tramosEvitados" en la
+              respuesta son los que han cambiado algo: por los que pasaría
+              alguna ruta si no estuvieran cortados.
+
     "ahora" en la respuesta es la hora desde la que cuenta la ruta: la de
     verdad, la elegida o, con `llegar`, a la que hay que salir.
 
@@ -522,6 +532,10 @@ def ruta(
         if estacion not in PARADAS_POR_ID or red_de(PARADAS_POR_ID[estacion]) is None:
             raise HTTPException(status_code=404, detail=f"Estación desconocida: {estacion}")
 
+    tramos_cortados = [tuple(tramo.split(":")) for tramo in tramos.split(",") if tramo]
+    if len(tramos_cortados) > 20 or any(len(tramo) != 3 for tramo in tramos_cortados):
+        raise HTTPException(status_code=422, detail="tramos debe ser linea:estacion:estacion, 20 como mucho")
+
     ahora = int(time.time())
     # La medianoche sale de la fecha, no del reloj del navegador. Antes era
     # round((ahora - segundos) / 3600) * 3600, y la fecha y esa medianoche
@@ -553,11 +567,20 @@ def ruta(
     # Quien sale de casa llega a cada estación pasado su paseo (lo calcula el
     # navegador): un tren que pasa antes no le sirve. `andando` es la forma
     # antigua, con una sola estación, y se suma a todas.
-    patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
-    if accesible:
+    def con_ajustes(patrones):
+        patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
         # «paso»: el tren cruza la estación igual, solo que ahí no se puede
         # subir ni bajar.
-        patrones = aplicar_cortes(patrones, (), ESTACIONES_NO_ACCESIBLES, "paso")
+        return aplicar_cortes(patrones, (), ESTACIONES_NO_ACCESIBLES, "paso") if accesible else patrones
+
+    # Los tramos, antes que lo demás: con «accesible» puede haberse quitado ya
+    # la estación donde empieza el corte, y no se encontraría.
+    enteros = patrones
+    vias = {tramo: vias_del_tramo(enteros, *tramo) for tramo in tramos_cortados}
+    for tramo in tramos_cortados:
+        patrones = cortar_vias(patrones, tramo[0], vias[tramo])
+    patrones = con_ajustes(patrones)
+    if accesible:
         estaciones_tachadas = [*estaciones_tachadas, *ESTACIONES_NO_ACCESIBLES]
 
     def cerrado(a, b, hora):
@@ -568,6 +591,26 @@ def ruta(
 
     def origenes_desde(inicio):
         return {e: inicio + andando + s for e, s in paseos_origen.items()}
+
+    def tramos_evitados(inicio):
+        """Los cortes que cambian este viaje. Cuesta otra búsqueda (25-90 ms),
+        solo si hay cortes: avisar del de la otra punta de Madrid es ruido."""
+        if not any(vias.values()):
+            return []
+        sin_cortar = con_ajustes(enteros)
+        pasa_por = set()
+        for r in raptor(sin_cortar, pasillos_abiertos, origenes_desde(inicio), paseos_destino, cerrado=cerrado):
+            for p in (p for p in r["pasos"] if p["tipo"] == "tren"):
+                if sin_cortar[p["patron"]]["linea"] not in {t[0] for t in tramos_cortados}:
+                    continue
+                # El patrón entero, no el recortado por los ajustes: a ese le
+                # pueden faltar paradas y sus vías no casarían.
+                entero = enteros[p["patron"].split("~")[0]]
+                paradas = entero["paradas"]
+                i = paradas.index(p["desde"])
+                recorrido = paradas[i:paradas.index(p["hasta"], i) + 1]
+                pasa_por |= {(entero["linea"], frozenset(par)) for par in zip(recorrido, recorrido[1:])}
+        return [":".join(t) for t in tramos_cortados if any((t[0], via) in pasa_por for via in vias[t])]
 
     def afinar_todas(crudas, patrones, inicio, en_vivo, retrasos):
         origenes = origenes_desde(inicio)
@@ -598,6 +641,7 @@ def ruta(
             "pendientes": False,
             "rutas": [_presentar_ruta(r, patrones) for r in rutas],
             "rutasBici": [],
+            "tramosEvitados": tramos_evitados(inicio),
         }
 
     origenes = origenes_desde(ahora)
@@ -654,6 +698,7 @@ def ruta(
         "rutas": [_presentar_ruta(r, patrones) for r in rutas],
         # Las de BiciMAD van aparte: nunca la primera opción (Abril).
         "rutasBici": [_presentar_ruta(r, patrones) for r in en_bici],
+        "tramosEvitados": tramos_evitados(ahora),
     }
 
 

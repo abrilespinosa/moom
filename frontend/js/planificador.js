@@ -40,6 +40,12 @@ const estadoRuta = {
   // /ruta, que los quita de la red antes de buscar.
   cerradas: new Set(),
   tachadas: new Set(),
+  // Tramos que el CRTM da por cortados y la persona usa igualmente, por si el
+  // aviso está mal. Solo en esta visita: guardarlo la mandaría por un corte de
+  // verdad semanas después.
+  reabiertos: new Set(),
+  // De los que se evitan, los que cambian esta ruta (los dice /ruta).
+  tramosEvitados: [],
   rutas: [],
   // Hora (epoch) a la que se pidió: las duraciones se cuentan desde aquí.
   ahora: 0,

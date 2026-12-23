@@ -216,12 +216,43 @@ let avisosCercanias = [];
 
 const ORDEN_DE_ESTADO = { en_curso: 0, programada: 1, desconocida: 2, terminada: 3 };
 
+// --- TRAMOS SIN SERVICIO (petición de Abril, 2026-12-23) ---
+//
+// Los avisos del CRTM que cortan un tramo de Metro traen `corte` (lo saca el
+// backend, y solo si lo entiende del todo). El planificador los quita de la
+// red. `cortesListos` es la petición, para no calcular una ruta sin saberlos.
+let cortesAvisados = [];
+let cortesListos = Promise.resolve();
+
+function cargarCortes() {
+  const peticion = pedirJson(`${URL_BACKEND}/crtm/avisos`);
+  cortesListos = peticion.then(
+    (datos) => {
+      cortesAvisados = datos.avisos.filter((aviso) => aviso.corte);
+    },
+    () => {} // Sin avisos se planifica como siempre; el error ya lo cuenta quien llama.
+  );
+  return peticion;
+}
+
+function claveDeCorte({ corte }) {
+  return `${corte.linea}:${corte.desde}:${corte.hasta}`;
+}
+
+// Los que valen ese día («AAAA-MM-DD»): planificando para mañana cuenta mañana.
+// Sin fecha de fin, mientras el CRTM lo siga publicando.
+function cortesDelDia(dia) {
+  return cortesAvisados.filter(
+    ({ empieza, termina }) => (!empieza || empieza <= dia) && (!termina || dia <= termina)
+  );
+}
+
 async function cargarIncidencias() {
   // Por separado: que falle una fuente no esconde los avisos de la otra.
   const [emt, renfe, crtm] = await Promise.allSettled([
     pedirJson(`${URL_BACKEND}/incidencias`),
     pedirJson(`${URL_BACKEND}/cercanias/avisos`),
-    pedirJson(`${URL_BACKEND}/crtm/avisos`),
+    cargarCortes(),
   ]);
   if (emt.status === "rejected") console.error("No se pudieron cargar los avisos de la EMT:", emt.reason);
   if (renfe.status === "rejected") console.error("No se pudieron cargar los avisos de Renfe:", renfe.reason);
@@ -239,8 +270,8 @@ async function cargarIncidencias() {
         red: "CERCANIAS",
         lineas: aviso.lineas,
       }));
-    // Del CRTM solo hay título y enlace: el detalle está en su página.
-    const delCrtm = (crtm.value?.avisos ?? []).map((aviso) => ({ ...aviso, descripcion: "" }));
+    // De los interurbanos del CRTM solo hay título y enlace.
+    const delCrtm = (crtm.value?.avisos ?? []).map((aviso) => ({ ...aviso, descripcion: aviso.texto ?? "" }));
     const incidencias = [...(emt.value?.incidencias ?? []), ...delCrtm, ...deLinea].sort(
       (a, b) => (ORDEN_DE_ESTADO[a.estado] ?? 9) - (ORDEN_DE_ESTADO[b.estado] ?? 9)
     );

@@ -633,3 +633,51 @@ def test_los_grados_con_silla_son_los_del_mapa():
     js = pathlib.Path("frontend/js/llegadas.js").read_text(encoding="utf-8")
     bloque = re.search(r"GRADOS_CON_SILLA = new Set\(\[(.*?)\]\)", js, re.S).group(1)
     assert set(re.findall(r'"(\w+)"', bloque)) == ruta.GRADOS_CON_SILLA
+
+
+CORTE_L10 = "METRO-4__10___:est_4_191:est_90_71"
+
+
+def _lineas_y_tramos(datos):
+    return [(p["linea"]["id"], p["recorrido"]) for r in datos["rutas"] for p in r["pasos"] if p["tipo"] == "tren"]
+
+
+@pytest.mark.parametrize("origen, destino", [("est_4_191", "est_90_58"), ("est_90_58", "est_4_191")])
+def test_un_tramo_cortado_no_se_cruza_y_se_dice(origen, destino, sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    pedir = lambda **mas: cliente.get("/ruta", params={
+        "origen": origen, "destino": destino, "fecha": fecha, "segundos": segundos,
+        "para": f"{datetime.date.fromisoformat(fecha) + datetime.timedelta(days=1)}T12:00", **mas}).json()
+    cruza = lambda datos: any("est_4_192" in recorrido for _, recorrido in _lineas_y_tramos(datos))
+
+    assert cruza(pedir()), "sin el corte, la buena es la L10: si no, esto no prueba nada"
+    cortada = pedir(tramos=CORTE_L10)
+    assert cortada["rutas"] and not cruza(cortada)
+    assert cortada["tramosEvitados"] == [CORTE_L10]
+
+
+def test_un_corte_de_otra_punta_no_se_menciona(sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    datos = cliente.get("/ruta", params={
+        "origen": "est_4_323", "destino": "est_90_58", "fecha": fecha, "segundos": segundos,
+        "para": f"{datetime.date.fromisoformat(fecha) + datetime.timedelta(days=1)}T12:00", "tramos": CORTE_L10}).json()
+    assert datos["rutas"] and datos["tramosEvitados"] == []
+
+
+def test_tramos_mal_escritos_se_rechazan(sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_90_58", "fecha": fecha,
+                                     "segundos": segundos, "tramos": "METRO-4__10___"})
+    assert r.status_code == 422
+
+
+def test_en_una_circular_se_corta_el_lado_corto():
+    from backend.planificador import cortar_vias, vias_del_tramo
+
+    # Dos vueltas seguidas, como la 6 y la 12 en el grafo.
+    vuelta = ["a", "b", "c", "d", "e", "a", "b", "c", "d", "e", "a"]
+    patrones = {"x": {"linea": "L", "tipo": "frecuencia", "paradas": vuelta, "acumulado": list(range(11))}}
+    vias = vias_del_tramo(patrones, "L", "e", "b")
+    assert vias == {frozenset("ea"), frozenset("ab")}
+    trozos = [p["paradas"] for p in cortar_vias(patrones, "L", vias).values()]
+    assert trozos == [["b", "c", "d", "e"], ["b", "c", "d", "e"]]

@@ -3729,6 +3729,48 @@ body {
   color: var(--texto-suave);
 }
 
+/* Un tramo que el CRTM da por cortado: por qué la ruta no es la de siempre. */
+.ruta-corte {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  font-size: var(--texto-s);
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+.ruta-corte p {
+  margin: 0 0 4px;
+}
+
+.ruta-corte-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--texto-m);
+  font-weight: 600;
+}
+
+.ruta-corte a,
+.ruta-corte-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-end: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acento-texto);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ruta-corte-boton {
+  font-weight: 600;
+}
+
 /* --- LÍNEA FAVORITA DENTRO DE UNA PARADA ---
    La estrella va al final de la tarjeta, centrada en alto. Cuando la tarjeta
    es un botón (autobús) no tiene relleno propio, así que el botón tiene que
@@ -3855,6 +3897,7 @@ body {
   body.ruta-en-mapa #ruta-ajustes,
   body.ruta-en-mapa .ruta-cuando,
   body.ruta-en-mapa .ruta-nota,
+  body.ruta-en-mapa .ruta-corte,
   body.ruta-en-mapa .ruta-afinando,
   body.ruta-en-mapa .ruta-tarjeta:not(.abierta),
   body.ruta-en-mapa .ruta-tarjeta.abierta .ruta-pasos {

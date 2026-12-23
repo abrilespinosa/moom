@@ -4,7 +4,8 @@ import datetime
 
 import pytest
 
-from backend.crtm_avisos import leer_avisos
+from backend.crtm_avisos import completar_con_detalle, leer_avisos
+from backend.endpoints.metro import corte_de_metro
 
 HOY = datetime.date(2026, 12, 23)
 
@@ -29,8 +30,8 @@ def test_metro_e_interurbanos_con_su_linea_y_su_estado():
 
     assert set(avisos) == {"Obras ML1", "Suspensión L10 Cuzco", "Corte L7B", "Desvío M-607"}
     assert avisos["Suspensión L10 Cuzco"] == {
-        "titulo": "Suspensión L10 Cuzco", "red": "METRO", "lineas": ["10"], "estado": "en_curso",
-        "masInfo": "https://www.crtm.es/m/",
+        "id": "28_03_2026 x", "titulo": "Suspensión L10 Cuzco", "red": "METRO", "lineas": ["10"], "estado": "en_curso",
+        "masInfo": "https://www.crtm.es/m/", "empieza": "2026-03-28", "termina": None, "texto": "",
     }
     assert avisos["Corte L7B"]["estado"] == "programada"
     assert avisos["Obras ML1"]["lineas"] == ["ML1"]
@@ -46,3 +47,38 @@ def test_sin_incidencias_no_hay_avisos():
 def test_si_la_pagina_cambia_se_nota():
     with pytest.raises(ValueError):
         leer_avisos("<html>otra cosa</html>", HOY)
+
+
+DETALLE = """<h3 id="28_03_2026 x">Suspensi&#xF3;n</h3></span><p> Avisos Metro
+<p>Desde el <strong>28 de marzo de 2026</strong><span> y hasta el <strong>11 de enero de 2027</strong>, quedará
+interrumpido el servicio <strong>entre las estaciones de Cuzco y Nuevos Ministerios. </strong>Los trenes no efectuarán
+parada en Santiago Bernabéu.</p><p><a href="/x/">Más información...</a></p></p>"""
+
+
+def test_el_detalle_da_el_texto_y_el_ultimo_dia():
+    avisos = leer_avisos(_seccion("Metro", ("28_03_2026 x", "/m/", "Suspensión L10")), HOY)
+    aviso = completar_con_detalle(avisos, DETALLE, HOY)[0]
+    assert aviso["termina"] == "2027-01-11" and aviso["estado"] == "en_curso"
+    assert aviso["texto"].startswith("Desde el 28 de marzo") and "Más información" not in aviso["texto"]
+    # El título no nombra las estaciones: salen del «entre … y …» del texto,
+    # sin que la tercera (donde no paran) confunda.
+    assert corte_de_metro(aviso) == {"linea": "METRO-4__10___", "desde": "est_4_191", "hasta": "est_90_71"}
+
+    pasado = completar_con_detalle(avisos, DETALLE, datetime.date(2027, 1, 12))[0]
+    assert pasado["estado"] == "terminada"
+
+
+@pytest.mark.parametrize("titulo, tramo", [
+    ("Suspensión Obras Metro L10 Cuzco - Nuevos Ministerios", ("est_4_191", "est_90_71")),
+    # El volcado la llama «Intercambiador de Plaza de Castilla».
+    ("Suspensión Metro L10 Plaza de Castilla - Nuevos Ministerios", ("est_90_21", "est_90_71")),
+    # En la duda, no se corta nada.
+    ("Obras en los accesos L10 Cuzco - Nuevos Ministerios", None),
+    ("Suspensión L10 Cuzco", None),
+    ("Suspensión L10 y L1 Chamartín - Plaza de Castilla", None),
+    ("Suspensión L2 Cuzco - Nuevos Ministerios", None),
+])
+def test_solo_se_corta_lo_que_se_entiende_del_todo(titulo, tramo):
+    aviso = leer_avisos(_seccion("Metro", ("28_03_2026 x", "/m/", titulo)), HOY)[0]
+    corte = corte_de_metro(aviso)
+    assert (corte and (corte["desde"], corte["hasta"])) == tramo

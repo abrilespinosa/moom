@@ -270,6 +270,52 @@ function rellenarEstacionesRuta() {
     });
 }
 
+const ESPERA_DE_CORTES = 3000;
+
+function cortesDeEstaRuta() {
+  return cortesDelDia((horaElegida() ?? ahoraEnMadrid().fecha).slice(0, 10));
+}
+
+// Encima de las rutas: qué tramo se ha evitado, hasta cuándo, el aviso oficial
+// y cómo usarlo igualmente. Solo si cambia ESTA ruta, o si la persona lo ha
+// reabierto: entonces tiene que ver que va contra el aviso.
+function pintarCortes() {
+  cortesDeEstaRuta().forEach((aviso) => {
+    const clave = claveDeCorte(aviso);
+    const reabierto = estadoRuta.reabiertos.has(clave);
+    if (!reabierto && !estadoRuta.tramosEvitados.includes(clave)) return;
+
+    const caja = elemento("div", "ruta-corte");
+    const titulo = elemento("p", "ruta-corte-titulo");
+    const linea = LINEAS_POR_ID.get(aviso.corte.linea);
+    if (linea) titulo.appendChild(chipDeRuta(linea));
+    const nombre = (id) => PARADAS_POR_ID.get(id)?.nombre ?? id;
+    titulo.appendChild(elemento("span", "", `${nombre(aviso.corte.desde)} – ${nombre(aviso.corte.hasta)}`));
+    caja.appendChild(titulo);
+    caja.appendChild(elemento("p", "", t(reabierto ? "corte.usado" : "corte.evitado")));
+    if (aviso.empieza && aviso.termina) {
+      const fecha = (dia) => dia.split("-").map(Number).reverse().join("/");
+      caja.appendChild(elemento("p", "", `${fecha(aviso.empieza)} – ${fecha(aviso.termina)}`));
+    }
+
+    const boton = elemento("button", "ruta-corte-boton", t(reabierto ? "corte.evitar" : "corte.usar"));
+    boton.type = "button";
+    boton.addEventListener("click", () => {
+      reabierto ? estadoRuta.reabiertos.delete(clave) : estadoRuta.reabiertos.add(clave);
+      calcularRutaMetro();
+    });
+    caja.appendChild(boton);
+    if (aviso.masInfo) {
+      const enlace = elemento("a", "", t("avisos.verWeb"));
+      enlace.href = aviso.masInfo;
+      enlace.target = "_blank";
+      enlace.rel = "noopener noreferrer";
+      caja.appendChild(enlace);
+    }
+    resultadoRuta.appendChild(caja);
+  });
+}
+
 async function calcularRutaMetro() {
   // El número sube ANTES de cualquier salida temprana: si no, un cálculo que
   // termina sin pedir nada (falta un extremo) dejaba viva la respuesta del
@@ -301,8 +347,20 @@ async function calcularRutaMetro() {
   // llegues a la estación no te sirve. Las celdas de calles se piden del
   // propio sitio y la posición no sale del dispositivo: a /ruta solo van
   // estaciones y segundos.
-  const [salidas, llegadas] = await Promise.all([estacionesConPaseo(origen), estacionesConPaseo(destino)]);
+  // Y los cortes: al abrir un enlace a una ruta aún no han llegado. Con tope,
+  // que la web del CRTM puede tardar; si llegan después, se recalcula.
+  let cortesATiempo = false;
+  const [salidas, llegadas] = await Promise.all([
+    estacionesConPaseo(origen),
+    estacionesConPaseo(destino),
+    Promise.race([cortesListos.then(() => (cortesATiempo = true)), new Promise((sigue) => setTimeout(sigue, ESPERA_DE_CORTES))]),
+  ]);
   if (numero !== ultimoCalculoRuta) return;
+  if (!cortesATiempo) {
+    cortesListos.then(() => {
+      if (numero === ultimoCalculoRuta && planificadorVisible && cortesAvisados.length) calcularRutaMetro();
+    });
+  }
   if (salidas.length === 0 || llegadas.length === 0) {
     limpiarRutaEnMapa();
     pintarMensajeRuta(t("ruta.sinCamino"));
@@ -325,6 +383,8 @@ async function calcularRutaMetro() {
     parametros.set("llegar", String(selectorModoHora.value === "llegar"));
   }
   if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
+  const tramos = cortesDeEstaRuta().map(claveDeCorte).filter((clave) => !estadoRuta.reabiertos.has(clave));
+  if (tramos.length) parametros.set("tramos", tramos.join(","));
   if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
 
   let datos;
@@ -365,6 +425,7 @@ function recibirRutas(datos) {
   estadoRuta.ahora = datos.ahora;
   estadoRuta.pendientes = datos.pendientes;
   estadoRuta.cercanias = datos.cercanias;
+  estadoRuta.tramosEvitados = datos.tramosEvitados ?? [];
 
   const claves = datos.rutas.map(claveDeRuta);
   if (!estadoRuta.elegidaPorTi || !claves.includes(estadoRuta.abierta)) {
@@ -440,6 +501,7 @@ function estadoDePaso(paso) {
 function pintarRutas() {
   resultadoRuta.innerHTML = "";
   const { rutas } = estadoRuta;
+  pintarCortes();
 
   if (soloAccesibles) {
     resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.soloAccesibles")));

@@ -954,13 +954,58 @@ def aplicar_cortes(patrones, cerradas=(), tachadas=(), modo="corte"):
                     actual = []
                 actual.append(i)
             trozos.append(actual)
-        for n, trozo in enumerate(t for t in trozos if len(t) >= 2):
-            nuevo = {**patron, "paradas": [patron["paradas"][i] for i in trozo]}
-            if patron["tipo"] == "frecuencia":
-                nuevo["acumulado"] = [patron["acumulado"][i] for i in trozo]
-            else:
-                nuevo["viajes"] = [[viaje[i] for i in trozo] for viaje in patron["viajes"]]
-            resultado[f"{id_}~{n}"] = nuevo
+        resultado.update(_partir(id_, patron, trozos))
+    return resultado
+
+
+def _partir(id_, patron, trozos):
+    """Un patrón por cada trozo (lista de índices) con al menos dos paradas."""
+    partes = {}
+    for n, trozo in enumerate(t for t in trozos if len(t) >= 2):
+        nuevo = {**patron, "paradas": [patron["paradas"][i] for i in trozo]}
+        if patron["tipo"] == "frecuencia":
+            nuevo["acumulado"] = [patron["acumulado"][i] for i in trozo]
+        else:
+            nuevo["viajes"] = [[viaje[i] for i in trozo] for viaje in patron["viajes"]]
+        partes[f"{id_}~{n}"] = nuevo
+    return partes
+
+
+def vias_del_tramo(patrones, linea, desde, hasta):
+    """
+    Los pares de paradas seguidas entre `desde` y `hasta` en esa línea, sin
+    sentido (frozenset): un corte lo es para los dos. En las circulares (6 y
+    12) hay dos caminos y se toma el de menos paradas, que es como se nombra
+    un tramo. Vacío si ningún patrón pasa por las dos.
+    """
+    mejor = None
+    for patron in patrones.values():
+        if patron["linea"] != linea:
+            continue
+        paradas = patron["paradas"]
+        for i in (i for i, p in enumerate(paradas) if p == desde):
+            for j in (j for j, p in enumerate(paradas) if p == hasta):
+                trozo = paradas[min(i, j):max(i, j) + 1]
+                if mejor is None or len(trozo) < len(mejor):
+                    mejor = trozo
+    return {frozenset(par) for par in zip(mejor, mejor[1:])} if mejor else set()
+
+
+def cortar_vias(patrones, linea, vias):
+    """
+    Una copia de `patrones` sin trenes de `linea` por esas `vias`. Los extremos
+    del tramo siguen con servicio por su otro lado; las estaciones de en medio
+    se quedan sin él, porque no les queda ninguna vía.
+    """
+    resultado = {}
+    for id_, patron in patrones.items():
+        paradas = patron["paradas"]
+        cortes = [i for i in range(1, len(paradas)) if frozenset(paradas[i - 1:i + 1]) in vias]
+        if patron["linea"] != linea or not cortes:
+            resultado[id_] = patron
+            continue
+        limites = [0, *cortes, len(paradas)]
+        resultado.update(_partir(id_, patron, [list(range(a, b)) for a, b in zip(limites, limites[1:])]))
     return resultado
 
 
