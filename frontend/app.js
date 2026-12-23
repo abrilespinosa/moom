@@ -450,6 +450,7 @@ const vistaInformacion = document.getElementById("vista-informacion");
 const vistaRutaMetro = document.getElementById("vista-ruta-metro");
 const vistaAjustes = document.getElementById("vista-ajustes");
 const botonIrDesde = document.getElementById("boton-ir-desde");
+const botonCompartir = document.getElementById("boton-compartir");
 
 // Las líneas dibujadas de la ruta de Metro que se está viendo. Se declara
 // aquí arriba y no con el resto del planificador porque mostrarVista() las
