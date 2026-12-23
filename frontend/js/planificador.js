@@ -507,7 +507,7 @@ async function pintarSugerencias(campo) {
   }
 
   // Combobox con lista de opciones: el foco se queda en el campo y las
-  // flechas mueven la opción activa (aria-activedescendant, en a-pie.js).
+  // flechas mueven la opción activa (aria-activedescendant, en ruta-vista.js).
   // Antes los campos decían «combobox» pero Flecha abajo saltaba a una lista
   // de botones sueltos: el lector anunciaba un control y se manejaba otro.
   // Siguen siendo <button> para no tocar el arreglo de Safari ni el CSS.

@@ -372,7 +372,7 @@ function esDelBotonDeAjustes(evento) {
 }
 
 // El planificador del móvil va a pantalla completa (ver verRutaEnMapa en
-// a-pie.js): ahí la hoja no se arrastra ni se pliega, porque no hay mapa
+// ruta-vista.js): ahí la hoja no se arrastra ni se pliega, porque no hay mapa
 // detrás que enseñar. Se sale eligiendo una ruta o con Volver.
 function hojaAPantallaCompleta() {
   return document.body.dataset.vista === "rutaMetro" && !document.body.classList.contains("ruta-en-mapa");

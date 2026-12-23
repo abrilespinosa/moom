@@ -840,7 +840,7 @@ por la calzada**.
 - Ejemplos (2026-12-09, ~20:50): Lavapiés → Tribunal, Metro 20:52 con
   transbordo o bici 20:58 sin transbordos; Plaza de España → Retiro, bici 21:02
   frente a Metro 20:56.
-- **Interfaz** (opción B): `rutasConBici()` en `js/a-pie.js` mezcla
+- **Interfaz** (opción B): `rutasConBici()` en `js/ruta-calculo.js` mezcla
   `rutasBici` con `rutas` por hora de llegada y, si la primera es en bici,
   sube la primera sin bici. El tramo se dibuja recto entre las dos
   estaciones (`/ruta` manda su `lat`/`lon`: no están en `/paradas`) y en la
