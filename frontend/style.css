@@ -1355,6 +1355,7 @@ body {
   font-size: 0.75em;
 }
 
+/* También en la ML1, con los tiempos sacados del horario. */
 .nota-cercanias {
   font-size: var(--texto-s);
   font-weight: 600;

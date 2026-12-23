@@ -2,8 +2,11 @@
 Metro y Metro Ligero en vivo: llegadas, líneas de una estación, trenes y colores.
 """
 
+import datetime
 import re
+import time
 import unicodedata
+from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -12,6 +15,7 @@ from backend.comun import (
     CACHE_DATOS_ESTATICOS,
     en_paralelo,
     LINEAS,
+    medianoche_de_madrid,
     PARADAS_POR_ID,
     presentar_nombre,
 )
@@ -23,8 +27,69 @@ from backend.metro_client import (
     obtener_posicion_trenes,
     obtener_tiempos_espera,
 )
+from backend.planificador import cargar_horario_ligero, patrones_ligero
 
 router = APIRouter()
+
+# Líneas de las que el CRTM no da siempre los tiempos: lo que falte se rellena
+# con el horario. La ML1 no daba ninguno en sus siete estaciones intermedias
+# el 2026-12-17; el 2026-12-23 (14:01-14:03) sí, pero en cinco de las siete
+# solo hacia Pinar de Chamartín.
+LINEAS_CON_HUECOS = {"10__ML1___": "ML1"}
+
+# Cuánto se mira hacia delante y cuántos tranvías se enseñan por sentido. Con
+# una hora no sale de madrugada el primero de la mañana como si fuera el próximo.
+HORIZONTE_HORARIO = 3600
+MAXIMO_POR_SENTIDO = 3
+
+
+@lru_cache(maxsize=2)
+def _patrones_con_huecos(dia):
+    lineas = {f"METRO-{linea}" for linea in LINEAS_CON_HUECOS}
+    patrones = patrones_ligero(cargar_horario_ligero(), dia, medianoche_de_madrid(dia))
+    return [p for p in patrones.values() if p["linea"] in lineas]
+
+
+def completar_con_horario(estacion, trenes, ahora):
+    """
+    Grupos como los de agrupar_llegadas(), marcados "programado", para los
+    sentidos de LINEAS_CON_HUECOS que el CRTM no trae en `trenes`. En cuanto
+    trae uno, manda el CRTM: no se mezclan los dos en un mismo sentido.
+    """
+    # El día de Madrid sin tzdata: el último que ya ha empezado allí.
+    hoy = datetime.datetime.fromtimestamp(ahora, datetime.timezone.utc).date() + datetime.timedelta(days=1)
+    if medianoche_de_madrid(hoy) > ahora:
+        hoy -= datetime.timedelta(days=1)
+
+    con_dato = {(t["line"]["codLine"], (t.get("destinationStop") or {}).get("codStop")) for t in trenes}
+    salidas = {}
+    for patron in _patrones_con_huecos(hoy):
+        paradas = patron["paradas"]
+        # En la última no se sube nadie.
+        if estacion not in paradas[:-1]:
+            continue
+        linea = patron["linea"].removeprefix("METRO-")
+        destino = PARADAS_POR_ID[paradas[-1]]
+        if (linea, destino["codAnden"]) in con_dato:
+            continue
+        i = paradas.index(estacion)
+        salidas.setdefault((linea, destino["nombre"]), []).extend(
+            v[i] for v in patron["viajes"] if ahora <= v[i] <= ahora + HORIZONTE_HORARIO
+        )
+    return [
+        {
+            "codLine": linea,
+            "linea": LINEAS_CON_HUECOS[linea],
+            "destino": destino,
+            "tiempos": [
+                datetime.datetime.fromtimestamp(hora, datetime.timezone.utc).isoformat()
+                for hora in sorted(horas)[:MAXIMO_POR_SENTIDO]
+            ],
+            "programado": True,
+        }
+        for (linea, destino), horas in salidas.items()
+        if horas
+    ]
 
 
 def lineas_de_metro_de(info_estacion):
@@ -133,7 +198,7 @@ def tiempos_estacion_metro(cod_stop: str):
     # diferencia de codLines (que en Sol incluye Cercanías), los trenes que
     # devuelve GetStopsTimes para un andén de Metro son siempre de Metro;
     # comprobado en Sol y en Alonso Martínez.
-    grupos_llegadas = agrupar_llegadas(trenes)
+    grupos_llegadas = agrupar_llegadas(trenes) + completar_con_horario(cod_stop, trenes, time.time())
 
     return {
         "estacion": presentar_nombre(info_estacion["name"]),

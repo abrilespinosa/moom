@@ -4,6 +4,8 @@ al arrancar, la normalización de nombres que llegan de las APIs en vivo y
 algunas utilidades. Se separó de main.py el 2026-12-09.
 """
 
+import calendar
+import datetime
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -194,6 +196,23 @@ def agrupar_llegadas(llegadas):
         grupos[clave]["tiempos"].append(llegada["time"])
 
     return list(grupos.values())
+
+
+def medianoche_de_madrid(dia):
+    """Las 00:00 de `dia` en Madrid, en epoch, sin tzdata (no está en Vercel).
+
+    Regla de la UE: hora de verano (UTC+2) desde el último domingo de marzo
+    hasta el último de octubre, cambiando a la 01:00 UTC; a medianoche del
+    domingo de marzo aún es invierno y a la del de octubre aún es verano.
+    El test la compara día a día con zoneinfo.
+    """
+    def ultimo_domingo(mes):
+        fin = datetime.date(dia.year, mes, 31)
+        return fin - datetime.timedelta(days=(fin.weekday() + 1) % 7)
+
+    verano = ultimo_domingo(3) < dia <= ultimo_domingo(10)
+    return calendar.timegm(dia.timetuple()) - (7200 if verano else 3600)
+
 
 # Cuánto puede guardarse una respuesta que no cambia mientras el servidor
 # viva. Son los datos del volcado GTFS: paradas, líneas y colores. No se
