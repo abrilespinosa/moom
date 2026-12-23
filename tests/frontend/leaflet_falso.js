@@ -110,8 +110,11 @@ window.L = (function () {
       };
       return mapa;
     },
-    tileLayer() {
-      return capa();
+    tileLayer(url) {
+      const teselas = capa();
+      teselas._url = url;
+      teselas.setUrl = (nueva) => { teselas._url = nueva; };
+      return teselas;
     },
     // La ruta del planificador de Metro: una línea por tramo.
     polyline(puntos, opciones) {

@@ -1,0 +1,90 @@
+/* --- MODO OSCURO ---
+   Solo los valores que cambian; los claros están en style.css (y, repetidos,
+   en las páginas de privacidad). Quien decide es tema.js, que pone data-tema
+   en <html>: así «Oscuro» elegido en Ajustes y el del sistema usan las mismas
+   reglas, sin escribirlas dos veces.
+
+   Los contrastes los vigila tests/test_tema.py. */
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  /* Sobre oscuro el naranja de marca sí se lee como texto (más de 7:1). */
+  --acento-texto: #f7b548;
+  --acento-suave: #33291a;
+  --acento-tenue: #4a3817;
+
+  --superficie: #1e2229;
+  --fondo: #14171c;
+  --gris-superficie: #2a2f38;
+  --superficie-hover: #262b34;
+  --velo: rgba(255, 255, 255, 0.08);
+  --vidrio: rgba(30, 34, 41, 0.78);
+  --vidrio-hover: rgba(30, 34, 41, 0.92);
+  --vidrio-canto: rgba(255, 255, 255, 0.14);
+  --borde: #333944;
+  --borde-fuerte: #4a5260;
+  --separador: rgba(255, 255, 255, 0.1);
+
+  --texto: #eceef1;
+  --texto-suave: #a3aab6;
+  --estrella-apagada: #7d8593;
+  --orden: #8b93a0;
+
+  --verde-texto: #6fd88a;
+  --verde-suave: #1d3a26;
+  --rojo-texto: #ff8a80;
+  --rojo-cercanias: #ff7a70;
+
+  --nivel-tranquila: rgba(236, 238, 241, 0.22);
+  --nivel-normal: rgba(236, 238, 241, 0.45);
+  --nivel-concurrida: rgba(236, 238, 241, 0.78);
+
+  /* El canto que despega las teselas del mapa: claro sobre calles oscuras, o
+     la de Metro (casi negra) desaparecería. */
+  --canto-tesela: #eceef1;
+
+  --sombra-sutil: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --sombra-media: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --sombra-flotante: 0 2px 6px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* En claro las fichas se despegan del panel por su sombra; sobre oscuro una
+   sombra no se ve, y lo que las despega es que el panel sea más oscuro. */
+:root[data-tema="oscuro"] #panel {
+  background: #181b21;
+}
+
+/* El mismo callejero de la pista de favoritos, sin el blanco. */
+:root[data-tema="oscuro"] #lista-resultados li.pista-favoritos {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke='%235c4a2a' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 -6L52 86M58 -6L84 86M96 -6L112 86M0 22L124 6M0 52L124 34M0 80L124 64'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fde7c0' stroke-width='1.5'%3E%3Cpath d='M36 -6L66 86M78 -6L98 86M0 38L124 20'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Lo de Leaflet trae sus blancos en su propia hoja. */
+:root[data-tema="oscuro"] .leaflet-popup-content-wrapper,
+:root[data-tema="oscuro"] .leaflet-popup-tip,
+:root[data-tema="oscuro"] .leaflet-tooltip {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+:root[data-tema="oscuro"] .leaflet-container .leaflet-control-attribution {
+  background: rgba(20, 23, 28, 0.8);
+  color: var(--texto-suave);
+}
+
+:root[data-tema="oscuro"] .leaflet-container .leaflet-control-attribution a {
+  color: var(--texto);
+}
+
+:root[data-tema="oscuro"] .leaflet-bar a {
+  background-color: var(--superficie);
+  color: var(--texto);
+}
+
+:root[data-tema="oscuro"] .leaflet-bar a:hover {
+  background-color: var(--superficie-hover);
+}

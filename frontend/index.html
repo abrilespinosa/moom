@@ -32,6 +32,7 @@
        dominio y no desde fonts.googleapis.com: así la visita no le manda su
        dirección IP a Google solo por abrir el mapa. El detalle está en
        tipografia.css. -->
+  <script src="tema.js"></script>
   <link rel="stylesheet" href="tipografia.css" />
 
   <!-- La fuente se precarga porque la usa TODO el texto de la página: sin
@@ -74,6 +75,7 @@
 
   <!-- Nuestros propios estilos, separados en su propio archivo -->
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="tema.css" />
 </head>
 <body>
 
@@ -348,6 +350,16 @@
       <button id="boton-volver-ajustes" class="boton-volver"><svg class="icono-volver" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span data-t="volver.corto">Volver</span></button>
       <h2 id="titulo-ajustes" tabindex="-1" data-t="ajustes.titulo">Ajustes</h2>
       <ul class="lista-ajustes">
+        <li>
+          <label class="ajuste" for="elegir-tema">
+            <span data-t="ajustes.tema">Aspecto</span>
+            <select id="elegir-tema">
+              <option value="auto" data-t="tema.auto">Automático</option>
+              <option value="claro" data-t="tema.claro">Claro</option>
+              <option value="oscuro" data-t="tema.oscuro">Oscuro</option>
+            </select>
+          </label>
+        </li>
         <li>
           <label class="ajuste" for="boton-idioma">
             <span data-t="ajustes.idioma">Idioma</span>

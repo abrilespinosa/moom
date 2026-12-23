@@ -106,12 +106,17 @@ const mapa = L.map("mapa").setView([40.4168, -3.7038], 14);
 // aceptan sin rechistar y devuelven el tile marcado igual que sin clave.
 const CLAVE_CARTO = "cb1_2nzp_1_af682cf3cc1f5e7888bc6f0c";
 
-L.tileLayer(
-  `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CLAVE_CARTO}`,
+const urlDeTeselas = () =>
+  `https://{s}.basemaps.cartocdn.com/rastertiles/${enOscuro() ? "dark_all" : "voyager"}/{z}/{x}/{y}{r}.png?key=${CLAVE_CARTO}`;
+
+const teselasDelMapa = L.tileLayer(
+  urlDeTeselas(),
   {
     attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
   }
 ).addTo(mapa);
+
+document.addEventListener("cambiodetema", () => teselasDelMapa.setUrl(urlDeTeselas()));
 
 // Nivel de zoom a partir del cual se muestran las paradas. Por debajo
 // de este nivel, Madrid entera tendría miles de puntos superpuestos,

@@ -382,3 +382,7 @@ botonVolverAjustes.addEventListener("click", () => {
   escribirRuta(rutaDeVista(vistaAntesDeAjustes));
   mostrarVista(vistaAntesDeAjustes);
 });
+
+const selectorTema = document.getElementById("elegir-tema");
+selectorTema.value = temaElegido();
+selectorTema.addEventListener("change", () => elegirTema(selectorTema.value));
