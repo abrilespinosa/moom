@@ -22,7 +22,6 @@ TEXTOS.hu = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-állomások",
-  "accesibles.etiqueta": "Akadálymentes",
   "accesibles.aria": "Csak az akadálymentes Metro- és Cercanías-állomások megjelenítése",
   "accesibles.titulo": "Csak akadálymentes Metro- és Cercanías-állomások",
   "accesibles.nota": "Csak a Metro és a Cercanías teszi közzé, hogy az egyes állomások akadálymentesek-e. <strong>Az EMT és a helyközi járatok összes busza akadálymentes</strong>, de a megállók járdájáról és szegélyéről nincs adat.",
@@ -183,7 +182,6 @@ TEXTOS.hu = {
   "info.accesibilidad": "Akadálymentesség",
   "info.pestanaNueva": " (új lapon nyílik meg)",
   "info.vigencia": "2026. január 1-jétől érvényes árak",
-  "info.web": "Weboldal",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong> minden állomásánál látható, hogy van-e lift vagy rámpa, és erre szűrni is lehet. A 242 állomásból 166 ilyen; a többi nem szerepel a hivatalos listán.</p>
     <p>A <strong>Cercanías</strong> 95 állomásából 41 akadálymentes: azok, amelyeket a Renfe hivatalos térképe és nyílt adatai is annak jelölnek. Néhol az állomás akadálymentes, de nem minden vonat az; ezt az állomás adatlapja jelzi.</p>
@@ -259,7 +257,6 @@ TEXTOS.hu = {
   "ruta.afinandoDetalle": "Ha egy útvonal hamarabb ér oda, az első helyre kerül.",
   "ruta.sinCercanias": "Cercanías nélkül: a menetrendje most nem érhető el.",
   "pie.planos": "Térképek és viteldíjak",
-  "pie.privacidad": "Adatvédelem",
   "pie.privacidad.titulo": "Adatvédelem és felhasználási feltételek",
   "ajustes.titulo": "Beállítások",
   "ajustes.idioma": "Nyelv",

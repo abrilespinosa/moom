@@ -46,7 +46,6 @@ citram-python-api y verificados manualmente contra el servidor real):
                                     circulando en una línea/sentido concreto.
 """
 
-import re
 import time
 import requests
 from requests.adapters import HTTPAdapter

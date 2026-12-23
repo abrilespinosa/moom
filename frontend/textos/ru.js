@@ -22,7 +22,6 @@ TEXTOS.ru = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Станции BiciMAD",
-  "accesibles.etiqueta": "Доступные",
   "accesibles.aria": "Показать только доступные станции метро и Cercanías",
   "accesibles.titulo": "Только доступные станции метро и Cercanías",
   "accesibles.nota": "Только метро и Cercanías публикуют сведения о доступности каждой станции. <strong>Все автобусы EMT и пригородные автобусы доступны</strong>, но данных о бордюре и тротуаре на каждой остановке нет.",
@@ -183,7 +182,6 @@ TEXTOS.ru = {
   "info.accesibilidad": "Доступность",
   "info.pestanaNueva": " (откроется в новой вкладке)",
   "info.vigencia": "Цены действуют с 1 января 2026 года",
-  "info.web": "Сайт",
   "info.accesibilidad.html": `
     <p>В <strong>метро</strong> для каждой станции указано, есть ли лифт или пандус, и по этому признаку можно фильтровать. Таких станций 166 из 242; остальных нет в официальном списке.</p>
     <p>В <strong>Cercanías</strong> доступна 41 станция из 95: те, что отмечены и на официальной схеме Renfe, и в её открытых данных. На некоторых доступна станция, но не все поезда; это указано в карточке.</p>
@@ -259,7 +257,6 @@ TEXTOS.ru = {
   "ruta.afinandoDetalle": "Маршрут с более ранним прибытием поднимется на первое место.",
   "ruta.sinCercanias": "Без Cercanías: расписание сейчас недоступно.",
   "pie.planos": "Схемы и тарифы",
-  "pie.privacidad": "Конфиденциальность",
   "pie.privacidad.titulo": "Конфиденциальность и условия использования",
   "ajustes.titulo": "Настройки",
   "ajustes.idioma": "Язык",

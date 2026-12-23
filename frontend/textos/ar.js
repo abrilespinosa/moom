@@ -22,7 +22,6 @@ TEXTOS.ar = {
   "filtros.cercanias.titulo": "Cercanías من Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "محطات BiciMAD",
-  "accesibles.etiqueta": "إتاحة الوصول",
   "accesibles.aria": "عرض محطات Metro وCercanías المهيأة فقط",
   "accesibles.titulo": "محطات Metro وCercanías المهيأة فقط",
   "accesibles.nota": "تنشر شبكتا Metro وCercanías فقط معلومات الإتاحة لكل محطة. <strong>جميع حافلات EMT وحافلات الضواحي مهيأة</strong>، لكن لا تتوفر بيانات عن الأرصفة وحوافها عند كل موقف.",
@@ -183,7 +182,6 @@ TEXTOS.ar = {
   "info.accesibilidad": "إتاحة الوصول",
   "info.pestanaNueva": " (يفتح في علامة تبويب جديدة)",
   "info.vigencia": "الأسعار سارية اعتبارًا من 1 يناير 2026",
-  "info.web": "الموقع",
   "info.accesibilidad.html": `
     <p>في <strong>Metro</strong> يمكنك معرفة ما إذا كانت المحطة مجهزة بمصعد أو منحدر واستخدام ذلك للتصفية. ينطبق هذا على 166 محطة من أصل 242؛ والبقية غير مدرجة في القائمة الرسمية.</p>
     <p>في <strong>Cercanías</strong>، توجد 41 محطة مهيأة من أصل 95 بحسب خريطة Renfe الرسمية وبياناتها المفتوحة. بعض المحطات مهيأة دون أن تكون كل قطاراتها كذلك، ويظهر هذا في تفاصيل المحطة.</p>
@@ -259,7 +257,6 @@ TEXTOS.ar = {
   "ruta.afinandoDetalle": "يظهر المسار في الأعلى إذا كان يوصلك في وقت أبكر.",
   "ruta.sinCercanias": "بدون Cercanías: جدولها غير متاح حاليًا.",
   "pie.planos": "الخرائط والأسعار",
-  "pie.privacidad": "الخصوصية",
   "pie.privacidad.titulo": "الخصوصية وشروط الاستخدام",
   "ajustes.titulo": "الإعدادات",
   "ajustes.idioma": "اللغة",

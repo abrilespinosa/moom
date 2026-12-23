@@ -23,7 +23,6 @@ TEXTOS.de = {
   "filtros.cercanias.titulo": "Cercanías (Renfe)",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-Stationen",
-  "accesibles.etiqueta": "Barrierefrei",
   "accesibles.aria": "Nur barrierefreie Stationen von Metro und Cercanías anzeigen",
   "accesibles.titulo": "Nur barrierefreie Stationen von Metro und Cercanías",
   "accesibles.nota":
@@ -200,7 +199,6 @@ TEXTOS.de = {
   "info.accesibilidad": "Barrierefreiheit",
   "info.pestanaNueva": " (öffnet in einem neuen Tab)",
   "info.vigencia": "Preise gültig ab 1. Januar 2026",
-  "info.web": "Web",
   "info.accesibilidad.html": `
     <p>Bei der <strong>Metro</strong> kannst du sehen, ob eine Station einen Aufzug oder eine Rampe hat, und danach filtern. Das gilt für 166 von 242 Stationen. Die übrigen stehen nicht auf der offiziellen Liste.</p>
     <p>Bei <strong>Cercanías</strong> sind 41 von 95 Stationen sowohl im offiziellen Renfe-Plan als auch in den offenen Daten als barrierefrei gekennzeichnet. Wo die Station barrierefrei ist, aber nicht jeder Zug, steht das auf der Stationskarte.</p>
@@ -278,7 +276,6 @@ TEXTOS.de = {
   "ruta.sinCercanias": "Ohne Cercanías: der Fahrplan ist gerade nicht verfügbar.",
 
   "pie.planos": "Pläne und Tarife",
-  "pie.privacidad": "Datenschutz",
   "pie.privacidad.titulo": "Datenschutz und Nutzungsbedingungen",
   "ajustes.titulo": "Einstellungen",
   "ajustes.idioma": "Sprache",

@@ -22,7 +22,6 @@ TEXTOS.fi = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-asemat",
-  "accesibles.etiqueta": "Esteetön",
   "accesibles.aria": "Näytä vain esteettömät Metro- ja Cercanías-asemat",
   "accesibles.titulo": "Vain esteettömät Metro- ja Cercanías-asemat",
   "accesibles.nota": "Vain Metro ja Cercanías julkaisevat tiedon kunkin aseman esteettömyydestä. <strong>Kaikki EMT:n bussit ja seutubussit ovat esteettömiä</strong>, mutta yksittäisten pysäkkien reunakivestä ja jalkakäytävästä ei ole tietoa.",
@@ -183,7 +182,6 @@ TEXTOS.fi = {
   "info.accesibilidad": "Esteettömyys",
   "info.pestanaNueva": " (avautuu uuteen välilehteen)",
   "info.vigencia": "Hinnat voimassa 1. tammikuuta 2026 alkaen",
-  "info.web": "Verkkosivusto",
   "info.accesibilidad.html": `
     <p><strong>Metron</strong> jokaisen aseman kohdalla kerrotaan, onko siellä hissi tai luiska, ja asemia voi suodattaa sen mukaan. Niitä on 166 kaikkiaan 242 asemasta; muut eivät ole virallisessa luettelossa.</p>
     <p><strong>Cercanías-verkossa</strong> niitä on 41 kaikkiaan 95 asemasta: ne, jotka on merkitty esteettömiksi sekä Renfen virallisessa kartassa että sen avoimissa tiedoissa. Joillakin asemilla kaikki junat eivät ole esteettömiä, ja se kerrotaan aseman kortissa.</p>
@@ -259,7 +257,6 @@ TEXTOS.fi = {
   "ruta.afinandoDetalle": "Jos jokin reitti on perillä aiemmin, se nousee ensimmäiseksi.",
   "ruta.sinCercanias": "Ilman Cercanías-junia: aikataulu ei ole juuri nyt saatavilla.",
   "pie.planos": "Kartat ja hinnat",
-  "pie.privacidad": "Tietosuoja",
   "pie.privacidad.titulo": "Tietosuoja ja käyttöehdot",
   "ajustes.titulo": "Asetukset",
   "ajustes.idioma": "Kieli",

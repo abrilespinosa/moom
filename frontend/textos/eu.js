@@ -22,7 +22,6 @@ TEXTOS.eu = {
   "filtros.cercanias.titulo": "Renfeko Cercanías",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD geltokiak",
-  "accesibles.etiqueta": "Irisgarria",
   "accesibles.aria": "Erakutsi Metro eta Cercanías sareetako geltoki irisgarriak soilik",
   "accesibles.titulo": "Metro eta Cercanías sareetako geltoki irisgarriak soilik",
   "accesibles.nota": "Metro eta Cercanías sareek bakarrik argitaratzen dute geltoki bakoitza irisgarria den. <strong>EMTko autobus guztiak eta hiriarteko guztiak irisgarriak dira</strong>, baina ez dago geraleku bakoitzeko espaloiari eta zintarriari buruzko daturik.",
@@ -183,7 +182,6 @@ TEXTOS.eu = {
   "info.accesibilidad": "Irisgarritasuna",
   "info.pestanaNueva": " (fitxa berri batean irekitzen da)",
   "info.vigencia": "Tarifak 2026ko urtarrilaren 1etik indarrean",
-  "info.web": "Webgunea",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> sarean geltoki bakoitzak igogailua edo arrapala duen ikus daiteke, eta horren arabera iragazi. 242 geltokietatik 166 dira. Gainerakoak ez daude zerrenda ofizialean.</p>
     <p><strong>Cercanías</strong> sarean 95 geltokietatik 41 ageri dira irisgarri gisa, bai Renferen mapa ofizialean, bai haren datu irekietan. Geltoki irisgarri batzuetan tren guztiak ez dira irisgarriak; geltokiaren fitxan adierazten da.</p>
@@ -268,7 +266,6 @@ TEXTOS.eu = {
   "ajustes.datos": "Datuak",
   "ruta.verPasos": "Ikusi urratsak",
   "ruta.otrasRutas": "Beste ibilbideak",
-  "pie.privacidad": "Pribatutasuna",
   "pie.privacidad.titulo": "Pribatutasuna eta erabilera-baldintzak",
   "divisor": "Doitu panelaren zabalera",
   "divisor.titulo": "Arrastatu zabalera doitzeko (egin klik bikoitza berrezartzeko)",

@@ -22,7 +22,6 @@ TEXTOS.cs = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Stanice BiciMAD",
-  "accesibles.etiqueta": "Bezbariérové",
   "accesibles.aria": "Zobrazit jen bezbariérové stanice Metro a Cercanías",
   "accesibles.titulo": "Jen bezbariérové stanice Metro a Cercanías",
   "accesibles.nota": "Údaje o bezbariérovosti jednotlivých stanic zveřejňují jen Metro a Cercanías. <strong>Všechny autobusy EMT i příměstské autobusy jsou bezbariérové</strong>, ale o obrubníku a chodníku u jednotlivých zastávek údaje nejsou.",
@@ -183,7 +182,6 @@ TEXTOS.cs = {
   "info.accesibilidad": "Bezbariérovost",
   "info.pestanaNueva": " (otevře se na nové kartě)",
   "info.vigencia": "Ceny platné od 1. ledna 2026",
-  "info.web": "Web",
   "info.accesibilidad.html": `
     <p>V síti <strong>Metro</strong> je u každé stanice uvedeno, zda má výtah nebo rampu, a lze podle toho filtrovat. Je jich 166 z 242; ostatní v oficiálním seznamu nejsou.</p>
     <p>V síti <strong>Cercanías</strong> je to 41 z 95 stanic: ty, které jako bezbariérové uvádí oficiální mapa Renfe i její otevřená data. Někde je bezbariérová stanice, ale ne všechny vlaky, a karta stanice to uvádí.</p>
@@ -259,7 +257,6 @@ TEXTOS.cs = {
   "ruta.afinandoDetalle": "Pokud některá trasa dorazí dřív, posune se na první místo.",
   "ruta.sinCercanias": "Bez Cercanías: jízdní řád teď není k dispozici.",
   "pie.planos": "Mapy a jízdné",
-  "pie.privacidad": "Soukromí",
   "pie.privacidad.titulo": "Soukromí a podmínky použití",
   "ajustes.titulo": "Nastavení",
   "ajustes.idioma": "Jazyk",

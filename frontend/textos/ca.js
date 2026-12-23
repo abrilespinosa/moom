@@ -22,7 +22,6 @@ TEXTOS.ca = {
   "filtros.cercanias.titulo": "Cercanías de Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Estacions de BiciMAD",
-  "accesibles.etiqueta": "Accessible",
   "accesibles.aria": "Mostra només les estacions accessibles de Metro i Cercanías",
   "accesibles.titulo": "Només estacions accessibles de Metro i Cercanías",
   "accesibles.nota": "Només Metro i Cercanías publiquen si cada estació és accessible. <strong>Tots els autobusos de l’EMT i els interurbans són accessibles</strong>, però no hi ha dades sobre la vorera ni la vorada de cada parada.",
@@ -183,7 +182,6 @@ TEXTOS.ca = {
   "info.accesibilidad": "Accessibilitat",
   "info.pestanaNueva": " (s’obre en una pestanya nova)",
   "info.vigencia": "Tarifes vigents des de l’1 de gener de 2026",
-  "info.web": "Web",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong>, pots comprovar si una estació té ascensor o rampa i filtrar les estacions amb aquest criteri. En són 166 de 242. La resta no consta a la llista oficial.</p>
     <p>A <strong>Cercanías</strong>, 41 de 95 estacions són accessibles tant segons el plànol oficial de Renfe com segons les seves dades obertes. En algunes estacions accessibles no tots els trens ho són, i la fitxa ho indica.</p>
@@ -259,7 +257,6 @@ TEXTOS.ca = {
   "ruta.afinandoDetalle": "Si una ruta arriba abans, es mostra la primera.",
   "ruta.sinCercanias": "Sense Cercanías: l’horari no està disponible ara mateix.",
   "pie.planos": "Plànols i tarifes",
-  "pie.privacidad": "Privadesa",
   "pie.privacidad.titulo": "Privadesa i condicions d’ús",
   "ajustes.titulo": "Configuració",
   "ajustes.idioma": "Idioma",

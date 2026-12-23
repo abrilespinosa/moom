@@ -23,7 +23,6 @@ TEXTOS.bg = {
   "filtros.cercanias.titulo": "Крайградски влакове Cercanías (Renfe)",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Станции на BiciMAD",
-  "accesibles.etiqueta": "Достъпни",
   "accesibles.aria": "Показване само на достъпните станции на метрото и Cercanías",
   "accesibles.titulo": "Само достъпните станции на метрото и Cercanías",
   "accesibles.nota":
@@ -201,7 +200,6 @@ TEXTOS.bg = {
   "info.accesibilidad": "Достъпност",
   "info.pestanaNueva": " (отваря се в нов раздел)",
   "info.vigencia": "Цени, валидни от 1 януари 2026 г.",
-  "info.web": "Уебсайт",
   "info.accesibilidad.html": `
     <p>В <strong>метрото</strong> за всяка станция е посочено дали има асансьор или рампа и можете да филтрирате по това. Такива са 166 от 242; останалите не са в официалния списък.</p>
     <p>В <strong>Cercanías</strong> са 41 от 95 станции: тези, отбелязани като достъпни и в официалната карта на Renfe, и в отворените ѝ данни. Някои са достъпни, но не всичките им влакове, и картата на станцията го посочва.</p>
@@ -280,7 +278,6 @@ TEXTOS.bg = {
   "ruta.sinCercanias": "Без Cercanías: разписанието им в момента не е налично.",
 
   "pie.planos": "Карти и цени",
-  "pie.privacidad": "Поверителност",
   "pie.privacidad.titulo": "Поверителност и условия за ползване",
   "ajustes.titulo": "Настройки",
   "ajustes.idioma": "Език",

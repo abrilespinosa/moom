@@ -22,7 +22,6 @@ TEXTOS.pt = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Estações BiciMAD",
-  "accesibles.etiqueta": "Acessível",
   "accesibles.aria": "Mostrar apenas estações acessíveis de Metro e Cercanías",
   "accesibles.titulo": "Apenas estações acessíveis de Metro e Cercanías",
   "accesibles.nota": "Só o Metro e a Cercanías indicam se cada estação é acessível. <strong>Todos os autocarros da EMT e os interurbanos são acessíveis</strong>, mas não há dados sobre o passeio e o lancil de cada paragem.",
@@ -183,7 +182,6 @@ TEXTOS.pt = {
   "info.accesibilidad": "Acessibilidade",
   "info.pestanaNueva": " (abre num novo separador)",
   "info.vigencia": "Preços em vigor desde 1 de janeiro de 2026",
-  "info.web": "Site",
   "info.accesibilidad.html": `
     <p>No <strong>Metro</strong>, cada estação indica se tem elevador ou rampa e podes filtrar por esse critério. São 166 de 242. As restantes não constam da lista oficial.</p>
     <p>Na <strong>Cercanías</strong>, 41 das 95 estações são acessíveis, segundo o mapa oficial e os dados abertos da Renfe. Em algumas estações acessíveis nem todos os comboios o são. A ficha indica esses casos.</p>
@@ -259,7 +257,6 @@ TEXTOS.pt = {
   "ruta.afinandoDetalle": "Se um percurso chegar antes, passa para o topo.",
   "ruta.sinCercanias": "Sem Cercanías: o horário não está disponível neste momento.",
   "pie.planos": "Mapas e tarifas",
-  "pie.privacidad": "Privacidade",
   "pie.privacidad.titulo": "Privacidade e condições de utilização",
   "ajustes.titulo": "Definições",
   "ajustes.idioma": "Idioma",

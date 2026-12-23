@@ -22,7 +22,6 @@ TEXTOS.ja = {
   "filtros.cercanias.titulo": "RenfeのCercanías",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMADのステーション",
-  "accesibles.etiqueta": "バリアフリー",
   "accesibles.aria": "MetroとCercaníasのバリアフリー駅のみ表示",
   "accesibles.titulo": "MetroとCercaníasのバリアフリー駅のみ",
   "accesibles.nota": "駅ごとのバリアフリー情報を公開しているのは、MetroとCercaníasのみです。<strong>EMTと郊外バスは全車両がバリアフリー対応</strong>ですが、停留所ごとの歩道や縁石に関する情報はありません。",
@@ -183,7 +182,6 @@ TEXTOS.ja = {
   "info.accesibilidad": "バリアフリー",
   "info.pestanaNueva": "（新しいタブで開きます）",
   "info.vigencia": "2026年1月1日からの運賃",
-  "info.web": "ウェブ",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong>の駅ではエレベーターやスロープの有無を確認でき、絞り込みも可能です。242駅中166駅が該当し、残りは公式リストに掲載されていません。</p>
     <p><strong>Cercanías</strong>の95駅のうち、Renfeの公式路線図と公開データの両方でバリアフリーとされているのは41駅です。駅が対応していても一部の列車が対応していない場合は、駅の詳細に記載しています。</p>
@@ -259,7 +257,6 @@ TEXTOS.ja = {
   "ruta.afinandoDetalle": "より早く着く経路が見つかると、一覧の先頭に表示されます。",
   "ruta.sinCercanias": "Cercaníasの時刻表を利用できないため、経路に含めていません。",
   "pie.planos": "路線図・運賃",
-  "pie.privacidad": "プライバシー",
   "pie.privacidad.titulo": "プライバシーと利用規約",
   "ajustes.titulo": "設定",
   "ajustes.idioma": "言語",

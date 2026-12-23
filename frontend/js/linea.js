@@ -265,7 +265,7 @@ function textoEspera(segundos) {
 // Cada fuente se refresca al ritmo al que de verdad cambian sus datos,
 // no al que nos gustaría que cambiaran.
 //
-// EMT (autobuses): 10s. La API devuelve segundos restantes hasta la
+// EMT (autobuses): 10s, el paso del reloj (reloj.js). La API devuelve segundos restantes hasta la
 // llegada, que van bajando de forma continua, así que refrescar seguido
 // sí aporta información nueva.
 //
@@ -274,7 +274,6 @@ function textoEspera(segundos) {
 // espera del backend es también de 20s. Pedirlo cada 10s significaba que
 // una de cada dos peticiones devolvía exactamente lo mismo que la
 // anterior: el doble de tráfico para cero información nueva.
-const INTERVALO_REFRESCO_EMT = 10000;
 const INTERVALO_REFRESCO_METRO = 20000;
 
 // Guardamos los marcadores actuales del mapa para poder borrarlos y

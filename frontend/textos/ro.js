@@ -22,7 +22,6 @@ TEXTOS.ro = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Stații BiciMAD",
-  "accesibles.etiqueta": "Accesibil",
   "accesibles.aria": "Afișează doar stațiile accesibile de la Metro și Cercanías",
   "accesibles.titulo": "Doar stațiile accesibile de la Metro și Cercanías",
   "accesibles.nota": "Doar Metro și Cercanías publică informații despre accesibilitatea fiecărei stații. <strong>Toate autobuzele EMT și cele interurbane sunt accesibile</strong>, dar nu există date despre bordura și trotuarul fiecărei stații.",
@@ -183,7 +182,6 @@ TEXTOS.ro = {
   "info.accesibilidad": "Accesibilitate",
   "info.pestanaNueva": " (se deschide într-o filă nouă)",
   "info.vigencia": "Tarife valabile de la 1 ianuarie 2026",
-  "info.web": "Site",
   "info.accesibilidad.html": `
     <p>La <strong>Metro</strong>, poți verifica dacă o stație are lift sau rampă și poți filtra după acest criteriu. Este cazul a 166 dintre cele 242 de stații. Celelalte nu apar pe lista oficială.</p>
     <p>La <strong>Cercanías</strong>, 41 dintre cele 95 de stații sunt marcate ca accesibile atât pe harta oficială Renfe, cât și în datele deschise. În unele stații accesibile, nu toate trenurile sunt accesibile. Detaliile stației precizează acest lucru.</p>
@@ -259,7 +257,6 @@ TEXTOS.ro = {
   "ruta.afinandoDetalle": "Un traseu cu sosire mai devreme va apărea primul.",
   "ruta.sinCercanias": "Fără Cercanías: orarul nu este disponibil momentan.",
   "pie.planos": "Hărți și tarife",
-  "pie.privacidad": "Confidențialitate",
   "pie.privacidad.titulo": "Confidențialitate și condiții de utilizare",
   "ajustes.titulo": "Setări",
   "ajustes.idioma": "Limbă",

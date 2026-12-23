@@ -23,7 +23,6 @@ TEXTOS.fil = {
   "filtros.cercanias.titulo": "Tren na Cercanías (Renfe)",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Mga istasyon ng BiciMAD",
-  "accesibles.etiqueta": "Accessible",
   "accesibles.aria": "Ipakita lang ang mga accessible na istasyon ng Metro at Cercanías",
   "accesibles.titulo": "Mga accessible na istasyon lang ng Metro at Cercanías",
   "accesibles.nota":
@@ -200,7 +199,6 @@ TEXTOS.fil = {
   "info.accesibilidad": "Accessibility",
   "info.pestanaNueva": " (bubukas sa bagong tab)",
   "info.vigencia": "Mga presyong ipinatutupad mula Enero 1, 2026",
-  "info.web": "Website",
   "info.accesibilidad.html": `
     <p>Sa <strong>Metro</strong>, nakasaad sa bawat istasyon kung may elevator o rampa ito, at puwede kang mag-filter ayon dito. 166 sa 242 ang mayroon; wala sa opisyal na listahan ang iba.</p>
     <p>Sa <strong>Cercanías</strong>, 41 sa 95 na istasyon: ang mga nakamarkang accessible sa opisyal na mapa ng Renfe at sa open data nito. May ilang accessible, pero hindi lahat ng tren nila, at sinasabi iyon ng card ng istasyon.</p>
@@ -279,7 +277,6 @@ TEXTOS.fil = {
   "ruta.sinCercanias": "Walang Cercanías: hindi available ngayon ang iskedyul nito.",
 
   "pie.planos": "Mga mapa at pamasahe",
-  "pie.privacidad": "Privacy",
   "pie.privacidad.titulo": "Privacy at mga tuntunin ng paggamit",
   "ajustes.titulo": "Mga setting",
   "ajustes.idioma": "Wika",

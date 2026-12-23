@@ -40,7 +40,6 @@ const TEXTOS = {
     "filtros.cercanias.titulo": "Cercanías Renfe",
     "filtros.bicimad": "BiciMAD",
     "filtros.bicimad.titulo": "Estaciones de BiciMAD",
-    "accesibles.etiqueta": "Accesible",
     "accesibles.aria": "Ver solo estaciones de Metro y Cercanías accesibles",
     "accesibles.titulo": "Solo estaciones de Metro y Cercanías accesibles",
     "accesibles.nota":
@@ -232,7 +231,6 @@ const TEXTOS = {
     "info.accesibilidad": "Accesibilidad",
     "info.pestanaNueva": " (se abre en una pestaña nueva)",
     "info.vigencia": "Precios vigentes desde el 1 de enero de 2026",
-    "info.web": "Web",
     "info.accesibilidad.html": `
       <p>En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa, y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la lista oficial.</p>
       <p>En <strong>Cercanías</strong>, 41 de 95 estaciones: las que marca accesibles el plano oficial de Renfe y también sus datos abiertos. Algunas lo son pero no todos sus trenes, y la ficha lo dice.</p>
@@ -314,7 +312,6 @@ const TEXTOS = {
 
     // Pie y otros
     "pie.planos": "Planos y tarifas",
-    "pie.privacidad": "Privacidad",
     "pie.privacidad.titulo": "Privacidad y condiciones de uso",
     "ajustes.titulo": "Ajustes",
     "ajustes.idioma": "Idioma",
