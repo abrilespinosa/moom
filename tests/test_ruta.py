@@ -5,6 +5,7 @@ sustituyen por datos de mentira.
 """
 
 import datetime
+import threading
 import time
 import types
 
@@ -536,18 +537,27 @@ def test_las_estaciones_de_bicimad_estan_cerca_de_madrid():
 
 def test_si_bicimad_tarda_la_ruta_no_le_espera(monkeypatch, sin_red):
     """BiciMAD va con el mismo plazo que el resto de datos en vivo: antes se
-    pedía después y sin plazo, y una BiciMAD lenta retrasaba toda la ruta."""
+    pedía después y sin plazo, y una BiciMAD lenta retrasaba toda la ruta.
+
+    Se mira si BiciMAD seguía sin contestar al llegar la respuesta, no cuánto
+    ha tardado: con la máquina cargada, medir segundos fallaba sin motivo."""
+    contesta = threading.Event()
+    contestado = []
+
     def bici_lenta():
-        time.sleep(3)
+        contesta.wait(30)
+        contestado.append(True)
         return {}
 
     monkeypatch.setattr(ruta, "_trayectos_bici_ahora", bici_lenta)
-    monkeypatch.setattr(ruta, "obtener_tiempos_espera", lambda cod: [])
     fecha, segundos = _ahora_en_madrid()
-    inicio = time.monotonic()
-    r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
+    try:
+        r = cliente.get("/ruta", params={"origen": "est_90_58", "destino": "est_4_263", "fecha": fecha, "segundos": segundos})
+        assert not contestado
+    finally:
+        contesta.set()
     assert r.status_code == 200
-    assert time.monotonic() - inicio < ruta.PLAZO_EN_VIVO + 1
+    assert r.json()["pendientes"] is True
 
 
 def test_la_medianoche_de_madrid_sin_tzdata_casa_con_zoneinfo():
