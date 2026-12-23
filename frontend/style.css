@@ -491,9 +491,11 @@ body {
 /* Fondo pastel propio de cada modo, tomado de su color corporativo: azul
    de la EMT, verde del interurbano, y neutro para Metro, cuyo rombo ya
    lleva rojo y azul y se ensucia sobre un fondo de color. */
-.filtro-boton:hover:not(.activo) {
-  background: var(--velo);
-  color: var(--texto);
+@media (hover: hover) and (pointer: fine) {
+  .filtro-boton:hover:not(.activo) {
+    background: var(--velo);
+    color: var(--texto);
+  }
 }
 
 /* Activo: la pastilla blanca se levanta sobre la bandeja gris, que es como
@@ -542,10 +544,12 @@ body {
 /* Al pasar por encima la ficha se levanta un poco en vez de teñirse: el
    movimiento comunica que es pulsable sin gastar color, y así el naranja
    se reserva para lo que está seleccionado de verdad. */
-#lista-resultados li:hover {
-  background: var(--superficie);
-  box-shadow: var(--sombra-media);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  #lista-resultados li:hover {
+    background: var(--superficie);
+    box-shadow: var(--sombra-media);
+    transform: translateY(-1px);
+  }
 }
 
 /* Al pulsar se hunde. Es el gesto táctil de iOS: la respuesta ocurre
@@ -993,6 +997,7 @@ body {
   font-size: var(--texto-s);
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.16s var(--ease-out);
 }
 
 /* El chip mide 24px; la zona de pulsación llega a 44 (Regla del Pulgar). */
@@ -1002,8 +1007,9 @@ body {
   inset: -10px -4px;
 }
 
-#chips-lineas button.chip-linea:hover {
-  transform: scale(1.08);
+#chips-lineas button.chip-linea:active {
+  transition-duration: 0.1s;
+  transform: scale(0.97);
 }
 
 #nombre-parada-actual {
@@ -1523,10 +1529,12 @@ body {
   justify-content: center;
 }
 
-#boton-ubicacion:hover,
-#filtro-accesibles:hover {
-  background: var(--vidrio-hover);
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  #boton-ubicacion:hover,
+  #filtro-accesibles:hover {
+    background: var(--vidrio-hover);
+    transform: scale(1.04);
+  }
 }
 
 #boton-ubicacion:active,
@@ -2038,34 +2046,28 @@ body {
   }
 }
 
-/* --- PANTALLAS TÁCTILES ---
-   En un dispositivo sin ratón, :hover se activa al tocar y se queda pegado
-   hasta que se toca otra cosa: una ficha levantada, un botón agrandado. El
-   navegador lo declara en (hover: none), así que aquí se devuelven a su
-   estado normal los efectos que se notan, que son los de movimiento.
-   Los cambios de color se dejan estar: son sutiles y no descolocan nada. */
-/* OJO AL AÑADIR UN :hover NUEVO CON MOVIMIENTO.
-   
-   Este bloque va al revés de lo habitual: en vez de encerrar cada efecto en
-   @media (hover: hover), se deshacen aquí uno a uno. Funciona, pero tiene una
-   consecuencia que hay que conocer: una regla :hover nueva nace SIN proteger
-   hasta que alguien se acuerde de añadirla también aquí abajo. */
-@media (hover: none) {
-  #lista-resultados li:hover {
-    box-shadow: var(--sombra-sutil);
-    transform: none;
-  }
+/* --- PULSACIÓN ---
+   En táctil :hover también se activa al tocar, a la vez que :active, y se
+   queda pegado hasta que se toca otra cosa. Por eso todo :hover que mueva algo
+   va dentro de «(hover: hover) and (pointer: fine)».
 
-  #boton-ubicacion:hover,
-  #filtro-accesibles:hover {
-    background: var(--vidrio);
-    transform: none;
-  }
+   Hasta el 2026-12-23 se deshacían aquí con transform: none, y eso anulaba
+   también el :active: en el móvil ninguna ficha se hundía al pulsarla. Lo
+   vigila tests/test_animaciones.py.
 
-  .filtro-boton:hover:not(.activo) {
-    background: none;
-    color: var(--texto-suave);
-  }
+   Ajustes, tarifas y planos responden igual que las fichas del buscador. Los
+   <label> con un selector dentro no: ahí se pulsa el selector, no la fila. */
+button.ajuste,
+a.ajuste,
+.ficha-enlace a {
+  transition: transform 0.16s var(--ease-out);
+}
+
+button.ajuste:active,
+a.ajuste:active,
+.ficha-enlace a:active {
+  transition-duration: 0.1s;
+  transform: scale(0.985);
 }
 
 /* --- DISTANCIA ANDANDO ---
@@ -2247,7 +2249,8 @@ body {
      cambio de posición no parezca un salto de la pantalla entera. */
   #panel,
   #controles-mapa,
-  #boton-ubicacion {
+  #boton-ubicacion,
+  #filtro-accesibles {
     transition-duration: 0.08s !important;
   }
 
@@ -2256,7 +2259,13 @@ body {
   #lista-resultados li:hover,
   #lista-resultados li:active,
   #boton-ubicacion:hover,
-  #boton-ubicacion:active {
+  #boton-ubicacion:active,
+  #filtro-accesibles:hover,
+  #filtro-accesibles:active,
+  #chips-lineas button.chip-linea:active,
+  button.ajuste:active,
+  a.ajuste:active,
+  .ficha-enlace a:active {
     transform: none;
   }
 }
