@@ -63,3 +63,23 @@ def test_el_filtro_de_accesibles_del_mapa_vale_en_la_ruta(render):
         responder({ antes });
     """)
     assert resultado == {"antes": None}
+
+
+def test_se_puede_escribir_la_hora_sin_que_el_campo_se_corrija_a_medias(render):
+    """Al teclear «18:30», el 1 vale por las 01:xx, que ya pasó: si el campo se
+    corrige ahí, se borra lo escrito."""
+    resultado = render(ELEGIR_RUTA + """
+        cambiar(selectorModoHora, "salir");
+        await esperarA(() => pedidas().some((u) => u.searchParams.has("para")));
+        const antes = pedidas().length;
+        inputHoraRuta.focus();
+        const aMedias = "2020-01-01T01:30";
+        for (let i = 0; i < 4; i++) cambiar(inputHoraRuta, aMedias);
+        const enElMomento = pedidas().length - antes;
+        await esperarA(() => pedidas().length > antes);
+        const escribiendo = inputHoraRuta.value === aMedias;
+        inputHoraRuta.blur();
+        inputHoraRuta.dispatchEvent(new Event("blur"));
+        responder({ enElMomento, escribiendo, alSalir: inputHoraRuta.value === limitesDeHora().desde });
+    """)
+    assert resultado == {"enElMomento": 0, "escribiendo": True, "alSalir": True}
