@@ -51,3 +51,15 @@ def test_se_ve_como_metro_ligero_y_entra_en_el_planificador(render):
     assert resultado["enElPlanificador"]
     # Decisión de la autora: sin chip propio, sale con el de Metro.
     assert resultado["pasaElFiltroMetro"]
+
+
+def test_los_tiempos_de_horario_se_dicen(render):
+    """La ML1 sale del horario cuando el CRTM no da sus tiempos."""
+    resultado = render("""
+        const tarjeta = (programado) =>
+            crearTarjetaLlegada({ etiqueta: "ML1", destino: "Las Tablas", tiempos: [300], programado }).textContent;
+        responder({ horario: tarjeta(true), enVivo: tarjeta(undefined) });
+    """)
+
+    assert "Según horario" in resultado["horario"]
+    assert "Según horario" not in resultado["enVivo"]

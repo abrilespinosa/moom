@@ -61,6 +61,7 @@ function pintarFrescura() {
 //   color       fondo del distintivo en hexadecimal sin "#", opcional:
 //               si no se pasa, se queda el azul de la EMT que define el CSS
 //   colorTexto  color del número, para que se lea sobre ese fondo
+//   programado  los tiempos son del horario, no de la red en vivo: se dice
 // --- LÍNEAS FAVORITAS DENTRO DE UNA PARADA ---
 //
 // La estrella de cada tarjeta de llegada. En una parada por la que pasan
@@ -99,6 +100,7 @@ function crearTarjetaLlegada({
   color,
   colorTexto,
   idLinea = null,
+  programado = false,
 }) {
   const item = document.createElement("li");
   item.className = "tarjeta-bus";
@@ -153,6 +155,7 @@ function crearTarjetaLlegada({
           ? `<div class="tarjeta-tiempos"><span class="tiempos-luego">${t("llegadas.luego")}</span>${tiemposSecundarios}</div>`
           : ""
       }
+      ${programado ? `<div class="tarjeta-tiempos"><span class="nota-cercanias">${t("cercanias.programado")}</span></div>` : ""}
     </div>
   `;
 
@@ -333,6 +336,7 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
         colorTexto: linea?.color_texto ?? colorPorDefecto?.colorTexto,
         // Solo en interurbano: Metro no tiene trazado por calles.
         idLinea: linea ? null : idDeLineaDeBus("CRTM", tarjeta.codLine),
+        programado: tarjeta.programado,
       })
     );
   });

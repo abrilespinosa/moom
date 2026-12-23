@@ -2,7 +2,6 @@
 El planificador multimodal (/ruta). Cómo funciona: docs/planificador.md.
 """
 
-import calendar
 import datetime
 import time
 import unicodedata
@@ -14,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from backend import bicimad_client, emt_client
 from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
+from backend.comun import medianoche_de_madrid as _medianoche_de_madrid
 from backend.endpoints.cercanias import retraso_de
 from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
@@ -120,22 +120,6 @@ def _en_vivo_con_plazo(tareas, plazo=PLAZO_EN_VIVO):
     ejecutor.shutdown(wait=False, cancel_futures=True)
     resultados = [f.result() if f.done() and not f.exception() else None for f in futuros]
     return resultados, bool(sin_acabar)
-
-
-def _medianoche_de_madrid(dia):
-    """Las 00:00 de `dia` en Madrid, en epoch, sin tzdata (no está en Vercel).
-
-    Regla de la UE: hora de verano (UTC+2) desde el último domingo de marzo
-    hasta el último de octubre, cambiando a la 01:00 UTC; a medianoche del
-    domingo de marzo aún es invierno y a la del de octubre aún es verano.
-    El test la compara día a día con zoneinfo.
-    """
-    def ultimo_domingo(mes):
-        fin = datetime.date(dia.year, mes, 31)
-        return fin - datetime.timedelta(days=(fin.weekday() + 1) % 7)
-
-    verano = ultimo_domingo(3) < dia <= ultimo_domingo(10)
-    return calendar.timegm(dia.timetuple()) - (7200 if verano else 3600)
 
 
 @lru_cache(maxsize=4)
