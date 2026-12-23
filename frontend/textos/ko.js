@@ -190,6 +190,15 @@ TEXTOS.ko = {
   "tarifa.dias": "일수",
   "tarifa.region": "전체 지역",
   "tarifa.ninos": "만 11세 미만 반값",
+  "tarifa.entreMunicipios": "시 간 이동",
+  "tarifa.dentroMunicipio": "같은 시 안에서",
+  "tarifa.suplemento": "공항 추가 요금",
+  "tarifa.suplementoNota": "승차권에 추가. 정기권이나 관광권은 필요 없음",
+  "tarifa.expresNota": "정기권과 관광권으로 이용할 수 없음",
+  "tarifa.tarjetas": "카드",
+  "tarifa.multiNota": "Metro 승차권 및 10회권용",
+  "tarifa.conTarjeta": "무제한 이용, 카드 포함",
+  "tarifa.azulNota": "조건에 맞는 마드리드 거주자만",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong>는 역별 엘리베이터 또는 경사로 유무를 확인하고 이를 기준으로 검색할 수 있습니다. 전체 242개 역 중 166개 역이 해당하며 나머지는 공식 목록에 없습니다.</p>
     <p><strong>Cercanías</strong>의 전체 95개 역 중 41개 역이 Renfe 공식 노선도와 공개 데이터 모두에서 교통약자 이용 가능 역으로 표시됩니다. 역은 이용할 수 있어도 일부 열차는 이용하기 어려울 수 있으며, 이 경우 역 상세 정보에 표시됩니다.</p>

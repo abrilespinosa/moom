@@ -208,6 +208,15 @@ TEXTOS.fr = {
   "tarifa.dias": "Jours",
   "tarifa.region": "Toute la région",
   "tarifa.ninos": "Moitié prix pour les moins de 11 ans",
+  "tarifa.entreMunicipios": "entre communes",
+  "tarifa.dentroMunicipio": "dans une même commune",
+  "tarifa.suplemento": "Supplément aéroport",
+  "tarifa.suplementoNota": "s’ajoute au billet ; inutile avec un abonnement ou un billet touristique",
+  "tarifa.expresNota": "non compris dans l’abonnement ni le billet touristique",
+  "tarifa.tarjetas": "Cartes",
+  "tarifa.multiNota": "pour les billets de Metro et de dix trajets",
+  "tarifa.conTarjeta": "Trajets illimités, carte comprise",
+  "tarifa.azulNota": "réservée aux habitants de Madrid remplissant les conditions",
   "info.accesibilidad.html": `
     <p>Dans le <strong>Metro</strong>, chaque station indique si elle a un ascenseur ou une rampe, et vous pouvez filtrer selon ce critère. C’est le cas de 166 sur 242 ; les autres ne figurent pas sur la liste officielle.</p>
     <p>Pour les <strong>Cercanías</strong>, 41 stations sur 95 : celles que le plan officiel de la Renfe et ses données ouvertes indiquent toutes deux comme accessibles. Certaines le sont, mais pas tous leurs trains, et la fiche le précise.</p>

@@ -190,6 +190,15 @@ TEXTOS.hu = {
   "tarifa.dias": "Napok",
   "tarifa.region": "Az egész régió",
   "tarifa.ninos": "11 év alatt féláron",
+  "tarifa.entreMunicipios": "települések között",
+  "tarifa.dentroMunicipio": "egy településen belül",
+  "tarifa.suplemento": "Repülőtéri pótdíj",
+  "tarifa.suplementoNota": "a jegyhez adódik; bérlettel vagy turistajeggyel nem kell",
+  "tarifa.expresNota": "a bérlet és a turistajegy nem érvényes rá",
+  "tarifa.tarjetas": "Kártyák",
+  "tarifa.multiNota": "Metro- és tízutas jegyekhez",
+  "tarifa.conTarjeta": "Korlátlan utazás, kártyával együtt",
+  "tarifa.azulNota": "csak a feltételeknek megfelelő madridi lakosoknak",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong> minden állomásánál látható, hogy van-e lift vagy rámpa, és erre szűrni is lehet. A 242 állomásból 166 ilyen; a többi nem szerepel a hivatalos listán.</p>
     <p>A <strong>Cercanías</strong> 95 állomásából 41 akadálymentes: azok, amelyeket a Renfe hivatalos térképe és nyílt adatai is annak jelölnek. Néhol az állomás akadálymentes, de nem minden vonat az; ezt az állomás adatlapja jelzi.</p>

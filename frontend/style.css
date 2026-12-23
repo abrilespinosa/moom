@@ -3039,8 +3039,8 @@ body {
   padding: 12px 14px;
 }
 
-/* La Tarjeta Azul, detrás de la caja del abono. */
-.tarifa-caja + .lista-tarifas {
+/* La Tarjeta Azul, detrás del abono. */
+.lista-tarifas + .lista-tarifas {
   margin-top: 8px;
 }
 
@@ -3055,12 +3055,12 @@ body {
   border-top: 1px solid var(--gris-superficie);
 }
 
-/* Hueco para dos teselas siempre: así los nombres quedan en columna. */
+/* Dos redes, una sobre otra: en fila dejaban un hueco en las demás. */
 .tarifa-redes {
   display: flex;
+  flex-direction: column;
   flex-shrink: 0;
   gap: 4px;
-  width: 56px;
 }
 
 /* El canto, por la tesela de Metro: casi negra, en oscuro no se veía. */
@@ -3075,6 +3075,7 @@ body {
   flex: 1;
   min-width: 0;
   hyphens: auto;
+  hyphenate-limit-chars: 12; /* solo las que no caben: partía «billete» */
   overflow-wrap: break-word;
   font-size: var(--texto-m);
   color: var(--texto);
@@ -3103,67 +3104,38 @@ body {
   text-align: end;
 }
 
-.tarifa-edades,
-.tarifa-zonas {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  list-style: none;
-  margin: 8px 0 12px;
-  padding: 0;
-  text-align: center;
+.tarifa-grupo + .tarifa-nota {
+  margin: -5px 0 8px;
 }
 
-.tarifa-edades li {
-  padding: 9px 4px;
-  border-radius: var(--radio-pequeno);
-  background: var(--gris-superficie);
-  font-size: var(--texto-s);
-  color: var(--texto);
-  hyphens: auto;
-  overflow-wrap: anywhere;
-}
-
-.tarifa-edades .tarifa-precio {
-  white-space: nowrap;
-}
-
-.tarifa-edades .gratis {
-  background: var(--verde-suave);
-}
-
-.tarifa-edades .gratis strong {
+.tarifa > .gratis {
+  max-width: none;
+  font-size: var(--texto-m);
   color: var(--verde-texto);
 }
 
-/* El mismo fondo en la edad y en el rótulo de sus zonas: van juntos. */
-.tarifa-edades .por-zona,
-p.tarifa-rango {
-  background: var(--acento-tenue);
-}
-
+/* Mismo ancho en las cuatro edades, para que lo demás quede en columna. */
 .tarifa-rango {
-  display: block;
+  flex-shrink: 0;
+  min-width: 50px;
   font-size: var(--texto-m);
   font-weight: 600;
   color: var(--texto);
 }
 
-p.tarifa-rango {
-  width: fit-content;
-  margin: 0;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: var(--texto-s);
-}
-
-.tarifa-edades .tarifa-nota {
-  font-size: var(--texto-xs);
+.tarifa:has(.tarifa-zonas) {
+  flex-wrap: wrap;
 }
 
 .tarifa-zonas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px 6px;
-  margin-bottom: 4px;
+  flex-basis: 100%;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  text-align: center;
 }
 
 .tarifa-zonas .tarifa-precio {

@@ -190,6 +190,15 @@ TEXTOS.pl = {
   "tarifa.dias": "Dni",
   "tarifa.region": "Cały region",
   "tarifa.ninos": "Dzieci poniżej 11 lat za pół ceny",
+  "tarifa.entreMunicipios": "między gminami",
+  "tarifa.dentroMunicipio": "w obrębie gminy",
+  "tarifa.suplemento": "Dopłata lotniskowa",
+  "tarifa.suplementoNota": "doliczana do biletu; zbędna z biletem 30-dniowym lub turystycznym",
+  "tarifa.expresNota": "nie obejmuje go bilet 30-dniowy ani turystyczny",
+  "tarifa.tarjetas": "Karty",
+  "tarifa.multiNota": "na bilety Metro i dziesięcioprzejazdowe",
+  "tarifa.conTarjeta": "Przejazdy bez limitu, karta w cenie",
+  "tarifa.azulNota": "tylko dla mieszkańców Madrytu spełniających warunki",
   "info.accesibilidad.html": `
     <p>W <strong>Metro</strong> można sprawdzić, czy stacja ma windę lub pochylnię, i użyć tego kryterium w filtrze. Dotyczy to 166 z 242 stacji. Pozostałych nie ma na oficjalnej liście.</p>
     <p>W <strong>Cercanías</strong> 41 z 95 stacji oznaczono jako dostępne zarówno na oficjalnej mapie Renfe, jak i w otwartych danych. Na niektórych dostępnych stacjach nie wszystkie pociągi są dostępne. Informację o tym znajdziesz w szczegółach stacji.</p>

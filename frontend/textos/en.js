@@ -208,6 +208,15 @@ TEXTOS.en = {
   "tarifa.dias": "Days",
   "tarifa.region": "Whole region",
   "tarifa.ninos": "Half price for children under 11",
+  "tarifa.entreMunicipios": "between towns",
+  "tarifa.dentroMunicipio": "within one town",
+  "tarifa.suplemento": "Airport supplement",
+  "tarifa.suplementoNota": "added to your ticket; not needed with a pass or tourist ticket",
+  "tarifa.expresNota": "not covered by the pass or the tourist ticket",
+  "tarifa.tarjetas": "Cards",
+  "tarifa.multiNota": "for Metro and ten-trip tickets",
+  "tarifa.conTarjeta": "Unlimited travel, card included",
+  "tarifa.azulNota": "only for Madrid residents who qualify",
   "info.accesibilidad.html": `
     <p>On the <strong>Metro</strong>, every station states whether it has a lift or ramp, and you can filter by it. That's 166 of 242; the rest aren't on the official list.</p>
     <p>On <strong>Cercanías</strong>, 41 of 95 stations: those marked accessible on the official Renfe map and in its open data too. Some are, but not all their trains, and the station card says so.</p>

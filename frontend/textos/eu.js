@@ -190,6 +190,15 @@ TEXTOS.eu = {
   "tarifa.dias": "Egunak",
   "tarifa.region": "Eskualde osoa",
   "tarifa.ninos": "11 urtetik beherakoek, prezio erdia",
+  "tarifa.entreMunicipios": "udalerrien artean",
+  "tarifa.dentroMunicipio": "udalerri baten barruan",
+  "tarifa.suplemento": "Aireportuko gehigarria",
+  "tarifa.suplementoNota": "txartelari gehitzen zaio; ez da behar abonuarekin edo txartel turistikoarekin",
+  "tarifa.expresNota": "ez dago abonuan ez txartel turistikoan sartuta",
+  "tarifa.tarjetas": "Txartelak",
+  "tarifa.multiNota": "Metroko eta hamar bidaiako txarteletarako",
+  "tarifa.conTarjeta": "Bidaia mugagabeak, txartela barne",
+  "tarifa.azulNota": "baldintzak betetzen dituzten Madrilgo bizilagunentzat soilik",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> sarean geltoki bakoitzak igogailua edo arrapala duen ikus daiteke, eta horren arabera iragazi. 242 geltokietatik 166 dira. Gainerakoak ez daude zerrenda ofizialean.</p>
     <p><strong>Cercanías</strong> sarean 95 geltokietatik 41 ageri dira irisgarri gisa, bai Renferen mapa ofizialean, bai haren datu irekietan. Geltoki irisgarri batzuetan tren guztiak ez dira irisgarriak; geltokiaren fitxan adierazten da.</p>

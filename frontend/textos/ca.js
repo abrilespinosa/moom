@@ -190,6 +190,15 @@ TEXTOS.ca = {
   "tarifa.dias": "Dies",
   "tarifa.region": "Tota la regió",
   "tarifa.ninos": "Menors d’11 anys, a meitat de preu",
+  "tarifa.entreMunicipios": "entre municipis",
+  "tarifa.dentroMunicipio": "dins d’un municipi",
+  "tarifa.suplemento": "Suplement d’aeroport",
+  "tarifa.suplementoNota": "se suma al bitllet; no cal amb abonament ni bitllet turístic",
+  "tarifa.expresNota": "no entra en l’abonament ni en el bitllet turístic",
+  "tarifa.tarjetas": "Targetes",
+  "tarifa.multiNota": "per a bitllets de Metro i de deu viatges",
+  "tarifa.conTarjeta": "Viatges il·limitats, targeta inclosa",
+  "tarifa.azulNota": "només per a veïns de Madrid que compleixen els requisits",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong>, pots comprovar si una estació té ascensor o rampa i filtrar les estacions amb aquest criteri. En són 166 de 242. La resta no consta a la llista oficial.</p>
     <p>A <strong>Cercanías</strong>, 41 de 95 estacions són accessibles tant segons el plànol oficial de Renfe com segons les seves dades obertes. En algunes estacions accessibles no tots els trens ho són, i la fitxa ho indica.</p>

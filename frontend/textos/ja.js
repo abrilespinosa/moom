@@ -185,11 +185,20 @@ TEXTOS.ja = {
   "info.vigencia": ({ ano }) => `${ano}年1月1日からの運賃`,
   "tarifa.edad": "歳",
   "tarifa.segunZona": "ゾーンによる",
-  "tarifa.ilimitados": "回数制限なし",
+  "tarifa.ilimitados": "回数の上限なし",
   "tarifa.turistico": "観光きっぷ",
   "tarifa.dias": "日数",
   "tarifa.region": "州内全域",
   "tarifa.ninos": "11歳未満：−50%",
+  "tarifa.entreMunicipios": "別の市へ",
+  "tarifa.dentroMunicipio": "同じ市の中",
+  "tarifa.suplemento": "Aeropuerto追加料金",
+  "tarifa.suplementoNota": "きっぷに追加。定期券・観光きっぷでは不要",
+  "tarifa.expresNota": "定期券・観光きっぷでは利用できません",
+  "tarifa.tarjetas": "カード",
+  "tarifa.multiNota": "Metroのきっぷと10回券用",
+  "tarifa.conTarjeta": "回数の上限なし、カード込み",
+  "tarifa.azulNota": "条件に合うマドリード在住者のみ",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong>の駅ではエレベーターやスロープの有無を確認でき、絞り込みも可能です。242駅中166駅が該当し、残りは公式リストに掲載されていません。</p>
     <p><strong>Cercanías</strong>の95駅のうち、Renfeの公式路線図と公開データの両方でバリアフリーとされているのは41駅です。駅が対応していても一部の列車が対応していない場合は、駅の詳細に記載しています。</p>

@@ -207,6 +207,15 @@ TEXTOS.de = {
   "tarifa.dias": "Tage",
   "tarifa.region": "Ganze Region",
   "tarifa.ninos": "Halber Preis für Kinder unter 11 Jahren",
+  "tarifa.entreMunicipios": "zwischen Gemeinden",
+  "tarifa.dentroMunicipio": "innerhalb einer Gemeinde",
+  "tarifa.suplemento": "Flughafenzuschlag",
+  "tarifa.suplementoNota": "zusätzlich zum Ticket; entfällt mit Abo oder Touristenticket",
+  "tarifa.expresNota": "nicht im Abo oder Touristenticket enthalten",
+  "tarifa.tarjetas": "Karten",
+  "tarifa.multiNota": "für Metro- und Zehnertickets",
+  "tarifa.conTarjeta": "Unbegrenzte Fahrten, Karte inklusive",
+  "tarifa.azulNota": "nur für Einwohner Madrids, die die Bedingungen erfüllen",
   "info.accesibilidad.html": `
     <p>Bei der <strong>Metro</strong> kannst du sehen, ob eine Station einen Aufzug oder eine Rampe hat, und danach filtern. Das gilt für 166 von 242 Stationen. Die übrigen stehen nicht auf der offiziellen Liste.</p>
     <p>Bei <strong>Cercanías</strong> sind 41 von 95 Stationen sowohl im offiziellen Renfe-Plan als auch in den offenen Daten als barrierefrei gekennzeichnet. Wo die Station barrierefrei ist, aber nicht jeder Zug, steht das auf der Stationskarte.</p>

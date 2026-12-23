@@ -190,6 +190,15 @@ TEXTOS.fi = {
   "tarifa.dias": "Päivät",
   "tarifa.region": "Koko alue",
   "tarifa.ninos": "Alle 11-vuotiaat puoleen hintaan",
+  "tarifa.entreMunicipios": "kuntien välillä",
+  "tarifa.dentroMunicipio": "yhden kunnan sisällä",
+  "tarifa.suplemento": "Lentokenttälisä",
+  "tarifa.suplementoNota": "lisätään lippuun; ei tarvita 30 päivän lipun tai turistilipun kanssa",
+  "tarifa.expresNota": "ei sisälly 30 päivän lippuun eikä turistilippuun",
+  "tarifa.tarjetas": "Kortit",
+  "tarifa.multiNota": "Metro- ja kymmenen matkan lippuja varten",
+  "tarifa.conTarjeta": "Rajattomasti matkoja, kortti sisältyy",
+  "tarifa.azulNota": "vain ehdot täyttäville Madridin asukkaille",
   "info.accesibilidad.html": `
     <p><strong>Metron</strong> jokaisen aseman kohdalla kerrotaan, onko siellä hissi tai luiska, ja asemia voi suodattaa sen mukaan. Niitä on 166 kaikkiaan 242 asemasta; muut eivät ole virallisessa luettelossa.</p>
     <p><strong>Cercanías-verkossa</strong> niitä on 41 kaikkiaan 95 asemasta: ne, jotka on merkitty esteettömiksi sekä Renfen virallisessa kartassa että sen avoimissa tiedoissa. Joillakin asemilla kaikki junat eivät ole esteettömiä, ja se kerrotaan aseman kortissa.</p>

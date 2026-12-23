@@ -190,6 +190,15 @@ TEXTOS.nl = {
   "tarifa.dias": "Dagen",
   "tarifa.region": "Hele regio",
   "tarifa.ninos": "Halve prijs voor kinderen onder 11 jaar",
+  "tarifa.entreMunicipios": "tussen gemeenten",
+  "tarifa.dentroMunicipio": "binnen één gemeente",
+  "tarifa.suplemento": "Luchthaventoeslag",
+  "tarifa.suplementoNota": "komt bij het kaartje; niet nodig met abonnement of toeristenkaart",
+  "tarifa.expresNota": "niet inbegrepen in abonnement of toeristenkaart",
+  "tarifa.tarjetas": "Kaarten",
+  "tarifa.multiNota": "voor Metro- en tienrittenkaartjes",
+  "tarifa.conTarjeta": "Onbeperkt reizen, kaart inbegrepen",
+  "tarifa.azulNota": "alleen voor inwoners van Madrid die voldoen aan de voorwaarden",
   "info.accesibilidad.html": `
     <p>Bij <strong>Metro</strong> kun je per station zien of er een lift of hellingbaan is en daarop filteren. Dit geldt voor 166 van de 242 stations. De overige staan niet op de officiële lijst.</p>
     <p>Bij <strong>Cercanías</strong> zijn 41 van de 95 stations zowel op de officiële kaart van Renfe als in de open data als toegankelijk aangegeven. Op sommige toegankelijke stations zijn niet alle treinen toegankelijk. Dat staat bij de stationsinformatie.</p>

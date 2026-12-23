@@ -190,6 +190,15 @@ TEXTOS.gl = {
   "tarifa.dias": "Días",
   "tarifa.region": "Toda a rexión",
   "tarifa.ninos": "Menores de 11 anos, a metade de prezo",
+  "tarifa.entreMunicipios": "entre concellos",
+  "tarifa.dentroMunicipio": "dentro dun concello",
+  "tarifa.suplemento": "Suplemento de aeroporto",
+  "tarifa.suplementoNota": "súmase ao billete; non fai falta con abono nin billete turístico",
+  "tarifa.expresNota": "non entra no abono nin no billete turístico",
+  "tarifa.tarjetas": "Tarxetas",
+  "tarifa.multiNota": "para billetes de Metro e de dez viaxes",
+  "tarifa.conTarjeta": "Viaxes ilimitadas, tarxeta incluída",
+  "tarifa.azulNota": "só para veciños de Madrid que cumpren os requisitos",
   "info.accesibilidad.html": `
     <p>En <strong>Metro</strong>, podes ver se cada estación ten ascensor ou rampla e filtrar con ese criterio. Son 166 de 242. As demais non aparecen na lista oficial.</p>
     <p>En <strong>Cercanías</strong>, 41 de 95 estacións aparecen como accesibles tanto no mapa oficial de Renfe como nos datos abertos. Nalgunhas estacións accesibles, non todos os trens o son. A ficha indícao.</p>

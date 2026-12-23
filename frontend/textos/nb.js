@@ -190,6 +190,15 @@ TEXTOS.nb = {
   "tarifa.dias": "Dager",
   "tarifa.region": "Hele regionen",
   "tarifa.ninos": "Halv pris for barn under 11 år",
+  "tarifa.entreMunicipios": "mellom kommuner",
+  "tarifa.dentroMunicipio": "innenfor én kommune",
+  "tarifa.suplemento": "Flyplasstillegg",
+  "tarifa.suplementoNota": "kommer i tillegg til billetten; trengs ikke med 30-dagerskort eller turistbillett",
+  "tarifa.expresNota": "ikke inkludert i 30-dagerskortet eller turistbilletten",
+  "tarifa.tarjetas": "Kort",
+  "tarifa.multiNota": "for Metro- og titurbilletter",
+  "tarifa.conTarjeta": "Ubegrenset reising, kort inkludert",
+  "tarifa.azulNota": "bare for innbyggere i Madrid som oppfyller vilkårene",
   "info.accesibilidad.html": `
     <p>I <strong>Metro</strong> står det ved hver stasjon om den har heis eller rampe, og du kan filtrere etter det. Det gjelder 166 av 242; resten står ikke på den offisielle listen.</p>
     <p>I <strong>Cercanías</strong> er det 41 av 95 stasjoner: de som er merket som tilgjengelige både på det offisielle kartet til Renfe og i Renfes åpne data. Noen stasjoner er tilgjengelige uten at alle togene er det, og det står på stasjonskortet.</p>

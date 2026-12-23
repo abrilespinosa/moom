@@ -202,6 +202,15 @@ TEXTOS["zh-Hans"] = {
   "tarifa.dias": "天数",
   "tarifa.region": "整个地区",
   "tarifa.ninos": "11 岁以下：−50%",
+  "tarifa.entreMunicipios": "跨市镇",
+  "tarifa.dentroMunicipio": "同一市镇内",
+  "tarifa.suplemento": "Aeropuerto 附加费",
+  "tarifa.suplementoNota": "另外加在车票上，持通票或旅游票不需要",
+  "tarifa.expresNota": "通票和旅游票不包括",
+  "tarifa.tarjetas": "Tarjetas",
+  "tarifa.multiNota": "用于 Metro 车票和十次票",
+  "tarifa.conTarjeta": "不限次数，包括 Tarjeta",
+  "tarifa.azulNota": "只限符合条件的马德里本地人",
   "info.accesibilidad.html": `
     <p>在 <strong>Metro</strong> 中，你可以查看各站是否设有电梯或坡道，并按此筛选。242 个车站中有 166 个符合条件，其余车站未列入官方名单。</p>
     <p><strong>Cercanías</strong> 的 95 个车站中，有 41 个在 Renfe 官方线路图和开放数据中均标为无障碍。部分车站提供无障碍设施，但并非所有列车都提供，站点详情会注明这一点。</p>

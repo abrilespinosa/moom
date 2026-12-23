@@ -190,6 +190,15 @@ TEXTOS.ro = {
   "tarifa.dias": "Zile",
   "tarifa.region": "Toată regiunea",
   "tarifa.ninos": "Jumătate de preț pentru copiii sub 11 ani",
+  "tarifa.entreMunicipios": "între localități",
+  "tarifa.dentroMunicipio": "în aceeași localitate",
+  "tarifa.suplemento": "Supliment pentru aeroport",
+  "tarifa.suplementoNota": "se adaugă la bilet; nu este necesar cu abonament sau bilet turistic",
+  "tarifa.expresNota": "nu este inclus în abonament sau în biletul turistic",
+  "tarifa.tarjetas": "Carduri",
+  "tarifa.multiNota": "pentru bilete de Metro și de zece călătorii",
+  "tarifa.conTarjeta": "Călătorii nelimitate, card inclus",
+  "tarifa.azulNota": "doar pentru locuitorii Madridului care îndeplinesc condițiile",
   "info.accesibilidad.html": `
     <p>La <strong>Metro</strong>, poți verifica dacă o stație are lift sau rampă și poți filtra după acest criteriu. Este cazul a 166 dintre cele 242 de stații. Celelalte nu apar pe lista oficială.</p>
     <p>La <strong>Cercanías</strong>, 41 dintre cele 95 de stații sunt marcate ca accesibile atât pe harta oficială Renfe, cât și în datele deschise. În unele stații accesibile, nu toate trenurile sunt accesibile. Detaliile stației precizează acest lucru.</p>

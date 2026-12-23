@@ -190,6 +190,15 @@ TEXTOS.pt = {
   "tarifa.dias": "Dias",
   "tarifa.region": "Toda a região",
   "tarifa.ninos": "Metade do preço para menores de 11 anos",
+  "tarifa.entreMunicipios": "entre municípios",
+  "tarifa.dentroMunicipio": "dentro de um município",
+  "tarifa.suplemento": "Suplemento de aeroporto",
+  "tarifa.suplementoNota": "soma-se ao bilhete; não é preciso com passe ou bilhete turístico",
+  "tarifa.expresNota": "não incluído no passe nem no bilhete turístico",
+  "tarifa.tarjetas": "Cartões",
+  "tarifa.multiNota": "para bilhetes de Metro e de dez viagens",
+  "tarifa.conTarjeta": "Viagens ilimitadas, cartão incluído",
+  "tarifa.azulNota": "só para residentes em Madrid que cumpram os requisitos",
   "info.accesibilidad.html": `
     <p>No <strong>Metro</strong>, cada estação indica se tem elevador ou rampa e podes filtrar por esse critério. São 166 de 242. As restantes não constam da lista oficial.</p>
     <p>Na <strong>Cercanías</strong>, 41 das 95 estações são acessíveis, segundo o mapa oficial e os dados abertos da Renfe. Em algumas estações acessíveis nem todos os comboios o são. A ficha indica esses casos.</p>

@@ -104,7 +104,7 @@ def test_los_precios_son_los_del_ano_y_lo_dicen(render, ano, metro):
         const filas = [...document.querySelectorAll(".tarifa")];
         responder({{
           vigencia: texto(document.querySelector(".informacion-vigencia")),
-          precios: [...document.querySelectorAll(".tarifa-precio")].map(texto),
+          precios: [...document.querySelectorAll(".tarifa-precio:not(.gratis)")].map(texto),
           metro: filas.filter((f) => f.textContent.includes("Metro, zona A"))
                       .map((f) => texto(f.querySelector(".tarifa-precio"))),
           zonas: [...document.querySelectorAll(".tarifa-zonas li")].map(texto),
@@ -121,6 +121,28 @@ def test_los_precios_son_los_del_ano_y_lo_dicen(render, ano, metro):
     # El boletín de 2026 no es la fuente de los precios de 2027.
     assert resultado["enlaceBocm"] is (ano == 2026)
     assert not resultado["desborda"]
+
+
+def test_los_precios_con_letra_pequena_la_cuentan(render):
+    """
+    Cotejado con el CRTM el 2026-12-23. Sin esto, quien va al aeropuerto en
+    Metro no contaba con 3 € y los gratuitos parecían valer hasta Toledo.
+    """
+    filas = render("""
+        document.getElementById("boton-informacion").click();
+        await esperarA(() => vistaVisible() === "vista-informacion");
+        responder([...document.querySelectorAll(".tarifa")]
+          .map((f) => f.textContent.replace(/\\u00a0/g, " ").trim()));
+    """)
+
+    def fila(texto):
+        return [f for f in filas if texto in f]
+
+    assert any("entre municipios" in f and "3,00 €" in f for f in fila("Autobús interurbano"))
+    assert any("dentro de un municipio" in f and "1,50 €" in f for f in fila("Autobús interurbano"))
+    assert "3,00 €" in fila("Suplemento de aeropuerto")[0]
+    assert "no entra en el abono" in fila("Exprés Aeropuerto")[0]
+    assert fila("0–14") == ["0–14A – C2Gratis"] and fila("65+") == ["65+A – C2Gratis"]
 
 
 def test_volver_regresa_a_donde_se_estaba(render):

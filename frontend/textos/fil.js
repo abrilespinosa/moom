@@ -207,6 +207,15 @@ TEXTOS.fil = {
   "tarifa.dias": "Araw",
   "tarifa.region": "Buong rehiyon",
   "tarifa.ninos": "Kalahating presyo para sa wala pang 11 taong gulang",
+  "tarifa.entreMunicipios": "sa pagitan ng mga bayan",
+  "tarifa.dentroMunicipio": "sa loob ng isang bayan",
+  "tarifa.suplemento": "Dagdag-bayad sa airport",
+  "tarifa.suplementoNota": "idinadagdag sa tiket; hindi kailangan kung may pass o tiket para sa turista",
+  "tarifa.expresNota": "hindi sakop ng pass o ng tiket para sa turista",
+  "tarifa.tarjetas": "Mga card",
+  "tarifa.multiNota": "para sa tiket ng Metro at sampung biyahe",
+  "tarifa.conTarjeta": "Walang limitasyong biyahe, kasama ang card",
+  "tarifa.azulNota": "para lang sa mga residente ng Madrid na kuwalipikado",
   "info.accesibilidad.html": `
     <p>Sa <strong>Metro</strong>, nakasaad sa bawat istasyon kung may elevator o rampa ito, at puwede kang mag-filter ayon dito. 166 sa 242 ang mayroon; wala sa opisyal na listahan ang iba.</p>
     <p>Sa <strong>Cercanías</strong>, 41 sa 95 na istasyon: ang mga nakamarkang accessible sa opisyal na mapa ng Renfe at sa open data nito. May ilang accessible, pero hindi lahat ng tren nila, at sinasabi iyon ng card ng istasyon.</p>

@@ -190,6 +190,15 @@ TEXTOS.tr = {
   "tarifa.dias": "Gün",
   "tarifa.region": "Tüm bölge",
   "tarifa.ninos": "11 yaşından küçükler yarı fiyat",
+  "tarifa.entreMunicipios": "belediyeler arasında",
+  "tarifa.dentroMunicipio": "tek belediye içinde",
+  "tarifa.suplemento": "Havalimanı ek ücreti",
+  "tarifa.suplementoNota": "bilete eklenir; abonman veya turist biletiyle gerekmez",
+  "tarifa.expresNota": "abonmana ve turist biletine dahil değildir",
+  "tarifa.tarjetas": "Kartlar",
+  "tarifa.multiNota": "Metro ve on yolculuk biletleri için",
+  "tarifa.conTarjeta": "Sınırsız yolculuk, kart dahil",
+  "tarifa.azulNota": "yalnızca koşulları karşılayan Madrid sakinleri için",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> istasyonlarının her birinde asansör veya rampa olup olmadığı belirtilir ve buna göre filtreleme yapılabilir. 242 istasyonun 166’sında var; diğerleri resmî listede yer almıyor.</p>
     <p><strong>Cercanías</strong> ağında 95 istasyonun 41’i erişilebilir: hem Renfe’nin resmî haritasında hem de açık verilerinde böyle işaretlenenler. Bazılarında istasyon erişilebilir ama trenlerin hepsi değil; istasyon kartı bunu belirtir.</p>

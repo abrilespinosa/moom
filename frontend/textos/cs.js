@@ -190,6 +190,15 @@ TEXTOS.cs = {
   "tarifa.dias": "Dny",
   "tarifa.region": "Celý region",
   "tarifa.ninos": "Děti do 11 let za polovinu",
+  "tarifa.entreMunicipios": "mezi obcemi",
+  "tarifa.dentroMunicipio": "v rámci jedné obce",
+  "tarifa.suplemento": "Letištní příplatek",
+  "tarifa.suplementoNota": "připočítá se k jízdence; s 30denní nebo turistickou jízdenkou není potřeba",
+  "tarifa.expresNota": "neplatí v něm 30denní ani turistická jízdenka",
+  "tarifa.tarjetas": "Karty",
+  "tarifa.multiNota": "na jízdenky na Metro a na deset jízd",
+  "tarifa.conTarjeta": "Neomezené jízdy, karta v ceně",
+  "tarifa.azulNota": "jen pro obyvatele Madridu, kteří splňují podmínky",
   "info.accesibilidad.html": `
     <p>V síti <strong>Metro</strong> je u každé stanice uvedeno, zda má výtah nebo rampu, a lze podle toho filtrovat. Je jich 166 z 242; ostatní v oficiálním seznamu nejsou.</p>
     <p>V síti <strong>Cercanías</strong> je to 41 z 95 stanic: ty, které jako bezbariérové uvádí oficiální mapa Renfe i její otevřená data. Někde je bezbariérová stanice, ale ne všechny vlaky, a karta stanice to uvádí.</p>
