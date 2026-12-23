@@ -23,7 +23,6 @@ TEXTOS.fr = {
   "filtros.cercanias.titulo": "Trains de banlieue Cercanías (Renfe)",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Stations BiciMAD",
-  "accesibles.etiqueta": "Accessibles",
   "accesibles.aria": "N’afficher que les stations de Metro et de Cercanías accessibles",
   "accesibles.titulo": "Seulement les stations de Metro et de Cercanías accessibles",
   "accesibles.nota":
@@ -201,7 +200,6 @@ TEXTOS.fr = {
   "info.accesibilidad": "Accessibilité",
   "info.pestanaNueva": " (s’ouvre dans un nouvel onglet)",
   "info.vigencia": "Prix en vigueur depuis le 1er janvier 2026",
-  "info.web": "Site",
   "info.accesibilidad.html": `
     <p>Dans le <strong>Metro</strong>, chaque station indique si elle a un ascenseur ou une rampe, et vous pouvez filtrer selon ce critère. C’est le cas de 166 sur 242 ; les autres ne figurent pas sur la liste officielle.</p>
     <p>Pour les <strong>Cercanías</strong>, 41 stations sur 95 : celles que le plan officiel de la Renfe et ses données ouvertes indiquent toutes deux comme accessibles. Certaines le sont, mais pas tous leurs trains, et la fiche le précise.</p>
@@ -280,7 +278,6 @@ TEXTOS.fr = {
   "ruta.sinCercanias": "Sans train de banlieue : son horaire n’est pas disponible pour le moment.",
 
   "pie.planos": "Plans et tarifs",
-  "pie.privacidad": "Confidentialité",
   "pie.privacidad.titulo": "Confidentialité et conditions d’utilisation",
   "ajustes.titulo": "Réglages",
   "ajustes.idioma": "Langue",

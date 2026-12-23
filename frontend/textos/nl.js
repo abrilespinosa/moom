@@ -22,7 +22,6 @@ TEXTOS.nl = {
   "filtros.cercanias.titulo": "Cercanías van Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-stations",
-  "accesibles.etiqueta": "Toegankelijk",
   "accesibles.aria": "Toon alleen toegankelijke stations van Metro en Cercanías",
   "accesibles.titulo": "Alleen toegankelijke stations van Metro en Cercanías",
   "accesibles.nota": "Alleen Metro en Cercanías publiceren per station of het toegankelijk is. <strong>Alle stadsbussen van EMT en alle streekbussen zijn toegankelijk</strong>, maar er zijn geen gegevens over de stoeprand en het trottoir bij elke halte.",
@@ -183,7 +182,6 @@ TEXTOS.nl = {
   "info.accesibilidad": "Toegankelijkheid",
   "info.pestanaNueva": " (opent in een nieuw tabblad)",
   "info.vigencia": "Tarieven geldig vanaf 1 januari 2026",
-  "info.web": "Website",
   "info.accesibilidad.html": `
     <p>Bij <strong>Metro</strong> kun je per station zien of er een lift of hellingbaan is en daarop filteren. Dit geldt voor 166 van de 242 stations. De overige staan niet op de officiële lijst.</p>
     <p>Bij <strong>Cercanías</strong> zijn 41 van de 95 stations zowel op de officiële kaart van Renfe als in de open data als toegankelijk aangegeven. Op sommige toegankelijke stations zijn niet alle treinen toegankelijk. Dat staat bij de stationsinformatie.</p>
@@ -259,7 +257,6 @@ TEXTOS.nl = {
   "ruta.afinandoDetalle": "Een route die eerder aankomt, verschijnt bovenaan.",
   "ruta.sinCercanias": "Zonder Cercanías: de dienstregeling is nu niet beschikbaar.",
   "pie.planos": "Kaarten en tarieven",
-  "pie.privacidad": "Privacy",
   "pie.privacidad.titulo": "Privacy en gebruiksvoorwaarden",
   "ajustes.titulo": "Instellingen",
   "ajustes.idioma": "Taal",

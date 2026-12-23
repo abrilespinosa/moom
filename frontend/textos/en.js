@@ -23,7 +23,6 @@ TEXTOS.en = {
   "filtros.cercanias.titulo": "Cercanías commuter rail (Renfe)",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD bike stations",
-  "accesibles.etiqueta": "Step-free",
   "accesibles.aria": "Show only accessible Metro and Cercanías stations",
   "accesibles.titulo": "Only accessible Metro and Cercanías stations",
   "accesibles.nota":
@@ -201,7 +200,6 @@ TEXTOS.en = {
   "info.accesibilidad": "Accessibility",
   "info.pestanaNueva": " (opens in a new tab)",
   "info.vigencia": "Prices in force since 1 January 2026",
-  "info.web": "Web",
   "info.accesibilidad.html": `
     <p>On the <strong>Metro</strong>, every station states whether it has a lift or ramp, and you can filter by it. That's 166 of 242; the rest aren't on the official list.</p>
     <p>On <strong>Cercanías</strong>, 41 of 95 stations: those marked accessible on the official Renfe map and in its open data too. Some are, but not all their trains, and the station card says so.</p>
@@ -280,7 +278,6 @@ TEXTOS.en = {
   "ruta.sinCercanias": "No commuter rail: its timetable isn't available right now.",
 
   "pie.planos": "Maps and fares",
-  "pie.privacidad": "Privacy",
   "pie.privacidad.titulo": "Privacy and terms of use",
   "ajustes.titulo": "Settings",
   "ajustes.idioma": "Language",

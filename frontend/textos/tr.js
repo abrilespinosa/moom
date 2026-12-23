@@ -22,7 +22,6 @@ TEXTOS.tr = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD istasyonları",
-  "accesibles.etiqueta": "Erişilebilir",
   "accesibles.aria": "Yalnızca erişilebilir Metro ve Cercanías istasyonlarını göster",
   "accesibles.titulo": "Yalnızca erişilebilir Metro ve Cercanías istasyonları",
   "accesibles.nota": "Her istasyonun erişilebilir olup olmadığını yalnızca Metro ve Cercanías yayımlıyor. <strong>EMT otobüslerinin ve bölgesel otobüslerin tamamı erişilebilir</strong>, ancak durakların bordür ve kaldırımları hakkında veri yok.",
@@ -183,7 +182,6 @@ TEXTOS.tr = {
   "info.accesibilidad": "Erişilebilirlik",
   "info.pestanaNueva": " (yeni sekmede açılır)",
   "info.vigencia": "1 Ocak 2026’dan itibaren geçerli fiyatlar",
-  "info.web": "Web sitesi",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> istasyonlarının her birinde asansör veya rampa olup olmadığı belirtilir ve buna göre filtreleme yapılabilir. 242 istasyonun 166’sında var; diğerleri resmî listede yer almıyor.</p>
     <p><strong>Cercanías</strong> ağında 95 istasyonun 41’i erişilebilir: hem Renfe’nin resmî haritasında hem de açık verilerinde böyle işaretlenenler. Bazılarında istasyon erişilebilir ama trenlerin hepsi değil; istasyon kartı bunu belirtir.</p>
@@ -259,7 +257,6 @@ TEXTOS.tr = {
   "ruta.afinandoDetalle": "Daha erken varan bir rota varsa ilk sıraya çıkar.",
   "ruta.sinCercanias": "Cercanías hariç: tarifesi şu anda kullanılamıyor.",
   "pie.planos": "Haritalar ve ücretler",
-  "pie.privacidad": "Gizlilik",
   "pie.privacidad.titulo": "Gizlilik ve kullanım koşulları",
   "ajustes.titulo": "Ayarlar",
   "ajustes.idioma": "Dil",

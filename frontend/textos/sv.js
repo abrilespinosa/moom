@@ -22,7 +22,6 @@ TEXTOS.sv = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-stationer",
-  "accesibles.etiqueta": "Tillgänglig",
   "accesibles.aria": "Visa bara tillgängliga stationer för Metro och Cercanías",
   "accesibles.titulo": "Bara tillgängliga stationer för Metro och Cercanías",
   "accesibles.nota": "Endast Metro och Cercanías publicerar om varje station är tillgänglig. <strong>EMT:s bussar och regionbussarna är tillgängliga i hela flottan</strong>, men det finns inga uppgifter om trottoarkant och gångbana vid varje hållplats.",
@@ -183,7 +182,6 @@ TEXTOS.sv = {
   "info.accesibilidad": "Tillgänglighet",
   "info.pestanaNueva": " (öppnas i en ny flik)",
   "info.vigencia": "Priserna gäller från 1 januari 2026",
-  "info.web": "Webbplats",
   "info.accesibilidad.html": `
     <p>För <strong>Metro</strong> kan du filtrera på stationer med hiss eller ramp. Den officiella listan omfattar 166 av 242 stationer.</p>
     <p>För <strong>Cercanías</strong> är 41 av 95 stationer tillgängliga enligt Renfes officiella karta och öppna data. Stationskortet visar om vissa tåg saknar tillgänglighetsanpassning.</p>
@@ -259,7 +257,6 @@ TEXTOS.sv = {
   "ruta.afinandoDetalle": "En resa som kommer fram tidigare flyttas längst upp.",
   "ruta.sinCercanias": "Utan Cercanías: tidtabellen är inte tillgänglig just nu.",
   "pie.planos": "Kartor och priser",
-  "pie.privacidad": "Sekretess",
   "pie.privacidad.titulo": "Sekretess och användarvillkor",
   "ajustes.titulo": "Inställningar",
   "ajustes.idioma": "Språk",

@@ -22,7 +22,6 @@ TEXTOS.nb = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD-stasjoner",
-  "accesibles.etiqueta": "Tilgjengelig",
   "accesibles.aria": "Vis bare tilgjengelige Metro- og Cercanías-stasjoner",
   "accesibles.titulo": "Bare tilgjengelige Metro- og Cercanías-stasjoner",
   "accesibles.nota": "Bare Metro og Cercanías oppgir om hver stasjon er tilgjengelig. <strong>Alle EMT-busser og regionbusser er tilgjengelige</strong>, men det finnes ingen data om fortauskant og fortau ved hver holdeplass.",
@@ -183,7 +182,6 @@ TEXTOS.nb = {
   "info.accesibilidad": "Tilgjengelighet",
   "info.pestanaNueva": " (åpnes i en ny fane)",
   "info.vigencia": "Priser som gjelder fra 1. januar 2026",
-  "info.web": "Nettsted",
   "info.accesibilidad.html": `
     <p>I <strong>Metro</strong> står det ved hver stasjon om den har heis eller rampe, og du kan filtrere etter det. Det gjelder 166 av 242; resten står ikke på den offisielle listen.</p>
     <p>I <strong>Cercanías</strong> er det 41 av 95 stasjoner: de som er merket som tilgjengelige både på det offisielle kartet til Renfe og i Renfes åpne data. Noen stasjoner er tilgjengelige uten at alle togene er det, og det står på stasjonskortet.</p>
@@ -259,7 +257,6 @@ TEXTOS.nb = {
   "ruta.afinandoDetalle": "Hvis en rute kommer raskere fram, flyttes den øverst.",
   "ruta.sinCercanias": "Uten Cercanías: rutetabellen er ikke tilgjengelig akkurat nå.",
   "pie.planos": "Kart og priser",
-  "pie.privacidad": "Personvern",
   "pie.privacidad.titulo": "Personvern og bruksvilkår",
   "ajustes.titulo": "Innstillinger",
   "ajustes.idioma": "Språk",

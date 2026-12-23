@@ -22,7 +22,6 @@ TEXTOS.el = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Σταθμοί BiciMAD",
-  "accesibles.etiqueta": "Προσβάσιμο",
   "accesibles.aria": "Εμφάνιση μόνο προσβάσιμων σταθμών Metro και Cercanías",
   "accesibles.titulo": "Μόνο προσβάσιμοι σταθμοί Metro και Cercanías",
   "accesibles.nota": "Μόνο το Metro και το Cercanías δημοσιεύουν εάν κάθε σταθμός είναι προσβάσιμος. <strong>Τα λεωφορεία EMT και τα υπεραστικά λεωφορεία είναι προσβάσιμα σε όλο το στόλο</strong>, αλλά δεν υπάρχουν δεδομένα για το κράσπεδο και το πεζοδρόμιο σε κάθε στάση.",
@@ -183,7 +182,6 @@ TEXTOS.el = {
   "info.accesibilidad": "Προσβασιμότητα",
   "info.pestanaNueva": " (ανοίγει σε νέα καρτέλα)",
   "info.vigencia": "Οι τιμές ισχύουν από 1 Ιανουαρίου 2026",
-  "info.web": "Ιστοσελίδα",
   "info.accesibilidad.html": `
     <p>Στο <strong>Metro</strong> μπορείτε να φιλτράρετε τους σταθμούς που διαθέτουν ανελκυστήρα ή ράμπα. Η επίσημη λίστα περιλαμβάνει 166 από τους 242 σταθμούς.</p>
     <p>Στο <strong>Cercanías</strong> είναι προσβάσιμοι 41 από τους 95 σταθμούς, σύμφωνα με τον επίσημο χάρτη και τα ανοιχτά δεδομένα της Renfe. Η κάρτα του σταθμού δείχνει αν κάποια τρένα δεν είναι προσβάσιμα.</p>
@@ -259,7 +257,6 @@ TEXTOS.el = {
   "ruta.afinandoDetalle": "Η διαδρομή με τη νωρίτερη άφιξη εμφανίζεται πρώτη.",
   "ruta.sinCercanias": "Χωρίς Cercanías: το ωράριο δεν είναι διαθέσιμο τώρα.",
   "pie.planos": "Χάρτες και εισιτήρια",
-  "pie.privacidad": "Απόρρητο",
   "pie.privacidad.titulo": "Απόρρητο και όροι χρήσης",
   "ajustes.titulo": "Ρυθμίσεις",
   "ajustes.idioma": "Γλώσσα",

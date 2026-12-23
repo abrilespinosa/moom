@@ -22,7 +22,6 @@ TEXTOS.ko = {
   "filtros.cercanias.titulo": "Renfe Cercanías",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD 대여소",
-  "accesibles.etiqueta": "교통약자 편의",
   "accesibles.aria": "교통약자가 이용할 수 있는 Metro 및 Cercanías 역만 표시",
   "accesibles.titulo": "교통약자가 이용할 수 있는 Metro 및 Cercanías 역만 표시",
   "accesibles.nota": "Metro와 Cercanías만 역별 교통약자 편의 정보를 공개합니다. <strong>EMT 시내버스와 광역버스는 모든 차량이 교통약자 이용을 지원</strong>하지만, 정류장별 보도와 연석에 관한 정보는 없습니다.",
@@ -183,7 +182,6 @@ TEXTOS.ko = {
   "info.accesibilidad": "교통약자 편의",
   "info.pestanaNueva": " (새 탭에서 열림)",
   "info.vigencia": "2026년 1월 1일부터 적용되는 요금",
-  "info.web": "웹사이트",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong>는 역별 엘리베이터 또는 경사로 유무를 확인하고 이를 기준으로 검색할 수 있습니다. 전체 242개 역 중 166개 역이 해당하며 나머지는 공식 목록에 없습니다.</p>
     <p><strong>Cercanías</strong>의 전체 95개 역 중 41개 역이 Renfe 공식 노선도와 공개 데이터 모두에서 교통약자 이용 가능 역으로 표시됩니다. 역은 이용할 수 있어도 일부 열차는 이용하기 어려울 수 있으며, 이 경우 역 상세 정보에 표시됩니다.</p>
@@ -259,7 +257,6 @@ TEXTOS.ko = {
   "ruta.afinandoDetalle": "더 빨리 도착하는 경로가 있으면 목록의 맨 위에 표시됩니다.",
   "ruta.sinCercanias": "Cercanías 시간표를 현재 이용할 수 없어 경로에서 제외했습니다.",
   "pie.planos": "노선도 및 요금",
-  "pie.privacidad": "개인정보",
   "pie.privacidad.titulo": "개인정보 및 이용약관",
   "ajustes.titulo": "설정",
   "ajustes.idioma": "언어",

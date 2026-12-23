@@ -23,7 +23,6 @@ TEXTOS["zh-Hans"] = {
   "filtros.cercanias.titulo": "Renfe Cercanías",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "BiciMAD 站点",
-  "accesibles.etiqueta": "无障碍",
   "accesibles.aria": "仅显示 Metro 和 Cercanías 的无障碍车站",
   "accesibles.titulo": "仅显示 Metro 和 Cercanías 的无障碍车站",
   "accesibles.nota":
@@ -195,7 +194,6 @@ TEXTOS["zh-Hans"] = {
   "info.accesibilidad": "无障碍出行",
   "info.pestanaNueva": "（在新标签页中打开）",
   "info.vigencia": "票价自 2026 年 1 月 1 日起生效",
-  "info.web": "网页",
   "info.accesibilidad.html": `
     <p>在 <strong>Metro</strong> 中，你可以查看各站是否设有电梯或坡道，并按此筛选。242 个车站中有 166 个符合条件，其余车站未列入官方名单。</p>
     <p><strong>Cercanías</strong> 的 95 个车站中，有 41 个在 Renfe 官方线路图和开放数据中均标为无障碍。部分车站提供无障碍设施，但并非所有列车都提供，站点详情会注明这一点。</p>
@@ -273,7 +271,6 @@ TEXTOS["zh-Hans"] = {
   "ruta.sinCercanias": "Cercanías 时刻表暂不可用，本次路线未包含该网络。",
 
   "pie.planos": "线路图和票价",
-  "pie.privacidad": "隐私",
   "pie.privacidad.titulo": "隐私与使用条款",
   "ajustes.titulo": "设置",
   "ajustes.idioma": "语言",

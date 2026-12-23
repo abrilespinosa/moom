@@ -22,7 +22,6 @@ TEXTOS.gl = {
   "filtros.cercanias.titulo": "Cercanías de Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Estacións de BiciMAD",
-  "accesibles.etiqueta": "Accesible",
   "accesibles.aria": "Amosar só estacións accesibles de Metro e Cercanías",
   "accesibles.titulo": "Só estacións accesibles de Metro e Cercanías",
   "accesibles.nota": "Só Metro e Cercanías publican se cada estación é accesible. <strong>Todos os autobuses da EMT e os interurbanos son accesibles</strong>, pero non hai datos sobre a beirarrúa nin o bordo de cada parada.",
@@ -183,7 +182,6 @@ TEXTOS.gl = {
   "info.accesibilidad": "Accesibilidade",
   "info.pestanaNueva": " (ábrese nunha lapela nova)",
   "info.vigencia": "Tarifas vixentes desde o 1 de xaneiro de 2026",
-  "info.web": "Web",
   "info.accesibilidad.html": `
     <p>En <strong>Metro</strong>, podes ver se cada estación ten ascensor ou rampla e filtrar con ese criterio. Son 166 de 242. As demais non aparecen na lista oficial.</p>
     <p>En <strong>Cercanías</strong>, 41 de 95 estacións aparecen como accesibles tanto no mapa oficial de Renfe como nos datos abertos. Nalgunhas estacións accesibles, non todos os trens o son. A ficha indícao.</p>
@@ -268,7 +266,6 @@ TEXTOS.gl = {
   "ajustes.datos": "Datos",
   "ruta.verPasos": "Ver pasos",
   "ruta.otrasRutas": "Outras rutas",
-  "pie.privacidad": "Privacidade",
   "pie.privacidad.titulo": "Privacidade e condicións de uso",
   "divisor": "Axustar o ancho do panel",
   "divisor.titulo": "Arrastra para axustar o panel (dobre clic para restablecer)",

@@ -22,7 +22,6 @@ TEXTOS.it = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Stazioni BiciMAD",
-  "accesibles.etiqueta": "Accessibile",
   "accesibles.aria": "Mostra solo le stazioni accessibili di Metro e Cercanías",
   "accesibles.titulo": "Solo stazioni accessibili di Metro e Cercanías",
   "accesibles.nota": "Solo Metro e Cercanías indicano se ogni stazione è accessibile. <strong>Tutti i bus EMT ed extraurbani sono accessibili</strong>, ma mancano dati sul marciapiede e sul cordolo di ogni fermata.",
@@ -183,7 +182,6 @@ TEXTOS.it = {
   "info.accesibilidad": "Accessibilità",
   "info.pestanaNueva": " (si apre in una nuova scheda)",
   "info.vigencia": "Prezzi in vigore dal 1º gennaio 2026",
-  "info.web": "Sito",
   "info.accesibilidad.html": `
     <p>Per ogni stazione del <strong>Metro</strong> è indicata la presenza di un ascensore o di una rampa. Puoi usare il filtro: ne hanno uno 166 stazioni su 242. Le altre non compaiono nell’elenco ufficiale.</p>
     <p>Per <strong>Cercanías</strong> sono accessibili 41 stazioni su 95, secondo la mappa ufficiale e i dati aperti di Renfe. In alcune stazioni accessibili non tutti i treni lo sono: la scheda lo indica.</p>
@@ -259,7 +257,6 @@ TEXTOS.it = {
   "ruta.afinandoDetalle": "Se un percorso arriva prima, sale in cima.",
   "ruta.sinCercanias": "Senza Cercanías: l’orario non è disponibile in questo momento.",
   "pie.planos": "Mappe e tariffe",
-  "pie.privacidad": "Privacy",
   "pie.privacidad.titulo": "Privacy e condizioni d’uso",
   "ajustes.titulo": "Impostazioni",
   "ajustes.idioma": "Lingua",

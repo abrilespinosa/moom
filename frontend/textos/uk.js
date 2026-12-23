@@ -22,7 +22,6 @@ TEXTOS.uk = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Станції BiciMAD",
-  "accesibles.etiqueta": "Доступний",
   "accesibles.aria": "Показати лише доступні станції Metro та Cercanías",
   "accesibles.titulo": "Лише доступні станції Metro та Cercanías",
   "accesibles.nota": "Лише Metro та Cercanías публікують інформацію про доступність кожної станції. <strong>Усі автобуси EMT і міжміські автобуси доступні</strong>, але немає даних про бордюр і тротуар біля кожної зупинки.",
@@ -183,7 +182,6 @@ TEXTOS.uk = {
   "info.accesibilidad": "Доступність",
   "info.pestanaNueva": " (відкривається в новій вкладці)",
   "info.vigencia": "Ціни дійсні з 1 січня 2026 року",
-  "info.web": "Веб-сайт",
   "info.accesibilidad.html": `
     <p>У мережі <strong>Metro</strong> можна відфільтрувати станції з ліфтом або пандусом. В офіційному переліку 166 із 242 станцій.</p>
     <p>У мережі <strong>Cercanías</strong> доступна 41 із 95 станцій за офіційною картою та відкритими даними Renfe. Якщо деякі поїзди недоступні, це зазначено в картці станції.</p>
@@ -259,7 +257,6 @@ TEXTOS.uk = {
   "ruta.afinandoDetalle": "Маршрут із ранішим прибуттям буде першим у списку.",
   "ruta.sinCercanias": "Без Cercanías: розклад зараз недоступний.",
   "pie.planos": "Карти й тарифи",
-  "pie.privacidad": "Конфіденційність",
   "pie.privacidad.titulo": "Конфіденційність і умови використання",
   "ajustes.titulo": "Налаштування",
   "ajustes.idioma": "Мова",

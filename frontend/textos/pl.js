@@ -22,7 +22,6 @@ TEXTOS.pl = {
   "filtros.cercanias.titulo": "Cercanías Renfe",
   "filtros.bicimad": "BiciMAD",
   "filtros.bicimad.titulo": "Stacje BiciMAD",
-  "accesibles.etiqueta": "Bez barier",
   "accesibles.aria": "Pokaż tylko dostępne stacje Metro i Cercanías",
   "accesibles.titulo": "Tylko dostępne stacje Metro i Cercanías",
   "accesibles.nota": "Tylko Metro i Cercanías podają informacje o dostępności poszczególnych stacji. <strong>Wszystkie autobusy EMT i autobusy podmiejskie są dostępne</strong>, ale brakuje danych o chodnikach i krawężnikach przy konkretnych przystankach.",
@@ -183,7 +182,6 @@ TEXTOS.pl = {
   "info.accesibilidad": "Dostępność",
   "info.pestanaNueva": " (otwiera się w nowej karcie)",
   "info.vigencia": "Ceny obowiązują od 1 stycznia 2026 r.",
-  "info.web": "Strona",
   "info.accesibilidad.html": `
     <p>W <strong>Metro</strong> można sprawdzić, czy stacja ma windę lub pochylnię, i użyć tego kryterium w filtrze. Dotyczy to 166 z 242 stacji. Pozostałych nie ma na oficjalnej liście.</p>
     <p>W <strong>Cercanías</strong> 41 z 95 stacji oznaczono jako dostępne zarówno na oficjalnej mapie Renfe, jak i w otwartych danych. Na niektórych dostępnych stacjach nie wszystkie pociągi są dostępne. Informację o tym znajdziesz w szczegółach stacji.</p>
@@ -259,7 +257,6 @@ TEXTOS.pl = {
   "ruta.afinandoDetalle": "Trasa z wcześniejszym przyjazdem pojawi się na początku listy.",
   "ruta.sinCercanias": "Trasa bez Cercanías: rozkład tej sieci jest chwilowo niedostępny.",
   "pie.planos": "Mapy i taryfy",
-  "pie.privacidad": "Prywatność",
   "pie.privacidad.titulo": "Prywatność i warunki korzystania",
   "ajustes.titulo": "Ustawienia",
   "ajustes.idioma": "Język",

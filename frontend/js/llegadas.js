@@ -489,17 +489,6 @@ function crearDistintivoAccesibilidadCompacto(parada) {
   return distintivo;
 }
 
-// El código NaviLens es una retícula de cuadros de colores sobre negro. Se
-// dibuja en vez de usar el logotipo de la marca: es una señal de "aquí hay
-// uno", no un uso de su identidad.
-const SVG_NAVILENS = `
-  <svg viewBox="0 0 24 24" aria-hidden="true" width="13" height="13">
-    <rect x="3" y="3" width="7" height="7" rx="1.5" fill="currentColor" />
-    <rect x="14" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55" />
-    <rect x="3" y="14" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55" />
-    <rect x="14" y="14" width="7" height="7" rx="1.5" fill="currentColor" />
-  </svg>`;
-
 function crearDistintivoAccesibilidad(parada) {
   const grado = GRADOS_DE_ACCESIBILIDAD[parada.accesibilidad];
 
