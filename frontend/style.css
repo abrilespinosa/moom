@@ -3867,7 +3867,7 @@ body {
 }
 
 /* --- EL PLANIFICADOR A PANTALLA COMPLETA (móvil) ---
-   Ver verRutaEnMapa en a-pie.js. Misma consulta que CONSULTA_HOJA en
+   Ver verRutaEnMapa en ruta-vista.js. Misma consulta que CONSULTA_HOJA en
    panel.js: si se toca una, hay que tocar la otra.
 
    Sin «ruta-en-mapa», la hoja ocupa la pantalla entera. El transform en línea
