@@ -648,12 +648,29 @@ def test_un_tramo_cortado_no_se_cruza_y_se_dice(origen, destino, sin_red):
     pedir = lambda **mas: cliente.get("/ruta", params={
         "origen": origen, "destino": destino, "fecha": fecha, "segundos": segundos,
         "para": f"{datetime.date.fromisoformat(fecha) + datetime.timedelta(days=1)}T12:00", **mas}).json()
-    cruza = lambda datos: any("est_4_192" in recorrido for _, recorrido in _lineas_y_tramos(datos))
+    # Los dos extremos en el mismo tren: la de en medio no sale mientras esté cerrada.
+    cruza = lambda datos: any({"est_4_191", "est_90_71"} <= set(recorrido) for _, recorrido in _lineas_y_tramos(datos))
 
     assert cruza(pedir()), "sin el corte, la buena es la L10: si no, esto no prueba nada"
     cortada = pedir(tramos=CORTE_L10)
     assert cortada["rutas"] and not cruza(cortada)
     assert cortada["tramosEvitados"] == [CORTE_L10]
+
+
+@pytest.mark.parametrize("dia, cerrada", [((2027, 1, 12), True), ((2027, 4, 1), False)])
+def test_en_santiago_bernabeu_no_se_para_mientras_siga_en_obras(dia, cerrada, sin_red, monkeypatch):
+    """El corte de la L10 acaba el 11-1-2027; la estación sigue cerrada después."""
+    ahora = ruta._medianoche_de_madrid(datetime.date(*dia)) + 10 * 3600
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: ahora))
+    pedir = lambda origen, destino: cliente.get("/ruta", params={
+        "origen": origen, "destino": destino, "fecha": str(datetime.date(*dia)), "segundos": 10 * 3600}).json()
+
+    llega_en_metro = any(p["hasta"]["id"] == "est_4_192" for r in pedir("est_4_191", "est_4_192")["rutas"]
+                         for p in r["pasos"] if p["tipo"] == "tren")
+    assert llega_en_metro is not cerrada
+    # Pero la L10 sí pasa por ella.
+    assert any({"est_4_191", "est_90_71"} <= set(recorrido)
+               for _, recorrido in _lineas_y_tramos(pedir("est_4_191", "est_90_71")))
 
 
 def test_un_corte_de_otra_punta_no_se_menciona(sin_red):

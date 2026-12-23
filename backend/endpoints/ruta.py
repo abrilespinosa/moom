@@ -78,6 +78,14 @@ ESTACIONES_NO_ACCESIBLES = frozenset(
     if p["fuente"] in ("METRO", "CERCANIAS") and p.get("accesibilidad") not in GRADOS_CON_SILLA
 )
 
+# Estaciones cerradas del todo, con su último día: los trenes pasan sin parar.
+# A mano porque el aviso del CRTM no basta: el corte de la L10 entre Cuzco y
+# Nuevos Ministerios termina el 11-1-2027, pero su texto dice que en Santiago
+# Bernabéu no se para «hasta que finalicen las obras de remodelación,
+# previsiblemente a finales del primer trimestre de 2027» (leído el
+# 2026-12-23). La fecha es una previsión: revisarla en marzo de 2027.
+ESTACIONES_CERRADAS = {"est_4_192": datetime.date(2027, 3, 31)}
+
 # Para casar el destino de un tren en vivo del CRTM con una estación. Medido
 # el 2026-12-08 en 8 estaciones: 66 de 75 trenes casan por el código del
 # andén y los otros 9 por el nombre (los grandes intercambiadores tienen un
@@ -564,11 +572,14 @@ def ruta(
         horario, cercanias = None, False
     patrones = {**_patrones_fijos(dia, medianoche), **(_patrones_de_cercanias(horario) if cercanias else {})}
 
+    cerradas_ese_dia = [e for e, ultimo in ESTACIONES_CERRADAS.items() if dia <= ultimo]
+
     # Quien sale de casa llega a cada estación pasado su paseo (lo calcula el
     # navegador): un tren que pasa antes no le sirve. `andando` es la forma
     # antigua, con una sola estación, y se suma a todas.
     def con_ajustes(patrones):
         patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
+        patrones = aplicar_cortes(patrones, (), cerradas_ese_dia, "paso")
         # «paso»: el tren cruza la estación igual, solo que ahí no se puede
         # subir ni bajar.
         return aplicar_cortes(patrones, (), ESTACIONES_NO_ACCESIBLES, "paso") if accesible else patrones
@@ -580,14 +591,17 @@ def ruta(
     for tramo in tramos_cortados:
         patrones = cortar_vias(patrones, tramo[0], vias[tramo])
     patrones = con_ajustes(patrones)
-    if accesible:
-        estaciones_tachadas = [*estaciones_tachadas, *ESTACIONES_NO_ACCESIBLES]
+    # Con otro nombre: con_ajustes() lee estaciones_tachadas, y tramos_evitados()
+    # la vuelve a llamar; añadirlas ahí cortaba la vía en cada una. Las de
+    # ESTACIONES_CERRADAS conservan sus pasillos: a su puerta se llega andando
+    # desde el autobús, y es lo que hay que ofrecer a quien la pone de destino.
+    sin_pasillos = [*estaciones_tachadas, *ESTACIONES_NO_ACCESIBLES] if accesible else estaciones_tachadas
 
     def cerrado(a, b, hora):
         horario = HORARIO_PASILLOS.get(frozenset((a, b)))
         return horario is not None and not pasillo_abierto(horario, (hora - medianoche) % UN_DIA)
 
-    pasillos_abiertos = pasillos_sin(PASILLOS, estaciones_tachadas)
+    pasillos_abiertos = pasillos_sin(PASILLOS, sin_pasillos)
 
     def origenes_desde(inicio):
         return {e: inicio + andando + s for e, s in paseos_origen.items()}
