@@ -61,20 +61,32 @@ botonIrDesde.addEventListener("click", () => {
 
 // La dirección de la página ya es la de la parada (#/parada/72). Con el menú
 // del sistema donde lo hay (móviles, Safari); si no, al portapapeles.
-botonCompartir.addEventListener("click", async () => {
-  const url = location.href;
-  const title = nombreParadaActual.textContent;
+async function compartirEnlace(boton, title, url) {
   try {
     if (navigator.share) {
       await navigator.share({ title, url });
       return;
     }
     await navigator.clipboard.writeText(url);
-    botonCompartir.textContent = t("compartir.copiado");
+    boton.textContent = t("compartir.copiado");
   } catch (error) {
     // Cerrar el menú sin elegir también llega aquí, y no es un fallo.
-    if (error.name !== "AbortError") console.error("No se pudo compartir la parada:", error);
+    if (error.name !== "AbortError") console.error("No se pudo compartir el enlace:", error);
   }
+}
+
+botonCompartir.addEventListener("click", () =>
+  compartirEnlace(botonCompartir, nombreParadaActual.textContent, location.href)
+);
+
+// La ruta se comparte por sus extremos, no por la hora: quien abre el enlace
+// ve cómo llegar en ese momento. Siempre a la lista, aunque se esté en el mapa.
+botonCompartirRuta.addEventListener("click", () => {
+  const { origen, destino } = estadoRuta;
+  const url = new URL(RUTAS.rutaMetro(claveDeExtremo(origen), claveDeExtremo(destino)), location.href).href;
+  // «aqui» será la ubicación de quien lo abra, no la tuya: solo el destino.
+  const extremos = origen.tipo === "aqui" ? [destino] : [origen, destino];
+  compartirEnlace(botonCompartirRuta, extremos.map(etiquetaDeExtremo).join(" – "), url);
 });
 
 botonVolverRuta.addEventListener("click", () => {

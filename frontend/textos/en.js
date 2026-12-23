@@ -114,6 +114,7 @@ TEXTOS.en = {
   "volver.aBuscar": "Back to search",
   "comoLlegarDesdeAqui": "Directions from here",
   "compartir": "Share this stop",
+  "compartir.ruta": "Share this route",
   "compartir.copiado": "Link copied",
 
   "acc.universal": "Fully accessible",

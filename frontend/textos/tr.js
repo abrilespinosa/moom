@@ -105,6 +105,7 @@ TEXTOS.tr = {
   "volver.aBuscar": "Aramaya dön",
   "comoLlegarDesdeAqui": "Buradan yol tarifi",
   "compartir": "Durağı paylaş",
+  "compartir.ruta": "Rotayı paylaş",
   "compartir.copiado": "Bağlantı kopyalandı",
   "acc.universal": "Evrensel erişilebilirlik",
   "acc.universal.detalle": "Asansör veya rampa ve tamamlayıcı önlemler",

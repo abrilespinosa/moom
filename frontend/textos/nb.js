@@ -105,6 +105,7 @@ TEXTOS.nb = {
   "volver.aBuscar": "Tilbake til søk",
   "comoLlegarDesdeAqui": "Finn veien herfra",
   "compartir": "Del holdeplassen",
+  "compartir.ruta": "Del ruten",
   "compartir.copiado": "Lenke kopiert",
   "acc.universal": "Universell utforming",
   "acc.universal.detalle": "Heis eller rampe med tilleggstiltak",

@@ -105,6 +105,7 @@ TEXTOS.cs = {
   "volver.aBuscar": "Zpět na hledání",
   "comoLlegarDesdeAqui": "Trasa odsud",
   "compartir": "Sdílet zastávku",
+  "compartir.ruta": "Sdílet trasu",
   "compartir.copiado": "Odkaz zkopírován",
   "acc.universal": "Plná bezbariérovost",
   "acc.universal.detalle": "Výtah nebo rampa s doplňkovými opatřeními",

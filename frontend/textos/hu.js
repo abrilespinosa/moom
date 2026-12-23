@@ -105,6 +105,7 @@ TEXTOS.hu = {
   "volver.aBuscar": "Vissza a kereséshez",
   "comoLlegarDesdeAqui": "Útvonal innen",
   "compartir": "Megálló megosztása",
+  "compartir.ruta": "Útvonal megosztása",
   "compartir.copiado": "Link másolva",
   "acc.universal": "Teljes körű akadálymentesség",
   "acc.universal.detalle": "Lift vagy rámpa, kiegészítő intézkedésekkel",

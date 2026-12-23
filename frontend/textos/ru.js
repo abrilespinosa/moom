@@ -105,6 +105,7 @@ TEXTOS.ru = {
   "volver.aBuscar": "Вернуться к поиску",
   "comoLlegarDesdeAqui": "Как добраться отсюда",
   "compartir": "Поделиться остановкой",
+  "compartir.ruta": "Поделиться маршрутом",
   "compartir.copiado": "Ссылка скопирована",
   "acc.universal": "Универсальная доступность",
   "acc.universal.detalle": "Лифт или пандус и дополнительные меры",

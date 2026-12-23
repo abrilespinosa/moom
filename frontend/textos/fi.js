@@ -105,6 +105,7 @@ TEXTOS.fi = {
   "volver.aBuscar": "Takaisin hakuun",
   "comoLlegarDesdeAqui": "Reittiohjeet täältä",
   "compartir": "Jaa pysäkki",
+  "compartir.ruta": "Jaa reitti",
   "compartir.copiado": "Linkki kopioitu",
   "acc.universal": "Täysin esteetön",
   "acc.universal.detalle": "Hissi tai luiska sekä täydentäviä järjestelyjä",

@@ -105,6 +105,7 @@ TEXTOS.ar = {
   "volver.aBuscar": "العودة إلى البحث",
   "comoLlegarDesdeAqui": "الانطلاق من هنا",
   "compartir": "مشاركة المحطة",
+  "compartir.ruta": "مشاركة المسار",
   "compartir.copiado": "تم نسخ الرابط",
   "acc.universal": "إتاحة كاملة",
   "acc.universal.detalle": "مصعد أو منحدر مع تجهيزات إضافية",

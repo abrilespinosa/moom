@@ -105,6 +105,7 @@ TEXTOS.nl = {
   "volver.aBuscar": "Terug naar zoeken",
   "comoLlegarDesdeAqui": "Route vanaf hier",
   "compartir": "Halte delen",
+  "compartir.ruta": "Route delen",
   "compartir.copiado": "Link gekopieerd",
   "acc.universal": "Volledig toegankelijk",
   "acc.universal.detalle": "Lift of hellingbaan, met aanvullende voorzieningen",

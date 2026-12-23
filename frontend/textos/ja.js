@@ -105,6 +105,7 @@ TEXTOS.ja = {
   "volver.aBuscar": "検索に戻る",
   "comoLlegarDesdeAqui": "ここからの行き方",
   "compartir": "この停留所を共有",
+  "compartir.ruta": "このルートを共有",
   "compartir.copiado": "URLをクリップボードに保存しました",
   "acc.universal": "バリアフリー対応",
   "acc.universal.detalle": "エレベーターまたはスロープと、その他の設備があります",

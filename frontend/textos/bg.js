@@ -114,6 +114,7 @@ TEXTOS.bg = {
   "volver.aBuscar": "Обратно към търсенето",
   "comoLlegarDesdeAqui": "Как да стигна оттук",
   "compartir": "Споделяне на спирката",
+  "compartir.ruta": "Споделяне на маршрута",
   "compartir.copiado": "Връзката е копирана",
 
   "acc.universal": "Напълно достъпна",

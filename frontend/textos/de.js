@@ -114,6 +114,7 @@ TEXTOS.de = {
   "volver.aBuscar": "Zurück zur Suche",
   "comoLlegarDesdeAqui": "Route von hier",
   "compartir": "Haltestelle teilen",
+  "compartir.ruta": "Route teilen",
   "compartir.copiado": "Link kopiert",
 
   "acc.universal": "Umfassend barrierefrei",

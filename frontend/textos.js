@@ -139,6 +139,7 @@ const TEXTOS = {
     "volver.aBuscar": "Volver a buscar",
     "comoLlegarDesdeAqui": "Cómo llegar desde aquí",
     "compartir": "Compartir parada",
+    "compartir.ruta": "Compartir ruta",
     "compartir.copiado": "Enlace copiado",
 
     // Accesibilidad de estaciones

@@ -105,6 +105,7 @@ TEXTOS.ko = {
   "volver.aBuscar": "검색으로 돌아가기",
   "comoLlegarDesdeAqui": "여기서 출발",
   "compartir": "정류장 공유",
+  "compartir.ruta": "경로 공유",
   "compartir.copiado": "클립보드에 저장했습니다",
   "acc.universal": "교통약자 편의시설 완비",
   "acc.universal.detalle": "엘리베이터 또는 경사로와 추가 편의시설이 있습니다",

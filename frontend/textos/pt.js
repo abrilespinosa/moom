@@ -105,6 +105,7 @@ TEXTOS.pt = {
   "volver.aBuscar": "Voltar à pesquisa",
   "comoLlegarDesdeAqui": "Como chegar a partir daqui",
   "compartir": "Partilhar paragem",
+  "compartir.ruta": "Partilhar percurso",
   "compartir.copiado": "Ligação copiada",
   "acc.universal": "Acessibilidade universal",
   "acc.universal.detalle": "Elevador ou rampa, com medidas complementares",

@@ -105,6 +105,7 @@ TEXTOS.it = {
   "volver.aBuscar": "Torna alla ricerca",
   "comoLlegarDesdeAqui": "Come arrivare da qui",
   "compartir": "Condividi la fermata",
+  "compartir.ruta": "Condividi il percorso",
   "compartir.copiado": "Link copiato",
   "acc.universal": "Accessibilità universale",
   "acc.universal.detalle": "Ascensore o rampa, con misure aggiuntive",

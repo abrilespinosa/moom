@@ -105,6 +105,7 @@ TEXTOS.el = {
   "volver.aBuscar": "Πίσω στην αναζήτηση",
   "comoLlegarDesdeAqui": "Διαδρομή από εδώ",
   "compartir": "Κοινοποίηση στάσης",
+  "compartir.ruta": "Κοινοποίηση διαδρομής",
   "compartir.copiado": "Ο σύνδεσμος αντιγράφηκε",
   "acc.universal": "Καθολική προσβασιμότητα",
   "acc.universal.detalle": "Ανελκυστήρας ή ράμπα, με συμπληρωματικά μέτρα",

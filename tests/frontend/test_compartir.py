@@ -39,3 +39,35 @@ def test_sin_menu_se_copia_y_lo_dice_hasta_abrir_otra_parada(render):
 
     assert resultado["copiado"].endswith("#/parada/72")
     assert resultado["despues"] == "Compartir parada"
+
+
+def test_la_ruta_se_comparte_salvo_con_un_portal(render):
+    """Un portal suele ser tu casa: ni va en el enlace ni sale el botón."""
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+        const b = document.getElementById("boton-compartir-ruta");
+        const seVe = () => b.getBoundingClientRect().height > 0;
+        let compartido = null;
+        Object.defineProperty(navigator, "share", { value: async (d) => { compartido = d; }, configurable: true });
+
+        const estacion = (id) => ({ tipo: "estacion", parada: PARADAS_POR_ID.get(id) });
+        const abrir = async (origen, destino) => {
+            await abrirRutaMetro({ origen, destino });
+            await esperarA(() => document.querySelector(".ruta-tarjeta"));
+            return seVe();
+        };
+        const origen = estacion("est_4_323"), destino = estacion("cer_18001");
+        const entreEstaciones = await abrir(origen, destino);
+        b.click();
+        await esperarA(() => compartido);
+
+        const conPortal = await abrir(
+            { tipo: "lugar", portal: true, nombre: "Calle Falsa 1", lat: 40.4168, lon: -3.7036, zona: null }, destino);
+        await abrirRutaMetro({ origen });
+        responder({ entreEstaciones, conPortal, sinDestino: seVe(), compartido });
+    """)
+
+    assert resultado["entreEstaciones"]
+    assert resultado["compartido"]["url"].endswith("#/como-llegar/est_4_323/cer_18001")
+    assert resultado["compartido"]["title"] == "Alsacia – Recoletos (Cercanías)"
+    assert not resultado["conPortal"] and not resultado["sinDestino"]

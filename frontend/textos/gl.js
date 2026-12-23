@@ -105,6 +105,7 @@ TEXTOS.gl = {
   "volver.aBuscar": "Volver á busca",
   "comoLlegarDesdeAqui": "Como chegar desde aquí",
   "compartir": "Compartir parada",
+  "compartir.ruta": "Compartir ruta",
   "compartir.copiado": "Ligazón copiada",
   "acc.universal": "Accesibilidade universal",
   "acc.universal.detalle": "Ascensor ou rampla, con medidas complementarias",

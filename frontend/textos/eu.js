@@ -105,6 +105,7 @@ TEXTOS.eu = {
   "volver.aBuscar": "Itzuli bilaketara",
   "comoLlegarDesdeAqui": "Nola iritsi hemendik",
   "compartir": "Partekatu geltokia",
+  "compartir.ruta": "Partekatu ibilbidea",
   "compartir.copiado": "Esteka kopiatuta",
   "acc.universal": "Irisgarritasun unibertsala",
   "acc.universal.detalle": "Igogailua edo arrapala, neurri osagarriekin",

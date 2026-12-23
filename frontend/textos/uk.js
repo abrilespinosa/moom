@@ -105,6 +105,7 @@ TEXTOS.uk = {
   "volver.aBuscar": "Назад до пошуку",
   "comoLlegarDesdeAqui": "Як доїхати звідси",
   "compartir": "Поділитися зупинкою",
+  "compartir.ruta": "Поділитися маршрутом",
   "compartir.copiado": "Посилання скопійовано",
   "acc.universal": "Універсальна доступність",
   "acc.universal.detalle": "Ліфт або пандус з додатковими заходами",

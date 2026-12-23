@@ -105,6 +105,7 @@ TEXTOS.sv = {
   "volver.aBuscar": "Sök igen",
   "comoLlegarDesdeAqui": "Resväg härifrån",
   "compartir": "Dela hållplatsen",
+  "compartir.ruta": "Dela rutten",
   "compartir.copiado": "Länken kopierad",
   "acc.universal": "Universell tillgänglighet",
   "acc.universal.detalle": "Hiss eller ramp, med kompletterande åtgärder",
