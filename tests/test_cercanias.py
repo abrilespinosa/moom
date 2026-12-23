@@ -6,6 +6,7 @@ Sin red: el horario y el directo son de mentira, con la forma de los reales
 lógica que vigila.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.endpoints import cercanias
@@ -177,3 +178,27 @@ def test_sin_avisos_de_renfe_la_estacion_sigue_dando_trenes(monkeypatch):
     respuesta = TestClient(app).get(f"/cercanias/estacion/{ATOCHA}")
     assert respuesta.status_code == 200
     assert respuesta.json()["avisos"] == []
+
+
+C9 = "Por obras, se encuentra suspendido el servicio de trenes entre las estaciones de Cercedilla-Puerto de Navacerrada-Los Cotos. Se ha establecido un servicio de autobuses."
+
+
+@pytest.mark.parametrize("lineas, texto, tramos", [
+    # El único corte real de Madrid el 2026-12-23: nombra también la de en medio.
+    (["C9"], C9, [("C9", "Cercedilla", "Los Cotos")]),
+    # Un túnel compartido corta varias líneas, y Renfe acorta los nombres.
+    (["C3", "C4a"], "Interrumpida la circulación entre Atocha y Chamartín.",
+     [("C3", "Atocha Cercanías", "Chamartín-Clara Campoamor"), ("C4a", "Atocha Cercanías", "Chamartín-Clara Campoamor")]),
+    # En la duda, no se corta nada.
+    (["C9"], C9 + " Servicio restablecido.", []),
+    (["C3"], "Demoras por interrupción de la señalización entre Atocha y Chamartín.", []),
+    (["C3"], "Suspendido el servicio entre Atocha y Chamartín a partir de las 23:00.", []),
+    (["C3"], "Suspendido el servicio entre Atocha y Chamartín en sentido norte.", []),
+    (["C3"], "Los trenes circulan entre Atocha y Chamartín. Suspendido el resto de la línea.", []),
+    (["C9"], "Suspendido el servicio entre Cercedilla y Atocha.", []),
+    (["C5"], C9, []),
+])
+def test_solo_se_corta_en_cercanias_lo_que_se_entiende(lineas, texto, tramos):
+    nombre = lambda id_: cercanias.PARADAS_POR_ID[id_]["nombre"]
+    cortes = cercanias.cortes_de_renfe({"lineas": lineas, "texto": texto})
+    assert [(c["linea"].removeprefix("CERCANIAS-"), nombre(c["desde"]), nombre(c["hasta"])) for c in cortes] == tramos

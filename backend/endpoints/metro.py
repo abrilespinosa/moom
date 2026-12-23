@@ -5,7 +5,6 @@ Metro y Metro Ligero en vivo: llegadas, líneas de una estación, trenes y color
 import datetime
 import re
 import time
-import unicodedata
 from functools import lru_cache
 
 from fastapi import APIRouter, HTTPException, Response
@@ -14,9 +13,11 @@ from backend.comun import (
     agrupar_llegadas,
     CACHE_DATOS_ESTATICOS,
     en_paralelo,
+    estaciones_citadas,
     LINEAS,
     medianoche_de_madrid,
     PARADAS_POR_ID,
+    plano,
     presentar_nombre,
 )
 from backend.crtm_avisos import obtener_avisos
@@ -346,15 +347,10 @@ def listar_avisos_crtm(respuesta: Response):
     return {"avisos": [{**aviso, "corte": corte_de_metro(aviso)} for aviso in obtener_avisos()]}
 
 
-def _plano(texto):
-    texto = unicodedata.normalize("NFD", texto.lower())
-    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in texto if not unicodedata.combining(c))).strip()
-
-
 def _nombres_de(estacion):
     """Cómo puede llamar el CRTM a una estación: el volcado dice «Intercambiador
     de Plaza de Castilla» y «Puerta del Sol», y nadie más."""
-    nombre = _plano(PARADAS_POR_ID[estacion]["nombre"])
+    nombre = plano(PARADAS_POR_ID[estacion]["nombre"])
     return {nombre, re.sub(r"^intercambiador de (la )?", "", nombre), re.sub(r"^puerta del sol$", "sol", nombre)}
 
 
@@ -376,18 +372,11 @@ def corte_de_metro(aviso):
     if linea is None:
         return None
     estaciones = {e for s in linea["sentidos"] for e in s["paradas"] if e in PARADAS_POR_ID}
-    # De más largo a más corto, y borrando lo encontrado: «Santiago Bernabéu»
-    # no puede contar además como otra estación que se llame como un trozo.
-    nombres = sorted(((n, e) for e in estaciones for n in _nombres_de(e)), key=lambda par: -len(par[0]))
+    nombres = {e: _nombres_de(e) for e in estaciones}
     entre = re.search(r"\bentre (.*?)(?:\. |\.?$)", aviso["texto"])
     for texto in (aviso["titulo"], entre[1] if entre else ""):
-        resto, halladas = f" {_plano(texto)} ", []
-        for nombre, estacion in nombres:
-            lugar = resto.find(f" {nombre} ")
-            if lugar >= 0:
-                halladas.append((lugar, estacion))
-                resto = resto.replace(f" {nombre} ", f" {'#' * len(nombre)} ")
-        if len({e for _, e in halladas}) == 2:
-            desde, hasta = (e for _, e in sorted(halladas))
+        citadas = estaciones_citadas(texto, nombres)
+        if len(citadas) == 2:
+            desde, hasta = citadas
             return {"linea": linea["id"], "desde": desde, "hasta": hasta}
     return None

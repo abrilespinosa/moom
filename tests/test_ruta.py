@@ -698,3 +698,34 @@ def test_en_una_circular_se_corta_el_lado_corto():
     assert vias == {frozenset("ea"), frozenset("ab")}
     trozos = [p["paradas"] for p in cortar_vias(patrones, "L", vias).values()]
     assert trozos == [["b", "c", "d", "e"], ["b", "c", "d", "e"]]
+
+
+def test_un_semidirecto_de_cercanias_tampoco_cruza_el_corte():
+    """No para en ninguno de los extremos del corte, y aun así pasa por él."""
+    from backend.planificador import cortar_vias, vias_del_tramo
+
+    linea = "CERCANIAS-X"
+    patrones = {
+        n: {"tipo": "horario", "linea": linea, "paradas": list(paradas), "viajes": [list(range(len(paradas)))]}
+        for n, paradas in {"todas": "abcdef", "directo": "af", "semi": "abdf", "fuera": "ab"}.items()
+    }
+    vias = vias_del_tramo(patrones, linea, "d", "c")
+    trozos = sorted("".join(p["paradas"]) for p in cortar_vias(patrones, linea, vias).values())
+    assert trozos == ["ab", "ab", "abc", "def", "df"]
+
+
+def test_un_corte_de_cercanias_llega_a_la_ruta(sin_red, monkeypatch):
+    fecha, segundos = _ahora_en_madrid()
+    ahora = int(time.time())
+    paradas = ["cer_12006", "cer_12020", "cer_12023"]
+    monkeypatch.setattr(ruta, "obtener_horario", lambda: {"generado": "corte-c9", "hasta": ahora + 86_400, "viajes": {
+        "T": {"l": "CERCANIAS-C9", "p": [[p, ahora + 600 * n] for n, p in enumerate(paradas, 1)]}}})
+    pedir = lambda **mas: cliente.get("/ruta", params={
+        "origen": paradas[0], "destino": paradas[2], "fecha": fecha, "segundos": segundos, **mas}).json()
+    en_tren = lambda datos: any(l == "CERCANIAS-C9" for l, _ in _lineas_y_tramos(datos))
+
+    assert en_tren(pedir()), "sin el corte tiene que ir en la C9: si no, esto no prueba nada"
+    corte = f"CERCANIAS-C9:{paradas[0]}:{paradas[2]}"
+    cortada = pedir(tramos=corte)
+    assert not en_tren(cortada)
+    assert cortada["tramosEvitados"] == [corte]

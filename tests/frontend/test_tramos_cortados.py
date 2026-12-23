@@ -60,3 +60,26 @@ def test_un_corte_ya_terminado_no_quita_nada(render):
     """)
 
     assert resultado == {"pedidas": [None], "caja": False}
+
+
+def test_un_corte_de_renfe_tambien_y_con_su_texto(render):
+    resultado = render(AVISO + """
+        const deRenfe = { id: "A", texto: "Suspendido. Hay autobuses.", lineas: ["C9"], estaciones: [], estado: "en_curso",
+          desde: 1767222000, hasta: null, cortes: [{ linea: "CERCANIAS-C9", desde: "est_4_323", hasta: "cer_18001" }] };
+        const conCrtm = pedirJson;
+        pedirJson = async (url) => {
+          if (url.endsWith("/crtm/avisos")) throw new Error("el CRTM no responde");
+          return url.endsWith("/cercanias/avisos") ? { avisos: [deRenfe] } : conCrtm(url);
+        };
+        cargarCortes().crtm.catch(() => {});
+        await cortesListos;
+        ir();
+        await esperarA(() => caja());
+        responder({ pedidas, texto: caja().textContent, enlace: Boolean(caja().querySelector("a")), empieza: cortesAvisados[0].empieza });
+    """)
+
+    assert resultado["pedidas"] == ["CERCANIAS-C9:est_4_323:cer_18001"]
+    assert "según Renfe" in resultado["texto"] and "Hay autobuses." in resultado["texto"]
+    assert resultado["enlace"] is False
+    # 2026-01-01 00:00 en Madrid, que en UTC es todavía 2025.
+    assert resultado["empieza"] == "2026-01-01"

@@ -228,3 +228,25 @@ def medianoche_de_madrid(dia):
 # hoy cada carga ejecuta la función y baja 247 KB (x-vercel-cache: MISS);
 # con esto, la segunda visita no descarga nada.
 CACHE_DATOS_ESTATICOS = "public, max-age=3600, s-maxage=86400"
+
+
+def plano(texto):
+    """En minúsculas, sin tildes ni signos: para comparar nombres."""
+    texto = unicodedata.normalize("NFD", texto.lower())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in texto if not unicodedata.combining(c))).strip()
+
+
+def estaciones_citadas(texto, nombres):
+    """
+    Los ids de las estaciones que nombra un aviso, en el orden del texto.
+    `nombres`: {id: formas (ya pasadas por plano()) de llamarla}.
+    """
+    resto, halladas = f" {plano(texto)} ", {}
+    # De más largo a más corto, y borrando lo encontrado: «Santiago Bernabéu»
+    # no puede contar además como otra estación que se llame como un trozo.
+    for nombre, estacion in sorted(((n, e) for e, formas in nombres.items() for n in formas), key=lambda par: -len(par[0])):
+        lugar = resto.find(f" {nombre} ")
+        if lugar >= 0:
+            halladas.setdefault(estacion, lugar)
+            resto = resto.replace(f" {nombre} ", f" {'#' * len(nombre)} ")
+    return sorted(halladas, key=halladas.get)
