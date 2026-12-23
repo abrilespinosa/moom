@@ -974,21 +974,31 @@ def _partir(id_, patron, trozos):
 def vias_del_tramo(patrones, linea, desde, hasta):
     """
     Los pares de paradas seguidas entre `desde` y `hasta` en esa línea, sin
-    sentido (frozenset): un corte lo es para los dos. En las circulares (6 y
-    12) hay dos caminos y se toma el de menos paradas, que es como se nombra
-    un tramo. Vacío si ningún patrón pasa por las dos.
+    sentido (frozenset): un corte lo es para los dos. Vacío si ningún patrón
+    pasa por las dos.
+
+    En las circulares de Metro (6 y 12) hay dos caminos y se toma el de menos
+    paradas, que es como se nombra un tramo. En Cercanías es al revés: el de
+    menos sería el de un semidirecto, y los trenes que paran en todas
+    seguirían cruzando. Allí se toma el que más para y se añaden los saltos de
+    los semidirectos que pasan por alguna de sus vías, aunque no paren en los
+    extremos del corte.
     """
-    mejor = None
-    for patron in patrones.values():
-        if patron["linea"] != linea:
-            continue
-        paradas = patron["paradas"]
-        for i in (i for i, p in enumerate(paradas) if p == desde):
-            for j in (j for j, p in enumerate(paradas) if p == hasta):
-                trozo = paradas[min(i, j):max(i, j) + 1]
-                if mejor is None or len(trozo) < len(mejor):
-                    mejor = trozo
-    return {frozenset(par) for par in zip(mejor, mejor[1:])} if mejor else set()
+    semidirectos = linea.startswith("CERCANIAS-")
+    elegir = max if semidirectos else min
+    recorridos = [patron["paradas"] for patron in patrones.values() if patron["linea"] == linea]
+    pares = lambda trozo: {frozenset(par) for par in zip(trozo, trozo[1:])}
+    caminos = {}
+    for paradas in recorridos:
+        for i in range(len(paradas)):
+            for j in range(i + 1, len(paradas)):
+                extremos = frozenset((paradas[i], paradas[j]))
+                trozo = paradas[i:j + 1]
+                caminos[extremos] = elegir(caminos.get(extremos, trozo), trozo, key=len)
+    vias = pares(caminos.get(frozenset((desde, hasta)), []))
+    if semidirectos:
+        vias |= {salto for paradas in recorridos for salto in pares(paradas) if pares(caminos[salto]) & vias}
+    return vias
 
 
 def cortar_vias(patrones, linea, vias):

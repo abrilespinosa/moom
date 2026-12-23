@@ -883,8 +883,17 @@ del corte y dejar usar el tramo a mano, por si el aviso está mal.
   Reabrirlo es no mandarlo. Dura lo que la visita.
 - **Cuándo se avisa**: `/ruta` repite la búsqueda sin el corte y solo dice
   `tramosEvitados` si alguna ruta habría pasado por él.
-- **Límites**: solo Metro. Ni Cercanías, ni autobuses, ni el autobús
-  sustitutivo (S10), que no está en los datos.
+- **Cercanías** (`feat/avoid-renfe-cuts`, 2026-12-23): `cortes_de_renfe()` saca
+  los tramos de los avisos de Renfe, uno por línea. No corta si el aviso habla
+  de demoras, de un sentido, de unas horas o de servicio restablecido. Como hay
+  semidirectos, `vias_del_tramo()` corta también los saltos que pasan por el
+  tramo sin parar en él. Probado con el único corte de Madrid de ese día, la C9
+  (Cercedilla – Los Cotos): Renfe lo daba por suspendido y su horario seguía
+  trayendo 10 viajes al día. El resto de redacciones de los tests son supuestas.
+- **Límites**: ni autobuses, ni los autobuses sustitutivos (la S10 de Metro, el
+  de la C9), que no están en los datos. En los de Renfe se enseña el texto del
+  aviso, que es donde se explican. Sin fecha de fin, un corte vale también para
+  mañana mientras Renfe lo publique.
 - **Estaciones cerradas** (`fix/closed-bernabeu-station`): una estación cerrada
   sin corte de vía no se deduce del aviso, así que va a mano, con su último
   día, en `ESTACIONES_CERRADAS` (`backend/endpoints/ruta.py`). Los trenes pasan

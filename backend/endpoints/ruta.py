@@ -483,7 +483,8 @@ def ruta(
               sabe que son accesibles (ver ESTACIONES_NO_ACCESIBLES). Sin bici.
 
     tramos:   tramos sin servicio, "linea:estacion:estacion" separados por
-              comas. Los manda el navegador (salen de /crtm/avisos) y no se
+              comas. Los manda el navegador (salen de /crtm/avisos y
+              /cercanias/avisos) y no se
               miran aquí: así quien no se fíe del aviso puede no mandarlo, y
               /ruta no espera a la web del CRTM. "tramosEvitados" en la
               respuesta son los que han cambiado algo: por los que pasaría

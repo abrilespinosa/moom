@@ -8,7 +8,15 @@ import time
 import requests
 from fastapi import APIRouter, HTTPException, Response
 
-from backend.comun import en_paralelo, LINEAS, LINEAS_POR_ID, LINEAS_POR_PARADA, PARADAS_POR_ID
+from backend.comun import (
+    en_paralelo,
+    estaciones_citadas,
+    LINEAS,
+    LINEAS_POR_ID,
+    LINEAS_POR_PARADA,
+    PARADAS_POR_ID,
+    plano,
+)
 from backend.renfe_client import (
     obtener_actualizaciones,
     obtener_avisos,
@@ -222,6 +230,51 @@ def avisos_de_madrid(entidades, estaciones, numeros, ahora):
     return avisos
 
 
+# Lo que dice que no hay trenes.
+_SUSPENDIDO = re.compile(r"suspen|interrum|interrup|cortad|sin servicio|no circulan", re.I)
+# Lo que dice que el corte no es entero: ya ha pasado, es solo un retraso, un
+# sentido, unos trenes o unas horas. Ninguno se puede quitar de la red tal cual.
+_CON_MATICES = re.compile(
+    r"restablec|reanud|normaliz|finaliz|demora|retras|sentido|algun[oa]s|parcial|noche|fines? de semana|\d{1,2}[:.]\d{2}", re.I
+)
+
+
+def _nombres_de(estacion):
+    """Renfe escribe «Atocha», «Chamartín» o «Villalba»; el volcado, el nombre entero."""
+    nombre = plano(PARADAS_POR_ID[estacion]["nombre"])
+    return {nombre, re.sub(r" (cercanias|clara campoamor|p v|de guadarrama)$", "", nombre)}
+
+
+def cortes_de_renfe(aviso):
+    """
+    Los tramos sin servicio de un aviso, uno por línea: [{linea, desde, hasta}].
+
+    Como corte_de_metro(): solo si se entiende del todo, y en la duda ninguno.
+    Tiene que haber UNA frase que hable de suspender y diga «entre…», y sus
+    estaciones, estar en la línea en ese mismo orden (a veces nombra también
+    las de en medio: «entre Cercedilla-Puerto de Navacerrada-Los Cotos»).
+    """
+    if _CON_MATICES.search(aviso["texto"]):
+        return []
+    frases = [f for f in re.split(r"\.\s|[\r\n]+", aviso["texto"]) if _SUSPENDIDO.search(f) and re.search(r"\bentre\b", f, re.I)]
+    if len(frases) != 1:
+        return []
+    trozos = re.split(r"\bentre\b", frases[0], flags=re.I)
+    if len(trozos) != 2:
+        return []
+
+    cortes = []
+    for linea in LINEAS:
+        if linea["fuente"] != "CERCANIAS" or linea["numero"] not in aviso["lineas"]:
+            continue
+        recorridos = [s["paradas"] for s in linea["sentidos"]]
+        estaciones = {e for paradas in recorridos for e in paradas if e in PARADAS_POR_ID}
+        citadas = estaciones_citadas(trozos[1], {e: _nombres_de(e) for e in estaciones})
+        if len(citadas) >= 2 and any([e for e in paradas if e in citadas] == citadas for paradas in recorridos):
+            cortes.append({"linea": linea["id"], "desde": citadas[0], "hasta": citadas[-1]})
+    return cortes
+
+
 def _avisos_actuales():
     estaciones = {i for i, p in PARADAS_POR_ID.items() if p["fuente"] == "CERCANIAS"}
     return avisos_de_madrid(
@@ -243,9 +296,12 @@ def listar_avisos_cercanias(respuesta: Response):
     Los avisos de Renfe de Cercanías Madrid: de línea y de estación.
 
     Ejemplo de uso: GET /cercanias/avisos
+
+    "cortes" son los tramos sin servicio que evita el planificador (los manda
+    el navegador en `tramos`, ver /ruta).
     """
     respuesta.headers["Cache-Control"] = "public, max-age=60"
-    return {"avisos": _avisos_actuales()}
+    return {"avisos": [{**aviso, "cortes": cortes_de_renfe(aviso)} for aviso in _avisos_actuales()]}
 
 
 @router.get("/cercanias/estacion/{cod_estacion}")

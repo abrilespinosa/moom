@@ -218,21 +218,30 @@ const ORDEN_DE_ESTADO = { en_curso: 0, programada: 1, desconocida: 2, terminada:
 
 // --- TRAMOS SIN SERVICIO (petición de Abril, 2026-12-23) ---
 //
-// Los avisos del CRTM que cortan un tramo de Metro traen `corte` (lo saca el
-// backend, y solo si lo entiende del todo). El planificador los quita de la
-// red. `cortesListos` es la petición, para no calcular una ruta sin saberlos.
+// Los avisos del CRTM que cortan un tramo de Metro traen `corte`, y los de
+// Renfe, `cortes`, uno por línea (los saca el backend, y solo si los entiende
+// del todo). El planificador los quita de la red. `cortesListos` son las dos
+// peticiones, para no calcular una ruta sin saberlos.
 let cortesAvisados = [];
 let cortesListos = Promise.resolve();
 
 function cargarCortes() {
-  const peticion = pedirJson(`${URL_BACKEND}/crtm/avisos`);
-  cortesListos = peticion.then(
-    (datos) => {
-      cortesAvisados = datos.avisos.filter((aviso) => aviso.corte);
-    },
-    () => {} // Sin avisos se planifica como siempre; el error ya lo cuenta quien llama.
-  );
-  return peticion;
+  const crtm = pedirJson(`${URL_BACKEND}/crtm/avisos`);
+  const renfe = pedirJson(`${URL_BACKEND}/cercanias/avisos`);
+  // Sin avisos se planifica como siempre; el error ya lo cuenta quien llama.
+  cortesListos = Promise.allSettled([crtm, renfe]).then(([metro, cercanias]) => {
+    // Renfe da segundos y el CRTM días; «sv» escribe AAAA-MM-DD.
+    const dia = (epoch) => epoch && new Date(epoch * 1000).toLocaleDateString("sv", { timeZone: "Europe/Madrid" });
+    cortesAvisados = [
+      ...(metro.value?.avisos ?? []).filter((aviso) => aviso.corte),
+      ...(cercanias.value?.avisos ?? []).flatMap((aviso) =>
+        (aviso.cortes ?? []).map((corte) => ({
+          corte, red: "CERCANIAS", texto: aviso.texto, empieza: dia(aviso.desde), termina: dia(aviso.hasta),
+        }))
+      ),
+    ];
+  });
+  return { crtm, renfe };
 }
 
 function claveDeCorte({ corte }) {
@@ -240,7 +249,7 @@ function claveDeCorte({ corte }) {
 }
 
 // Los que valen ese día («AAAA-MM-DD»): planificando para mañana cuenta mañana.
-// Sin fecha de fin, mientras el CRTM lo siga publicando.
+// Sin fecha de fin, mientras se siga publicando.
 function cortesDelDia(dia) {
   return cortesAvisados.filter(
     ({ empieza, termina }) => (!empieza || empieza <= dia) && (!termina || dia <= termina)
@@ -249,10 +258,11 @@ function cortesDelDia(dia) {
 
 async function cargarIncidencias() {
   // Por separado: que falle una fuente no esconde los avisos de la otra.
+  const cortes = cargarCortes();
   const [emt, renfe, crtm] = await Promise.allSettled([
     pedirJson(`${URL_BACKEND}/incidencias`),
-    pedirJson(`${URL_BACKEND}/cercanias/avisos`),
-    cargarCortes(),
+    cortes.renfe,
+    cortes.crtm,
   ]);
   if (emt.status === "rejected") console.error("No se pudieron cargar los avisos de la EMT:", emt.reason);
   if (renfe.status === "rejected") console.error("No se pudieron cargar los avisos de Renfe:", renfe.reason);

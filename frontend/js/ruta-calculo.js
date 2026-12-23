@@ -201,7 +201,15 @@ function pintarCortes() {
     const nombre = (id) => PARADAS_POR_ID.get(id)?.nombre ?? id;
     titulo.appendChild(elemento("span", "", `${nombre(aviso.corte.desde)} – ${nombre(aviso.corte.hasta)}`));
     caja.appendChild(titulo);
-    caja.appendChild(elemento("p", "", t(reabierto ? "corte.usado" : "corte.evitado")));
+    const deRenfe = aviso.red === "CERCANIAS";
+    caja.appendChild(elemento("p", "", t((reabierto ? "corte.usado" : "corte.evitado") + (deRenfe ? "Renfe" : ""))));
+    // Renfe no enlaza a ninguna página, y su texto dice cómo seguir (el
+    // autobús que pone en lugar del tren). Llega en español.
+    if (deRenfe) {
+      const texto = elemento("p", "", aviso.texto);
+      texto.dir = "auto";
+      caja.appendChild(texto);
+    }
     if (aviso.empieza && aviso.termina) {
       const fecha = (dia) => dia.split("-").map(Number).reverse().join("/");
       caja.appendChild(elemento("p", "", `${fecha(aviso.empieza)} – ${fecha(aviso.termina)}`));
