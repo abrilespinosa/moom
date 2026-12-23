@@ -199,7 +199,14 @@ TEXTOS.de = {
   "info.tarifas": "Tickets und Tarife",
   "info.accesibilidad": "Barrierefreiheit",
   "info.pestanaNueva": " (öffnet in einem neuen Tab)",
-  "info.vigencia": "Preise gültig ab 1. Januar 2026",
+  "info.vigencia": ({ ano }) => `Preise gültig ab 1. Januar ${ano}`,
+  "tarifa.edad": "Alter",
+  "tarifa.segunZona": "je nach Zone",
+  "tarifa.ilimitados": "Unbegrenzte Fahrten",
+  "tarifa.turistico": "Touristenticket",
+  "tarifa.dias": "Tage",
+  "tarifa.region": "Ganze Region",
+  "tarifa.ninos": "Halber Preis für Kinder unter 11 Jahren",
   "info.accesibilidad.html": `
     <p>Bei der <strong>Metro</strong> kannst du sehen, ob eine Station einen Aufzug oder eine Rampe hat, und danach filtern. Das gilt für 166 von 242 Stationen. Die übrigen stehen nicht auf der offiziellen Liste.</p>
     <p>Bei <strong>Cercanías</strong> sind 41 von 95 Stationen sowohl im offiziellen Renfe-Plan als auch in den offenen Daten als barrierefrei gekennzeichnet. Wo die Station barrierefrei ist, aber nicht jeder Zug, steht das auf der Stationskarte.</p>

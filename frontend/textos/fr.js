@@ -200,7 +200,14 @@ TEXTOS.fr = {
   "info.tarifas": "Titres et tarifs",
   "info.accesibilidad": "Accessibilité",
   "info.pestanaNueva": " (s’ouvre dans un nouvel onglet)",
-  "info.vigencia": "Prix en vigueur depuis le 1er janvier 2026",
+  "info.vigencia": ({ ano }) => `Prix en vigueur depuis le 1er janvier ${ano}`,
+  "tarifa.edad": "Âge",
+  "tarifa.segunZona": "selon la zone",
+  "tarifa.ilimitados": "Trajets illimités",
+  "tarifa.turistico": "Billet touristique",
+  "tarifa.dias": "Jours",
+  "tarifa.region": "Toute la région",
+  "tarifa.ninos": "Moitié prix pour les moins de 11 ans",
   "info.accesibilidad.html": `
     <p>Dans le <strong>Metro</strong>, chaque station indique si elle a un ascenseur ou une rampe, et vous pouvez filtrer selon ce critère. C’est le cas de 166 sur 242 ; les autres ne figurent pas sur la liste officielle.</p>
     <p>Pour les <strong>Cercanías</strong>, 41 stations sur 95 : celles que le plan officiel de la Renfe et ses données ouvertes indiquent toutes deux comme accessibles. Certaines le sont, mais pas tous leurs trains, et la fiche le précise.</p>

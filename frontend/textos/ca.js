@@ -182,7 +182,14 @@ TEXTOS.ca = {
   "info.tarifas": "Bitllets i tarifes",
   "info.accesibilidad": "Accessibilitat",
   "info.pestanaNueva": " (s’obre en una pestanya nova)",
-  "info.vigencia": "Tarifes vigents des de l’1 de gener de 2026",
+  "info.vigencia": ({ ano }) => `Tarifes vigents des de l’1 de gener de ${ano}`,
+  "tarifa.edad": "Edat",
+  "tarifa.segunZona": "segons la zona",
+  "tarifa.ilimitados": "Viatges il·limitats",
+  "tarifa.turistico": "Bitllet turístic",
+  "tarifa.dias": "Dies",
+  "tarifa.region": "Tota la regió",
+  "tarifa.ninos": "Menors d’11 anys, a meitat de preu",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong>, pots comprovar si una estació té ascensor o rampa i filtrar les estacions amb aquest criteri. En són 166 de 242. La resta no consta a la llista oficial.</p>
     <p>A <strong>Cercanías</strong>, 41 de 95 estacions són accessibles tant segons el plànol oficial de Renfe com segons les seves dades obertes. En algunes estacions accessibles no tots els trens ho són, i la fitxa ho indica.</p>

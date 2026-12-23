@@ -182,7 +182,14 @@ TEXTOS.ja = {
   "info.tarifas": "きっぷ・運賃",
   "info.accesibilidad": "バリアフリー",
   "info.pestanaNueva": "（新しいタブで開きます）",
-  "info.vigencia": "2026年1月1日からの運賃",
+  "info.vigencia": ({ ano }) => `${ano}年1月1日からの運賃`,
+  "tarifa.edad": "歳",
+  "tarifa.segunZona": "ゾーンによる",
+  "tarifa.ilimitados": "回数制限なし",
+  "tarifa.turistico": "観光きっぷ",
+  "tarifa.dias": "日数",
+  "tarifa.region": "州内全域",
+  "tarifa.ninos": "11歳未満：−50%",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong>の駅ではエレベーターやスロープの有無を確認でき、絞り込みも可能です。242駅中166駅が該当し、残りは公式リストに掲載されていません。</p>
     <p><strong>Cercanías</strong>の95駅のうち、Renfeの公式路線図と公開データの両方でバリアフリーとされているのは41駅です。駅が対応していても一部の列車が対応していない場合は、駅の詳細に記載しています。</p>

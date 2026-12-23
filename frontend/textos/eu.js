@@ -182,7 +182,14 @@ TEXTOS.eu = {
   "info.tarifas": "Txartelak eta tarifak",
   "info.accesibilidad": "Irisgarritasuna",
   "info.pestanaNueva": " (fitxa berri batean irekitzen da)",
-  "info.vigencia": "Tarifak 2026ko urtarrilaren 1etik indarrean",
+  "info.vigencia": ({ ano }) => `Tarifak ${ano}ko urtarrilaren 1etik indarrean`,
+  "tarifa.edad": "Adina",
+  "tarifa.segunZona": "eremuaren arabera",
+  "tarifa.ilimitados": "Bidaia mugagabeak",
+  "tarifa.turistico": "Txartel turistikoa",
+  "tarifa.dias": "Egunak",
+  "tarifa.region": "Eskualde osoa",
+  "tarifa.ninos": "11 urtetik beherakoek, prezio erdia",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> sarean geltoki bakoitzak igogailua edo arrapala duen ikus daiteke, eta horren arabera iragazi. 242 geltokietatik 166 dira. Gainerakoak ez daude zerrenda ofizialean.</p>
     <p><strong>Cercanías</strong> sarean 95 geltokietatik 41 ageri dira irisgarri gisa, bai Renferen mapa ofizialean, bai haren datu irekietan. Geltoki irisgarri batzuetan tren guztiak ez dira irisgarriak; geltokiaren fitxan adierazten da.</p>

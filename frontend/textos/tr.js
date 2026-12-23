@@ -182,7 +182,14 @@ TEXTOS.tr = {
   "info.tarifas": "Biletler ve ücretler",
   "info.accesibilidad": "Erişilebilirlik",
   "info.pestanaNueva": " (yeni sekmede açılır)",
-  "info.vigencia": "1 Ocak 2026’dan itibaren geçerli fiyatlar",
+  "info.vigencia": ({ ano }) => `1 Ocak ${ano}’${ano === 2026 ? "dan" : "den"} itibaren geçerli fiyatlar`,
+  "tarifa.edad": "Yaş",
+  "tarifa.segunZona": "bölgeye göre",
+  "tarifa.ilimitados": "Sınırsız yolculuk",
+  "tarifa.turistico": "Turist bileti",
+  "tarifa.dias": "Gün",
+  "tarifa.region": "Tüm bölge",
+  "tarifa.ninos": "11 yaşından küçükler yarı fiyat",
   "info.accesibilidad.html": `
     <p><strong>Metro</strong> istasyonlarının her birinde asansör veya rampa olup olmadığı belirtilir ve buna göre filtreleme yapılabilir. 242 istasyonun 166’sında var; diğerleri resmî listede yer almıyor.</p>
     <p><strong>Cercanías</strong> ağında 95 istasyonun 41’i erişilebilir: hem Renfe’nin resmî haritasında hem de açık verilerinde böyle işaretlenenler. Bazılarında istasyon erişilebilir ama trenlerin hepsi değil; istasyon kartı bunu belirtir.</p>

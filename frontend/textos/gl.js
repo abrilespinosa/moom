@@ -182,7 +182,14 @@ TEXTOS.gl = {
   "info.tarifas": "Billetes e tarifas",
   "info.accesibilidad": "Accesibilidade",
   "info.pestanaNueva": " (ábrese nunha lapela nova)",
-  "info.vigencia": "Tarifas vixentes desde o 1 de xaneiro de 2026",
+  "info.vigencia": ({ ano }) => `Tarifas vixentes desde o 1 de xaneiro de ${ano}`,
+  "tarifa.edad": "Idade",
+  "tarifa.segunZona": "segundo a zona",
+  "tarifa.ilimitados": "Viaxes ilimitadas",
+  "tarifa.turistico": "Billete turístico",
+  "tarifa.dias": "Días",
+  "tarifa.region": "Toda a rexión",
+  "tarifa.ninos": "Menores de 11 anos, a metade de prezo",
   "info.accesibilidad.html": `
     <p>En <strong>Metro</strong>, podes ver se cada estación ten ascensor ou rampla e filtrar con ese criterio. Son 166 de 242. As demais non aparecen na lista oficial.</p>
     <p>En <strong>Cercanías</strong>, 41 de 95 estacións aparecen como accesibles tanto no mapa oficial de Renfe como nos datos abertos. Nalgunhas estacións accesibles, non todos os trens o son. A ficha indícao.</p>

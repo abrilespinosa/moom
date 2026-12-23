@@ -182,7 +182,14 @@ TEXTOS.pl = {
   "info.tarifas": "Bilety i taryfy",
   "info.accesibilidad": "Dostępność",
   "info.pestanaNueva": " (otwiera się w nowej karcie)",
-  "info.vigencia": "Ceny obowiązują od 1 stycznia 2026 r.",
+  "info.vigencia": ({ ano }) => `Ceny obowiązują od 1 stycznia ${ano} r.`,
+  "tarifa.edad": "Wiek",
+  "tarifa.segunZona": "zależnie od strefy",
+  "tarifa.ilimitados": "Przejazdy bez limitu",
+  "tarifa.turistico": "Bilet turystyczny",
+  "tarifa.dias": "Dni",
+  "tarifa.region": "Cały region",
+  "tarifa.ninos": "Dzieci poniżej 11 lat za pół ceny",
   "info.accesibilidad.html": `
     <p>W <strong>Metro</strong> można sprawdzić, czy stacja ma windę lub pochylnię, i użyć tego kryterium w filtrze. Dotyczy to 166 z 242 stacji. Pozostałych nie ma na oficjalnej liście.</p>
     <p>W <strong>Cercanías</strong> 41 z 95 stacji oznaczono jako dostępne zarówno na oficjalnej mapie Renfe, jak i w otwartych danych. Na niektórych dostępnych stacjach nie wszystkie pociągi są dostępne. Informację o tym znajdziesz w szczegółach stacji.</p>

@@ -182,7 +182,14 @@ TEXTOS.cs = {
   "info.tarifas": "Jízdenky a jízdné",
   "info.accesibilidad": "Bezbariérovost",
   "info.pestanaNueva": " (otevře se na nové kartě)",
-  "info.vigencia": "Ceny platné od 1. ledna 2026",
+  "info.vigencia": ({ ano }) => `Ceny platné od 1. ledna ${ano}`,
+  "tarifa.edad": "Věk",
+  "tarifa.segunZona": "podle zóny",
+  "tarifa.ilimitados": "Neomezené jízdy",
+  "tarifa.turistico": "Turistická jízdenka",
+  "tarifa.dias": "Dny",
+  "tarifa.region": "Celý region",
+  "tarifa.ninos": "Děti do 11 let za polovinu",
   "info.accesibilidad.html": `
     <p>V síti <strong>Metro</strong> je u každé stanice uvedeno, zda má výtah nebo rampu, a lze podle toho filtrovat. Je jich 166 z 242; ostatní v oficiálním seznamu nejsou.</p>
     <p>V síti <strong>Cercanías</strong> je to 41 z 95 stanic: ty, které jako bezbariérové uvádí oficiální mapa Renfe i její otevřená data. Někde je bezbariérová stanice, ale ne všechny vlaky, a karta stanice to uvádí.</p>

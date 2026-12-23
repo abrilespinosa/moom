@@ -182,7 +182,14 @@ TEXTOS.ro = {
   "info.tarifas": "Bilete și tarife",
   "info.accesibilidad": "Accesibilitate",
   "info.pestanaNueva": " (se deschide într-o filă nouă)",
-  "info.vigencia": "Tarife valabile de la 1 ianuarie 2026",
+  "info.vigencia": ({ ano }) => `Tarife valabile de la 1 ianuarie ${ano}`,
+  "tarifa.edad": "Vârstă",
+  "tarifa.segunZona": "în funcție de zonă",
+  "tarifa.ilimitados": "Călătorii nelimitate",
+  "tarifa.turistico": "Bilet turistic",
+  "tarifa.dias": "Zile",
+  "tarifa.region": "Toată regiunea",
+  "tarifa.ninos": "Jumătate de preț pentru copiii sub 11 ani",
   "info.accesibilidad.html": `
     <p>La <strong>Metro</strong>, poți verifica dacă o stație are lift sau rampă și poți filtra după acest criteriu. Este cazul a 166 dintre cele 242 de stații. Celelalte nu apar pe lista oficială.</p>
     <p>La <strong>Cercanías</strong>, 41 dintre cele 95 de stații sunt marcate ca accesibile atât pe harta oficială Renfe, cât și în datele deschise. În unele stații accesibile, nu toate trenurile sunt accesibile. Detaliile stației precizează acest lucru.</p>

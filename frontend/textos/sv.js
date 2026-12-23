@@ -182,7 +182,14 @@ TEXTOS.sv = {
   "info.tarifas": "Biljetter och priser",
   "info.accesibilidad": "Tillgänglighet",
   "info.pestanaNueva": " (öppnas i en ny flik)",
-  "info.vigencia": "Priserna gäller från 1 januari 2026",
+  "info.vigencia": ({ ano }) => `Priserna gäller från 1 januari ${ano}`,
+  "tarifa.edad": "Ålder",
+  "tarifa.segunZona": "beroende på zon",
+  "tarifa.ilimitados": "Obegränsat resande",
+  "tarifa.turistico": "Turistbiljett",
+  "tarifa.dias": "Dagar",
+  "tarifa.region": "Hela regionen",
+  "tarifa.ninos": "Halva priset för barn under 11 år",
   "info.accesibilidad.html": `
     <p>För <strong>Metro</strong> kan du filtrera på stationer med hiss eller ramp. Den officiella listan omfattar 166 av 242 stationer.</p>
     <p>För <strong>Cercanías</strong> är 41 av 95 stationer tillgängliga enligt Renfes officiella karta och öppna data. Stationskortet visar om vissa tåg saknar tillgänglighetsanpassning.</p>

@@ -182,7 +182,14 @@ TEXTOS.hu = {
   "info.tarifas": "Jegyek és viteldíjak",
   "info.accesibilidad": "Akadálymentesség",
   "info.pestanaNueva": " (új lapon nyílik meg)",
-  "info.vigencia": "2026. január 1-jétől érvényes árak",
+  "info.vigencia": ({ ano }) => `${ano}. január 1-jétől érvényes árak`,
+  "tarifa.edad": "Életkor",
+  "tarifa.segunZona": "zónától függően",
+  "tarifa.ilimitados": "Korlátlan utazás",
+  "tarifa.turistico": "Turistajegy",
+  "tarifa.dias": "Napok",
+  "tarifa.region": "Az egész régió",
+  "tarifa.ninos": "11 év alatt féláron",
   "info.accesibilidad.html": `
     <p>A <strong>Metro</strong> minden állomásánál látható, hogy van-e lift vagy rámpa, és erre szűrni is lehet. A 242 állomásból 166 ilyen; a többi nem szerepel a hivatalos listán.</p>
     <p>A <strong>Cercanías</strong> 95 állomásából 41 akadálymentes: azok, amelyeket a Renfe hivatalos térképe és nyílt adatai is annak jelölnek. Néhol az állomás akadálymentes, de nem minden vonat az; ezt az állomás adatlapja jelzi.</p>

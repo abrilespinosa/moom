@@ -182,7 +182,14 @@ TEXTOS.da = {
   "info.tarifas": "Billetter og priser",
   "info.accesibilidad": "Tilgængelighed",
   "info.pestanaNueva": " (åbner i en ny fane)",
-  "info.vigencia": "Priser gældende fra 1. januar 2026",
+  "info.vigencia": ({ ano }) => `Priser gældende fra 1. januar ${ano}`,
+  "tarifa.edad": "Alder",
+  "tarifa.segunZona": "afhængigt af zonen",
+  "tarifa.ilimitados": "Ubegrænsede rejser",
+  "tarifa.turistico": "Turistbillet",
+  "tarifa.dias": "Dage",
+  "tarifa.region": "Hele regionen",
+  "tarifa.ninos": "Halv pris for børn under 11 år",
   "info.accesibilidad.html": `
     <p>I <strong>Metro</strong> står der ved hver station, om den har elevator eller rampe, og du kan filtrere efter det. Det gælder 166 af 242; resten er ikke på den officielle liste.</p>
     <p>I <strong>Cercanías</strong> er det 41 af 95 stationer: dem, der er markeret som tilgængelige både på Renfes officielle kort og i Renfes åbne data. Nogle stationer er tilgængelige, uden at alle togene er det, og det fremgår af stationens kort.</p>

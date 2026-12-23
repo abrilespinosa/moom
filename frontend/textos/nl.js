@@ -182,7 +182,14 @@ TEXTOS.nl = {
   "info.tarifas": "Kaartjes en tarieven",
   "info.accesibilidad": "Toegankelijkheid",
   "info.pestanaNueva": " (opent in een nieuw tabblad)",
-  "info.vigencia": "Tarieven geldig vanaf 1 januari 2026",
+  "info.vigencia": ({ ano }) => `Tarieven geldig vanaf 1 januari ${ano}`,
+  "tarifa.edad": "Leeftijd",
+  "tarifa.segunZona": "afhankelijk van de zone",
+  "tarifa.ilimitados": "Onbeperkt reizen",
+  "tarifa.turistico": "Toeristenkaart",
+  "tarifa.dias": "Dagen",
+  "tarifa.region": "Hele regio",
+  "tarifa.ninos": "Halve prijs voor kinderen onder 11 jaar",
   "info.accesibilidad.html": `
     <p>Bij <strong>Metro</strong> kun je per station zien of er een lift of hellingbaan is en daarop filteren. Dit geldt voor 166 van de 242 stations. De overige staan niet op de officiële lijst.</p>
     <p>Bij <strong>Cercanías</strong> zijn 41 van de 95 stations zowel op de officiële kaart van Renfe als in de open data als toegankelijk aangegeven. Op sommige toegankelijke stations zijn niet alle treinen toegankelijk. Dat staat bij de stationsinformatie.</p>

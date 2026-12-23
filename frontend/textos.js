@@ -231,7 +231,14 @@ const TEXTOS = {
     "info.tarifas": "Billetes y tarifas",
     "info.accesibilidad": "Accesibilidad",
     "info.pestanaNueva": " (se abre en una pestaña nueva)",
-    "info.vigencia": "Precios vigentes desde el 1 de enero de 2026",
+    "info.vigencia": ({ ano }) => `Precios vigentes desde el 1 de enero de ${ano}`,
+    "tarifa.edad": "Edad",
+    "tarifa.segunZona": "según la zona",
+    "tarifa.ilimitados": "Viajes ilimitados",
+    "tarifa.turistico": "Billete turístico",
+    "tarifa.dias": "Días",
+    "tarifa.region": "Toda la región",
+    "tarifa.ninos": "Menores de 11 años, a mitad de precio",
     "info.accesibilidad.html": `
       <p>En <strong>Metro</strong>, cada estación dice si tiene ascensor o rampa, y se puede filtrar por ello. Son 166 de 242; el resto no aparece en la lista oficial.</p>
       <p>En <strong>Cercanías</strong>, 41 de 95 estaciones: las que marca accesibles el plano oficial de Renfe y también sus datos abiertos. Algunas lo son pero no todos sus trenes, y la ficha lo dice.</p>

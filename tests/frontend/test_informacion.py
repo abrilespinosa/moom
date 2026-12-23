@@ -89,30 +89,38 @@ def test_cada_plano_dice_lo_que_pesa_antes_de_abrirlo(render):
         assert "noopener" in (ficha["rel"] or "")
 
 
-def test_los_precios_llevan_la_fecha_desde_la_que_valen(render):
+@pytest.mark.parametrize("ano, metro", [(2026, "1,50 € a 2,00 €"), (2027, "1,50 €")])
+def test_los_precios_son_los_del_ano_y_lo_dicen(render, ano, metro):
     """
-    Cambian al menos una vez al año —en 2025 cambiaron dos veces— y desde aquí
-    no hay forma de enterarse. Un precio viejo sin fecha es una mentira; con
-    la fecha delante sigue informando, que es el principio del proyecto.
+    Un precio viejo sin fecha es una mentira; con la fecha delante sigue
+    informando. Los de 2027 entran solos el 1 de enero, en hora de Madrid.
     """
-    resultado = render("""
+    resultado = render(f"""
+        ahoraEnMadrid = () => ({{ fecha: "{ano}-{'12-31' if ano == 2026 else '01-01'}", segundos: 0 }});
         document.getElementById("boton-informacion").click();
         await esperarA(() => vistaVisible() === "vista-informacion");
 
-        const precios = [...document.querySelectorAll(".tarifa-precio")]
-                          .map((p) => p.textContent.trim());
-
-        responder({
-          vigencia: document.querySelector(".informacion-vigencia").textContent.trim(),
-          cuantos: precios.length,
-          // Todos tienen que ser una cantidad, no un hueco vacío.
-          todosConImporte: precios.every((p) => /\\d/.test(p)),
-        });
+        const texto = (e) => e.textContent.trim().replace(/\\u00a0/g, " ");
+        const filas = [...document.querySelectorAll(".tarifa")];
+        responder({{
+          vigencia: texto(document.querySelector(".informacion-vigencia")),
+          precios: [...document.querySelectorAll(".tarifa-precio")].map(texto),
+          metro: filas.filter((f) => f.textContent.includes("Metro, zona A"))
+                      .map((f) => texto(f.querySelector(".tarifa-precio"))),
+          zonas: [...document.querySelectorAll(".tarifa-zonas li")].map(texto),
+          enlaceBocm: Boolean(document.querySelector('a[href*="bocm-20251231"]')),
+          // Nada se sale por el lado, ni en el ancho más estrecho del panel.
+          desborda: contenidoInformacion.scrollWidth > contenidoInformacion.clientWidth,
+        }});
     """)
 
-    assert "2026" in resultado["vigencia"]
-    assert resultado["cuantos"] > 10
-    assert resultado["todosConImporte"] is True
+    assert str(ano) in resultado["vigencia"]
+    assert resultado["metro"] == [metro]
+    assert len(resultado["precios"]) > 20 and all("€" in p for p in resultado["precios"])
+    assert resultado["zonas"][0] == "A32,70 €" and len(resultado["zonas"]) == 8
+    # El boletín de 2026 no es la fuente de los precios de 2027.
+    assert resultado["enlaceBocm"] is (ano == 2026)
+    assert not resultado["desborda"]
 
 
 def test_volver_regresa_a_donde_se_estaba(render):

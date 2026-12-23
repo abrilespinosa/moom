@@ -182,7 +182,14 @@ TEXTOS.fi = {
   "info.tarifas": "Liput ja hinnat",
   "info.accesibilidad": "Esteettömyys",
   "info.pestanaNueva": " (avautuu uuteen välilehteen)",
-  "info.vigencia": "Hinnat voimassa 1. tammikuuta 2026 alkaen",
+  "info.vigencia": ({ ano }) => `Hinnat voimassa 1. tammikuuta ${ano} alkaen`,
+  "tarifa.edad": "Ikä",
+  "tarifa.segunZona": "vyöhykkeen mukaan",
+  "tarifa.ilimitados": "Rajattomasti matkoja",
+  "tarifa.turistico": "Turistilippu",
+  "tarifa.dias": "Päivät",
+  "tarifa.region": "Koko alue",
+  "tarifa.ninos": "Alle 11-vuotiaat puoleen hintaan",
   "info.accesibilidad.html": `
     <p><strong>Metron</strong> jokaisen aseman kohdalla kerrotaan, onko siellä hissi tai luiska, ja asemia voi suodattaa sen mukaan. Niitä on 166 kaikkiaan 242 asemasta; muut eivät ole virallisessa luettelossa.</p>
     <p><strong>Cercanías-verkossa</strong> niitä on 41 kaikkiaan 95 asemasta: ne, jotka on merkitty esteettömiksi sekä Renfen virallisessa kartassa että sen avoimissa tiedoissa. Joillakin asemilla kaikki junat eivät ole esteettömiä, ja se kerrotaan aseman kortissa.</p>

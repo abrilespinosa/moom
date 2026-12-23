@@ -200,7 +200,14 @@ TEXTOS.en = {
   "info.tarifas": "Tickets and fares",
   "info.accesibilidad": "Accessibility",
   "info.pestanaNueva": " (opens in a new tab)",
-  "info.vigencia": "Prices in force since 1 January 2026",
+  "info.vigencia": ({ ano }) => `Prices in force since 1 January ${ano}`,
+  "tarifa.edad": "Age",
+  "tarifa.segunZona": "by zone",
+  "tarifa.ilimitados": "Unlimited travel",
+  "tarifa.turistico": "Tourist ticket",
+  "tarifa.dias": "Days",
+  "tarifa.region": "Whole region",
+  "tarifa.ninos": "Half price for children under 11",
   "info.accesibilidad.html": `
     <p>On the <strong>Metro</strong>, every station states whether it has a lift or ramp, and you can filter by it. That's 166 of 242; the rest aren't on the official list.</p>
     <p>On <strong>Cercanías</strong>, 41 of 95 stations: those marked accessible on the official Renfe map and in its open data too. Some are, but not all their trains, and the station card says so.</p>

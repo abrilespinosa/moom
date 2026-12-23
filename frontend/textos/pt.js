@@ -182,7 +182,14 @@ TEXTOS.pt = {
   "info.tarifas": "Bilhetes e tarifas",
   "info.accesibilidad": "Acessibilidade",
   "info.pestanaNueva": " (abre num novo separador)",
-  "info.vigencia": "Preços em vigor desde 1 de janeiro de 2026",
+  "info.vigencia": ({ ano }) => `Preços em vigor desde 1 de janeiro de ${ano}`,
+  "tarifa.edad": "Idade",
+  "tarifa.segunZona": "conforme a zona",
+  "tarifa.ilimitados": "Viagens ilimitadas",
+  "tarifa.turistico": "Bilhete turístico",
+  "tarifa.dias": "Dias",
+  "tarifa.region": "Toda a região",
+  "tarifa.ninos": "Metade do preço para menores de 11 anos",
   "info.accesibilidad.html": `
     <p>No <strong>Metro</strong>, cada estação indica se tem elevador ou rampa e podes filtrar por esse critério. São 166 de 242. As restantes não constam da lista oficial.</p>
     <p>Na <strong>Cercanías</strong>, 41 das 95 estações são acessíveis, segundo o mapa oficial e os dados abertos da Renfe. Em algumas estações acessíveis nem todos os comboios o são. A ficha indica esses casos.</p>

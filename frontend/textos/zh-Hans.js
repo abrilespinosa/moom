@@ -194,7 +194,14 @@ TEXTOS["zh-Hans"] = {
   "info.tarifas": "车票和票价",
   "info.accesibilidad": "无障碍出行",
   "info.pestanaNueva": "（在新标签页中打开）",
-  "info.vigencia": "票价自 2026 年 1 月 1 日起生效",
+  "info.vigencia": ({ ano }) => `票价自 ${ano} 年 1 月 1 日起生效`,
+  "tarifa.edad": "岁数",
+  "tarifa.segunZona": "视分区而定",
+  "tarifa.ilimitados": "不限次数",
+  "tarifa.turistico": "旅游票",
+  "tarifa.dias": "天数",
+  "tarifa.region": "整个地区",
+  "tarifa.ninos": "11 岁以下：−50%",
   "info.accesibilidad.html": `
     <p>在 <strong>Metro</strong> 中，你可以查看各站是否设有电梯或坡道，并按此筛选。242 个车站中有 166 个符合条件，其余车站未列入官方名单。</p>
     <p><strong>Cercanías</strong> 的 95 个车站中，有 41 个在 Renfe 官方线路图和开放数据中均标为无障碍。部分车站提供无障碍设施，但并非所有列车都提供，站点详情会注明这一点。</p>

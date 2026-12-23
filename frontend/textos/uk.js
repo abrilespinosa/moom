@@ -182,7 +182,14 @@ TEXTOS.uk = {
   "info.tarifas": "Квитки та тарифи",
   "info.accesibilidad": "Доступність",
   "info.pestanaNueva": " (відкривається в новій вкладці)",
-  "info.vigencia": "Ціни дійсні з 1 січня 2026 року",
+  "info.vigencia": ({ ano }) => `Ціни дійсні з 1 січня ${ano} року`,
+  "tarifa.edad": "Вік",
+  "tarifa.segunZona": "залежно від зони",
+  "tarifa.ilimitados": "Необмежена кількість поїздок",
+  "tarifa.turistico": "Туристичний квиток",
+  "tarifa.dias": "Дні",
+  "tarifa.region": "Весь регіон",
+  "tarifa.ninos": "Дітям до 11 років — пів ціни",
   "info.accesibilidad.html": `
     <p>У мережі <strong>Metro</strong> можна відфільтрувати станції з ліфтом або пандусом. В офіційному переліку 166 із 242 станцій.</p>
     <p>У мережі <strong>Cercanías</strong> доступна 41 із 95 станцій за офіційною картою та відкритими даними Renfe. Якщо деякі поїзди недоступні, це зазначено в картці станції.</p>

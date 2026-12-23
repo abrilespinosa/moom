@@ -199,7 +199,14 @@ TEXTOS.fil = {
   "info.tarifas": "Mga tiket at pamasahe",
   "info.accesibilidad": "Accessibility",
   "info.pestanaNueva": " (bubukas sa bagong tab)",
-  "info.vigencia": "Mga presyong ipinatutupad mula Enero 1, 2026",
+  "info.vigencia": ({ ano }) => `Mga presyong ipinatutupad mula Enero 1, ${ano}`,
+  "tarifa.edad": "Edad",
+  "tarifa.segunZona": "depende sa zone",
+  "tarifa.ilimitados": "Walang limitasyong biyahe",
+  "tarifa.turistico": "Tiket para sa turista",
+  "tarifa.dias": "Araw",
+  "tarifa.region": "Buong rehiyon",
+  "tarifa.ninos": "Kalahating presyo para sa wala pang 11 taong gulang",
   "info.accesibilidad.html": `
     <p>Sa <strong>Metro</strong>, nakasaad sa bawat istasyon kung may elevator o rampa ito, at puwede kang mag-filter ayon dito. 166 sa 242 ang mayroon; wala sa opisyal na listahan ang iba.</p>
     <p>Sa <strong>Cercanías</strong>, 41 sa 95 na istasyon: ang mga nakamarkang accessible sa opisyal na mapa ng Renfe at sa open data nito. May ilang accessible, pero hindi lahat ng tren nila, at sinasabi iyon ng card ng istasyon.</p>
