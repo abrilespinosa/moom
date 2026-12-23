@@ -1,4 +1,4 @@
-# Moom
+# moom
 
 [![Moom: el transporte público de Madrid en un solo mapa, en tiempo real](frontend/assets/vista-previa.png)](https://moom-abril-espinosa.vercel.app)
 
