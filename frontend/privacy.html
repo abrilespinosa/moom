@@ -236,7 +236,7 @@
 
     <h3>What is stored in your browser</h3>
     <p>
-      Moom <strong>doesn't use cookies</strong>. It stores four things with
+      Moom <strong>doesn't use cookies</strong>. It stores the following with
       <code>localStorage</code>, which is the browser's own storage and never
       travels to any server:
     </p>
@@ -250,7 +250,8 @@
         (<code>moom:recientes</code>): only their identifiers, so they can be
         offered to you when you come back.
       </li>
-      <li><strong>Your last three “Directions” routes</strong> (<code>moom:rutas-recientes</code>): where from and where to, as a station, a place or street from the list, or “Your location” without coordinates, so they can be offered to you when you come back. House numbers are never stored.</li>
+      <li><strong>Your last three “Directions” routes</strong> (<code>moom:rutas-recientes</code>): where from and where to, as a station, a place or street from the list, or “Your location” without coordinates, so they can be offered to you when you come back. House numbers are only stored if you add them as Home or Work.</li>
+      <li><strong>Home and Work</strong> (<code>moom:sitios</code>): only if you add them: the address or station you choose, with its coordinates. You can delete them in Settings.</li>
       <li>
         <strong>The panel width</strong> (<code>moom:ancho-panel</code>): the
         width you choose by dragging the divider.

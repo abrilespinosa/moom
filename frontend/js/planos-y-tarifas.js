@@ -373,6 +373,7 @@ botonAjustes.addEventListener("click", () => {
   if (actual !== "ajustes") {
     vistaAntesDeAjustes = actual;
   }
+  pintarBorrarSitios();
   mostrarVista("ajustes");
   escribirRuta(RUTAS.ajustes());
 });

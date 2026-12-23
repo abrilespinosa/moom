@@ -15,8 +15,8 @@
 //   se supone que el tren acaba de irse); «Sal a la calle» solo cuando el
 //   transbordo no se puede hacer por dentro de la estación.
 //
-// No hay «Llegar a las…»: el backend no sabe buscar hacia atrás y no se
-// enseña lo que no se puede cumplir.
+// «Salir a las…» y «Llegar antes de…» (2026-12-23) valen para hoy y mañana y
+// van con horarios, sin nada en vivo: ver `para` en backend/endpoints/ruta.py.
 
 const inputRutaOrigen = document.getElementById("ruta-origen");
 const inputRutaDestino = document.getElementById("ruta-destino");
@@ -31,6 +31,8 @@ const inputTachar = document.getElementById("ruta-tachar");
 const botonTachar = document.getElementById("ruta-boton-tachar");
 const listaTachadas = document.getElementById("ruta-tachadas");
 const casillaPaso = document.getElementById("ruta-paso");
+const selectorModoHora = document.getElementById("ruta-modo-hora");
+const inputHoraRuta = document.getElementById("ruta-hora");
 const listaSugerencias = document.getElementById("ruta-sugerencias");
 
 const estadoRuta = {
@@ -38,6 +40,12 @@ const estadoRuta = {
   // /ruta, que los quita de la red antes de buscar.
   cerradas: new Set(),
   tachadas: new Set(),
+  // Tramos que el CRTM da por cortados y la persona usa igualmente, por si el
+  // aviso está mal. Solo en esta visita: guardarlo la mandaría por un corte de
+  // verdad semanas después.
+  reabiertos: new Set(),
+  // De los que se evitan, los que cambian esta ruta (los dice /ruta).
+  tramosEvitados: [],
   rutas: [],
   // Hora (epoch) a la que se pidió: las duraciones se cuentan desde aquí.
   ahora: 0,
@@ -288,6 +296,87 @@ function recordarRutaReciente(origen, destino) {
   }
 }
 
+// --- CASA Y TRABAJO (decisión de Abril, 2026-12-23) ---
+//
+// Lo primero que se ofrece en los dos campos, antes de escribir. Aquí SÍ se
+// guarda el portal, a diferencia de en las rutas recientes: lo pide la persona
+// al añadirlo, no ocurre solo. Nunca sale de localStorage; privacidad.html (y
+// sus 28 traducciones) lo dice, y se borra en Ajustes.
+const CLAVE_SITIOS = "moom:sitios";
+const SITIOS = {
+  casa: { nombre: "sitio.casa", anadir: "sitio.anadirCasa", borrar: "borrar-casa" },
+  trabajo: { nombre: "sitio.trabajo", anadir: "sitio.anadirTrabajo", borrar: "borrar-trabajo" },
+};
+// { campo, cual } mientras se busca la dirección que se va a guardar.
+let sitioPorGuardar = null;
+
+function sitiosGuardados() {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_SITIOS)) ?? {};
+  } catch (error) {
+    // JSON corrupto, o localStorage no disponible (navegación privada).
+    return {};
+  }
+}
+
+// `extremo` null lo borra.
+function guardarSitio(cual, extremo) {
+  const sitios = sitiosGuardados();
+  delete sitios[cual];
+  if (extremo) {
+    const { nombre, lat, lon, zona = null, portal = false } = extremo;
+    sitios[cual] = extremo.tipo === "estacion" ? { id: extremo.parada.id } : { nombre, lat, lon, zona, portal };
+  }
+  try {
+    if (Object.keys(sitios).length) localStorage.setItem(CLAVE_SITIOS, JSON.stringify(sitios));
+    else localStorage.removeItem(CLAVE_SITIOS);
+  } catch (error) {
+    // Almacenamiento lleno o bloqueado: la ruta se calcula igual.
+    console.error("No se pudo guardar el sitio:", error);
+  }
+}
+
+// Casa y Trabajo para la lista: el sitio guardado con su nombre, o
+// { anadir } si falta (o si su estación ya no existe tras un volcado).
+function sugerenciasDeSitios() {
+  const sitios = sitiosGuardados();
+  return Object.entries(SITIOS).map(([cual, textos]) => {
+    const extremo = extremoGuardado(sitios[cual]);
+    return extremo ? { ...extremo, sitio: t(textos.nombre) } : { anadir: cual, sitio: t(textos.anadir) };
+  });
+}
+
+function empezarAGuardarSitio(campo, cual) {
+  sitioPorGuardar = { campo, cual };
+  campo.value = "";
+  campo.placeholder = t(SITIOS[cual].anadir);
+  campo.focus();
+  pintarSugerencias(campo);
+}
+
+function dejarDeGuardarSitio() {
+  if (!sitioPorGuardar) return;
+  const { campo } = sitioPorGuardar;
+  campo.placeholder = t(campo.dataset.tPlaceholder);
+  sitioPorGuardar = null;
+}
+
+function pintarBorrarSitios() {
+  const sitios = sitiosGuardados();
+  Object.entries(SITIOS).forEach(([cual, { borrar }]) => {
+    document.getElementById(borrar).parentElement.hidden = !sitios[cual];
+  });
+}
+
+Object.entries(SITIOS).forEach(([cual, { borrar }]) => {
+  document.getElementById(borrar).addEventListener("click", () => {
+    guardarSitio(cual, null);
+    pintarBorrarSitios();
+    // El botón desaparece bajo el foco: se deja en el título de la vista.
+    document.getElementById("titulo-ajustes").focus();
+  });
+});
+
 // Debajo del mensaje de «elige origen y destino», con las fichas de las
 // sugerencias. Tocar una la calcula saliendo ahora.
 function pintarRutasRecientes() {
@@ -364,18 +453,30 @@ function nombreDePortal(direccion, calles) {
 // La lista bajo los campos: «Tu ubicación» (solo en el origen), y las
 // estaciones, lugares y calles que casan, en grupos.
 let campoDeSugerencias = null;
+// Si lo que se ve es la lista de antes de escribir (Casa, Trabajo…).
+let sugerenciasSinConsulta = false;
 
 async function pintarSugerencias(campo) {
   campoDeSugerencias = campo;
   const consulta = normalizarDestino(campo.value.trim());
   const esOrigen = campo === inputRutaOrigen;
+  // Mientras carga el archivo de lugares no puede quedarse la lista de antes
+  // de escribir: un Intro rápido elegiría Casa en vez de lo que se busca.
+  if (consulta && sugerenciasSinConsulta) {
+    listaSugerencias.innerHTML = "";
+    listaSugerencias.hidden = true;
+  }
   const lugares = consulta.length >= 2 ? await cargarLugares() : [];
   // Mientras llegaba el archivo se pudo seguir escribiendo o salir del campo.
   if (campoDeSugerencias !== campo || normalizarDestino(campo.value.trim()) !== consulta) return;
 
+  sugerenciasSinConsulta = !consulta;
   const grupos = [];
-  if (esOrigen && (!consulta || normalizarDestino(t("ruta.tuUbicacion")).includes(consulta))) {
+  if (esOrigen && !sitioPorGuardar && (!consulta || normalizarDestino(t("ruta.tuUbicacion")).includes(consulta))) {
     grupos.push([null, [{ tipo: "aqui" }]]);
+  }
+  if (!consulta && !sitioPorGuardar) {
+    grupos.push([null, sugerenciasDeSitios()]);
   }
   if (consulta.length >= 2) {
     const palabras = consulta.split(/\s+/).filter(Boolean);
@@ -429,10 +530,13 @@ async function pintarSugerencias(campo) {
       boton.tabIndex = -1;
       boton.setAttribute("role", "option");
       boton.setAttribute("aria-selected", "false");
-      boton.appendChild(elemento("span", "", extremo.tipo === "estacion" ? extremo.parada.nombre : etiquetaDeExtremo(extremo)));
-      const detalle = extremo.tipo === "estacion" ? t(`red.${redDe(extremo.parada)}`) : extremo.zona;
+      const nombre = extremo.anadir ? null : extremo.tipo === "estacion" ? extremo.parada.nombre : etiquetaDeExtremo(extremo);
+      boton.appendChild(elemento("span", "", extremo.sitio ?? nombre));
+      const detalle = extremo.sitio ? nombre : extremo.tipo === "estacion" ? t(`red.${redDe(extremo.parada)}`) : extremo.zona;
       if (detalle) boton.appendChild(elemento("small", "", detalle));
-      boton.addEventListener("click", () => elegirExtremo(campo, extremo));
+      boton.addEventListener("click", () =>
+        extremo.anadir ? empezarAGuardarSitio(campo, extremo.anadir) : elegirExtremo(campo, extremo)
+      );
       item.appendChild(boton);
       listaSugerencias.appendChild(item);
     });
@@ -444,6 +548,7 @@ async function pintarSugerencias(campo) {
 
 function cerrarSugerencias() {
   campoDeSugerencias = null;
+  dejarDeGuardarSitio();
   listaSugerencias.hidden = true;
   [inputRutaOrigen, inputRutaDestino].forEach((campo) => {
     campo.setAttribute("aria-expanded", "false");
@@ -452,6 +557,7 @@ function cerrarSugerencias() {
 }
 
 function elegirExtremo(campo, extremo) {
+  if (sitioPorGuardar?.campo === campo) guardarSitio(sitioPorGuardar.cual, extremo);
   estadoRuta[campo === inputRutaOrigen ? "origen" : "destino"] = extremo;
   campo.value = etiquetaDeExtremo(extremo);
   cerrarSugerencias();

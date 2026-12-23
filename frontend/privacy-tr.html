@@ -199,12 +199,13 @@
     <p>Harita konumunuza ortalandığında tarayıcı o bölgenin görüntülerini CARTO’dan ister. CARTO koordinatlarınızı almaz, ancak IP adresinizi ve haritada hangi sokakların göründüğünü alır; bunlar da aşağı yukarı bulunduğunuz yerin sokaklarıdır. Daha önce izin verdiyseniz bu, Moom’u açtığınızda da olur.</p>
 
     <h3>Tarayıcınızda saklananlar</h3>
-    <p>Moom <strong>çerez kullanmaz</strong>. <code>localStorage</code> ile dört şey saklar; bu, tarayıcının kendi depolama alanıdır ve hiçbir sunucuya gönderilmez:</p>
+    <p>Moom <strong>çerez kullanmaz</strong>. <code>localStorage</code> ile şunları saklar; bu, tarayıcının kendi depolama alanıdır ve hiçbir sunucuya gönderilmez:</p>
 
     <ul>
       <li><strong>Favorileriniz</strong> (<code>moom:favoritos</code>): yalnızca yıldızla işaretlediğiniz durak ve hatların kimlikleri; bir durağın içinde işaretlenen hatlar da dâhil.</li>
       <li><strong>Baktığınız son üç durak</strong> (<code>moom:recientes</code>): geri döndüğünüzde size sunabilmek için yalnızca kimlikleri.</li>
-      <li><strong>Son üç «Yol tarifi» rotanız</strong> (<code>moom:rutas-recientes</code>): nereden nereye olduğu; istasyon, listedeki bir yer veya sokak ya da koordinatsız «Konumunuz» olarak, geri döndüğünüzde size sunabilmek için. Kapı numaraları asla saklanmaz.</li>
+      <li><strong>Son üç «Yol tarifi» rotanız</strong> (<code>moom:rutas-recientes</code>): nereden nereye olduğu; istasyon, listedeki bir yer veya sokak ya da koordinatsız «Konumunuz» olarak, geri döndüğünüzde size sunabilmek için. Kapı numaraları yalnızca Ev veya İş olarak eklerseniz saklanır.</li>
+      <li><strong>Ev ve İş</strong> (<code>moom:sitios</code>): yalnızca eklerseniz: seçtiğiniz adres veya istasyon, koordinatlarıyla birlikte. Ayarlar’dan silebilirsiniz.</li>
       <li><strong>Panel genişliği</strong> (<code>moom:ancho-panel</code>): ayırıcıyı sürükleyerek seçtiğiniz genişlik.</li>
       <li><strong>Dil</strong> (<code>moom:idioma</code>): İspanyolca, İngilizce, Fransızca, İtalyanca, Portekizce, Almanca, Basitleştirilmiş Çince, Lehçe, Japonca, Felemenkçe, Korece, Rumence, Arapça, Katalanca, Baskça, Galiçyaca, Valensiyaca, Yunanca, İsveççe, Ukraynaca, Bulgarca, Filipince, Türkçe, Rusça, Macarca, Çekçe, Danca, Norveççe veya Fince; yalnızca ayarlardan değiştirirseniz.</li>
     </ul>

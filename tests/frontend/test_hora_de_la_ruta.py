@@ -1,0 +1,65 @@
+"""«Salir a las…» y «Llegar antes de…» en el planificador."""
+
+import pytest
+
+pytestmark = pytest.mark.navegador
+
+ELEGIR_RUTA = """
+    await esperarA(() => TODAS_LAS_PARADAS.length > 0);
+    document.getElementById("boton-como-llegar").click();
+    await esperarA(() => vistaVisible() === "vista-ruta-metro");
+    const pedidas = () => performance.getEntriesByType("resource").map((e) => new URL(e.name)).filter((u) => u.pathname.endsWith("/ruta"));
+    for (const [id, texto] of [["ruta-origen", "Alsacia"], ["ruta-destino", "Recoletos (Cercanías)"]]) {
+        const campo = document.getElementById(id);
+        campo.value = texto;
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await esperarA(() => pedidas().length > 0);
+    const cambiar = (nodo, valor) => { nodo.value = valor; nodo.dispatchEvent(new Event("change")); };
+"""
+
+
+def test_salir_ahora_no_manda_hora_y_llegar_antes_si(render):
+    resultado = render(ELEGIR_RUTA + """
+        const alPrincipio = {
+            para: pedidas()[0].searchParams.get("para"),
+            campoVisible: inputHoraRuta.getBoundingClientRect().height > 0,
+        };
+        cambiar(selectorModoHora, "llegar");
+        const elegida = limitesDeHora().hasta.slice(0, 11) + "08:30"; // mañana
+        cambiar(inputHoraRuta, elegida);
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("para") === elegida));
+        const ultima = pedidas().find((u) => u.searchParams.get("para") === elegida).searchParams;
+        responder({
+            alPrincipio,
+            campoVisible: inputHoraRuta.getBoundingClientRect().height > 0,
+            llegar: ultima.get("llegar"),
+        });
+    """)
+    assert resultado["alPrincipio"] == {"para": None, "campoVisible": False}
+    assert resultado["campoVisible"] is True
+    assert resultado["llegar"] == "true"
+
+
+def test_una_hora_fuera_de_hoy_y_manana_se_lleva_al_limite(render):
+    resultado = render("""
+        selectorModoHora.value = "salir";
+        inputHoraRuta.value = "2020-01-01T08:00";
+        const pasada = horaElegida() === limitesDeHora().desde;
+        inputHoraRuta.value = "2099-01-01T08:00";
+        const lejana = horaElegida() === limitesDeHora().hasta;
+        inputHoraRuta.value = limitesDeHora().hasta.slice(0, 11) + "08:30";
+        responder({ pasada, lejana, segundos: segundosDeSalida() });
+    """)
+    assert resultado == {"pasada": True, "lejana": True, "segundos": 8 * 3600 + 30 * 60}
+
+
+def test_el_filtro_de_accesibles_del_mapa_vale_en_la_ruta(render):
+    resultado = render(ELEGIR_RUTA + """
+        const antes = pedidas()[0].searchParams.get("accesible");
+        botonAccesibles.click();
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("accesible") === "true"));
+        await esperarA(() => resultadoRuta.textContent.includes("Solo estaciones accesibles"));
+        responder({ antes });
+    """)
+    assert resultado == {"antes": None}

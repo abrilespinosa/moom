@@ -27,8 +27,8 @@ MAXIMO_BYTES = 5 * 1024 * 1024
 TROZO = 64 * 1024
 
 
-def json_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
-    """El JSON de la respuesta, o RequestException si pasa del tope.
+def leer_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
+    """Los bytes de la respuesta, o RequestException si pasa del tope.
 
     Los bytes se cuentan ya descomprimidos (iter_content deshace el gzip), que
     es lo que ocupa en memoria. RequestException porque main.py ya convierte
@@ -52,6 +52,11 @@ def json_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
     finally:
         respuesta.close()
 
-    cuerpo = b"".join(trozos)
+    return b"".join(trozos)
+
+
+def json_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
+    """El JSON de la respuesta, con los topes de leer_acotado()."""
+    cuerpo = leer_acotado(respuesta, segundos, maximo_bytes)
     # Como requests: con charset declarado se usa; sin él, json detecta UTF-8.
     return json.loads(cuerpo.decode(respuesta.encoding) if respuesta.encoding else cuerpo)

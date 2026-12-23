@@ -202,3 +202,29 @@ def test_el_boton_va_en_ambar_si_el_aviso_de_renfe_toca_tu_linea(render):
     assert resultado["conLaDeEmt"] is False
     assert resultado["conLaDeCercanias"] is True
     assert resultado["texto"] == "1 aviso en tus líneas · C3"
+
+
+def test_un_corte_de_metro_avisa_a_quien_usa_esa_linea(render):
+    """Los del CRTM (Metro e interurbanos) solo traen título y enlace."""
+    resultado = render("""
+        await esperarA(() => TODAS_LAS_LINEAS.length > 0);
+        await esperarA(() => !document.getElementById("boton-incidencias").hidden);
+        const original = pedirJson;
+        pedirJson = (url) => url.endsWith("/crtm/avisos")
+          ? Promise.resolve({ avisos: [{ titulo: "Suspensión L10", red: "METRO", lineas: ["10"], estado: "en_curso",
+              masInfo: "https://www.crtm.es/x/" }] })
+          : original(url);
+        LINEAS_POR_ID.set("METRO-10", { id: "METRO-10", numero: "10", fuente: "METRO" });
+        FAVORITOS.lineas.add("METRO-10");
+        await cargarIncidencias();
+        const b = document.getElementById("boton-incidencias");
+        const texto = b.textContent;
+        b.click();
+        await esperarA(() => vistaVisible() === "vista-incidencias");
+        const ficha = [...document.querySelectorAll(".incidencia")].find((i) => i.textContent.includes("Suspensión L10"));
+        responder({ texto, enlace: ficha.querySelector("a").href, etiqueta: ficha.querySelector("a").textContent });
+    """)
+
+    assert resultado["texto"] == "1 aviso en tus líneas · 10"
+    assert resultado["enlace"] == "https://www.crtm.es/x/"
+    assert "PDF" not in resultado["etiqueta"]

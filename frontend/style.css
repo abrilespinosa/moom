@@ -3317,6 +3317,32 @@ body {
   min-width: 0;
 }
 
+.ruta-cuando {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-top: 8px;
+}
+
+/* Texto naranja, como «Cortes y ajustes»: es la misma clase de cosa. 16px en
+   el campo de la hora porque por debajo Safari hace zoom al enfocarlo. */
+.ruta-cuando select,
+.ruta-cuando input {
+  min-height: 44px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radio-pequeno);
+  background: transparent;
+  color: var(--acento-texto);
+  font: inherit;
+  font-size: var(--texto-campo);
+  cursor: pointer;
+}
+
+.ruta-cuando input[hidden] {
+  display: none;
+}
+
 #ruta-ajustes {
   margin-top: 12px;
   font-size: var(--texto-m);
@@ -3703,6 +3729,48 @@ body {
   color: var(--texto-suave);
 }
 
+/* Un tramo que el CRTM da por cortado: por qué la ruta no es la de siempre. */
+.ruta-corte {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  font-size: var(--texto-s);
+  line-height: 1.45;
+  color: var(--texto);
+}
+
+.ruta-corte p {
+  margin: 0 0 4px;
+}
+
+.ruta-corte-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--texto-m);
+  font-weight: 600;
+}
+
+.ruta-corte a,
+.ruta-corte-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-inline-end: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acento-texto);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ruta-corte-boton {
+  font-weight: 600;
+}
+
 /* --- LÍNEA FAVORITA DENTRO DE UNA PARADA ---
    La estrella va al final de la tarjeta, centrada en alto. Cuando la tarjeta
    es un botón (autobús) no tiene relleno propio, así que el botón tiene que
@@ -3827,7 +3895,9 @@ body {
   body.ruta-en-mapa .ruta-extremos,
   body.ruta-en-mapa #ruta-sugerencias,
   body.ruta-en-mapa #ruta-ajustes,
+  body.ruta-en-mapa .ruta-cuando,
   body.ruta-en-mapa .ruta-nota,
+  body.ruta-en-mapa .ruta-corte,
   body.ruta-en-mapa .ruta-afinando,
   body.ruta-en-mapa .ruta-tarjeta:not(.abierta),
   body.ruta-en-mapa .ruta-tarjeta.abierta .ruta-pasos {

@@ -849,3 +849,44 @@ por la calzada**.
 - **Pendiente**: la tarjeta dice «1 tren» también para la bici (y para el
   autobús, de antes); no se sabe si el GBFS refleja bicis averiadas
   como disponibles; las cuestas; `CERRAR` BiciMAD como un chip.
+
+## Hora, accesibilidad, Casa y Trabajo (2026-12-23)
+
+Tres ramas encadenadas: `feat/choose-departure-time`, `feat/step-free-routes` y
+`feat/home-and-work`. Decisiones de Abril del mismo día.
+
+- **Otra hora**: `/ruta` admite `para` («AAAA-MM-DDTHH:MM», hora de Madrid, hoy
+  o mañana) y `llegar`. No usa datos en vivo ni BiciMAD: solo valen para ahora.
+  «Llegar antes de» no busca hacia atrás: prueba salidas dentro de las 4 h
+  anteriores y se queda, por bisección al minuto, con la última que llega.
+  Interfaz: una línea «Salir ahora» bajo los campos, con selectores nativos.
+- **Solo estaciones accesibles**: `accesible=true` quita subir, bajar y
+  transbordar en las estaciones de Metro y Cercanías que no lo son, y la bici.
+  Lo enciende el botón de accesibles del mapa, y la ruta lo dice. Límites: no
+  hay datos de las paradas de autobús ni del estado de los ascensores. En el
+  móvil ese botón no se ve con el planificador abierto: se enciende antes.
+- **Casa y Trabajo** (`moom:sitios`): lo primero en las sugerencias de los dos
+  campos. Aquí sí se guarda el portal, porque lo pide la persona; las rutas
+  recientes siguen sin guardarlo. Se borran en Ajustes.
+
+### Tramos sin servicio (`feat/avoid-suspended-stretches`, 2026-12-23)
+
+Petición de Abril: una línea cortada no debe salir en la ruta, hay que avisar
+del corte y dejar usar el tramo a mano, por si el aviso está mal.
+
+- **De dónde sale**: los avisos de Metro del CRTM. `corte_de_metro()` saca el
+  tramo solo si se entiende del todo: habla de suspender, de una sola línea y
+  de justo dos de sus estaciones. En la duda se enseña el aviso y no se corta
+  nada. La fecha de fin sale del texto del aviso; pasada, deja de cortar.
+- **Cómo se quita**: el navegador manda `tramos` a `/ruta`, y `cortar_vias()`
+  parte la línea por ahí. Los trenes siguen llegando a los dos extremos.
+  Reabrirlo es no mandarlo. Dura lo que la visita.
+- **Cuándo se avisa**: `/ruta` repite la búsqueda sin el corte y solo dice
+  `tramosEvitados` si alguna ruta habría pasado por él.
+- **Límites**: solo Metro. Ni Cercanías, ni autobuses, ni el autobús
+  sustitutivo (S10), que no está en los datos. Una estación cerrada sin corte
+  de vía (Santiago Bernabéu, tras el 11-1-2027) tampoco se quita sola.
+- **El CRTM se contradice** (2026-12-23, 10:19): su aviso da el tramo por
+  cortado y su API en vivo sigue dando trenes de la L10 en Cuzco hacia Puerta
+  del Sur y hasta en Santiago Bernabéu. Sin comprobar cuál acierta; se cree al
+  aviso, y por eso importa poder reabrir el tramo.

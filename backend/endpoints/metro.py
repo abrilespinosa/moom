@@ -2,15 +2,20 @@
 Metro y Metro Ligero en vivo: llegadas, líneas de una estación, trenes y colores.
 """
 
+import re
+import unicodedata
+
 from fastapi import APIRouter, HTTPException, Response
 
 from backend.comun import (
     agrupar_llegadas,
     CACHE_DATOS_ESTATICOS,
     en_paralelo,
+    LINEAS,
     PARADAS_POR_ID,
     presentar_nombre,
 )
+from backend.crtm_avisos import obtener_avisos
 from backend.gtfs_loader import cargar_colores_lineas_metro
 from backend.metro_client import (
     obtener_info_estacion,
@@ -261,3 +266,63 @@ def colores_lineas_metro(respuesta: Response):
     respuesta.headers["Cache-Control"] = CACHE_DATOS_ESTATICOS
 
     return cargar_colores_lineas_metro()
+
+
+@router.get("/crtm/avisos")
+def listar_avisos_crtm(respuesta: Response):
+    """
+    Los avisos de Metro, Metro Ligero e interurbanos que publica el CRTM.
+
+    Ejemplo de uso: GET /crtm/avisos
+    """
+    # El planificador espera a esta respuesta para saber qué tramos evitar:
+    # que la dé el CDN aunque esté algo pasada.
+    respuesta.headers["Cache-Control"] = "public, max-age=300, s-maxage=300, stale-while-revalidate=3600"
+    return {"avisos": [{**aviso, "corte": corte_de_metro(aviso)} for aviso in obtener_avisos()]}
+
+
+def _plano(texto):
+    texto = unicodedata.normalize("NFD", texto.lower())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in texto if not unicodedata.combining(c))).strip()
+
+
+def _nombres_de(estacion):
+    """Cómo puede llamar el CRTM a una estación: el volcado dice «Intercambiador
+    de Plaza de Castilla» y «Puerta del Sol», y nadie más."""
+    nombre = _plano(PARADAS_POR_ID[estacion]["nombre"])
+    return {nombre, re.sub(r"^intercambiador de (la )?", "", nombre), re.sub(r"^puerta del sol$", "sol", nombre)}
+
+
+def corte_de_metro(aviso):
+    """
+    El tramo sin servicio de un aviso ({linea, desde, hasta} con ids), o None.
+
+    Solo si se entiende del todo: habla de suspender, de una sola línea y de
+    justo dos de sus estaciones. En la duda no se corta nada, que el aviso se
+    lee igual y quitar de las rutas un tramo que funciona también es un fallo.
+    """
+    if aviso["red"] != "METRO" or len(set(aviso["lineas"])) != 1:
+        return None
+    if not re.search(r"suspen|interrum|interrup|cort(e|ad)", f"{aviso['titulo']} {aviso['texto']}", re.I):
+        return None
+    # La 7B es la línea 7 en el volcado.
+    numero = re.sub(r"(?<=\d)[AB]$", "", aviso["lineas"][0])
+    linea = next((l for l in LINEAS if l["fuente"] == "METRO" and l["numero"] == numero), None)
+    if linea is None:
+        return None
+    estaciones = {e for s in linea["sentidos"] for e in s["paradas"] if e in PARADAS_POR_ID}
+    # De más largo a más corto, y borrando lo encontrado: «Santiago Bernabéu»
+    # no puede contar además como otra estación que se llame como un trozo.
+    nombres = sorted(((n, e) for e in estaciones for n in _nombres_de(e)), key=lambda par: -len(par[0]))
+    entre = re.search(r"\bentre (.*?)(?:\. |\.?$)", aviso["texto"])
+    for texto in (aviso["titulo"], entre[1] if entre else ""):
+        resto, halladas = f" {_plano(texto)} ", []
+        for nombre, estacion in nombres:
+            lugar = resto.find(f" {nombre} ")
+            if lugar >= 0:
+                halladas.append((lugar, estacion))
+                resto = resto.replace(f" {nombre} ", f" {'#' * len(nombre)} ")
+        if len({e for _, e in halladas}) == 2:
+            desde, hasta = (e for _, e in sorted(halladas))
+            return {"linea": linea["id"], "desde": desde, "hasta": hasta}
+    return None

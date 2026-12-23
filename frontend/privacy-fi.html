@@ -199,12 +199,13 @@
     <p>Kun kartta keskitetään sijaintiisi, selain pyytää CARTOlta alueen kuvat. CARTO ei saa koordinaattejasi, mutta se saa IP-osoitteesi ja tiedon siitä, mitkä kadut kartalla näkyvät, ja ne ovat suunnilleen ne, joilla olet. Näin käy myös, kun avaat Moomin, jos olit jo aiemmin antanut luvan.</p>
 
     <h3>Mitä selaimeesi tallennetaan</h3>
-    <p>Moom <strong>ei käytä evästeitä</strong>. Se tallentaa neljä asiaa <code>localStorage</code>-muistiin, joka on selaimen oma tallennustila eikä koskaan siirry millekään palvelimelle:</p>
+    <p>Moom <strong>ei käytä evästeitä</strong>. Se tallentaa seuraavat tiedot <code>localStorage</code>-muistiin, joka on selaimen oma tallennustila eikä koskaan siirry millekään palvelimelle:</p>
 
     <ul>
       <li><strong>Suosikkisi</strong> (<code>moom:favoritos</code>): vain tähdellä merkitsemiesi pysäkkien ja linjojen tunnisteet, myös pysäkin sisällä merkittyjen linjojen.</li>
       <li><strong>Kolme viimeksi katsomaasi pysäkkiä</strong> (<code>moom:recientes</code>): vain niiden tunnisteet, jotta niitä voidaan ehdottaa, kun palaat.</li>
-      <li><strong>Kolme viimeisintä ”Reittiohjeet”-reittiäsi</strong> (<code>moom:rutas-recientes</code>): mistä ja minne, asemana, luettelon paikkana tai katuna tai muodossa ”Sijaintisi” ilman koordinaatteja, jotta niitä voidaan ehdottaa, kun palaat. Talonumeroita ei tallenneta koskaan.</li>
+      <li><strong>Kolme viimeisintä ”Reittiohjeet”-reittiäsi</strong> (<code>moom:rutas-recientes</code>): mistä ja minne, asemana, luettelon paikkana tai katuna tai muodossa ”Sijaintisi” ilman koordinaatteja, jotta niitä voidaan ehdottaa, kun palaat. Talonumerot tallennetaan vain, jos lisäät ne kohtaan Koti tai Työ.</li>
+      <li><strong>Koti ja Työ</strong> (<code>moom:sitios</code>): vain jos lisäät ne: valitsemasi osoite tai asema koordinaatteineen. Voit poistaa ne Asetuksissa.</li>
       <li><strong>Paneelin leveys</strong> (<code>moom:ancho-panel</code>): leveys, jonka valitset jakajaa vetämällä.</li>
       <li><strong>Kieli</strong> (<code>moom:idioma</code>): espanja, englanti, ranska, italia, portugali, saksa, yksinkertaistettu kiina, puola, japani, hollanti, korea, romania, arabia, katalaani, baski, galicia, valencia, kreikka, ruotsi, ukraina, bulgaria, filipino, turkki, venäjä, unkari, tšekki, tanska, norja tai suomi, vain jos vaihdat sen asetuksissa.</li>
     </ul>

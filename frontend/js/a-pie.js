@@ -64,7 +64,10 @@ async function estacionesConPaseo(extremo) {
     return [{ parada: extremo.parada, segundos: 0, paseo: null }];
   }
   const punto = extremo.tipo === "aqui" ? ubicacionUsuario : extremo;
+  // Con el filtro de accesibles, las ocho más cercanas de las que valen: si
+  // no, podían ser las ocho inaccesibles y no salía ruta.
   const cercanas = estacionesPlanificables()
+    .filter((parada) => !soloAccesibles || esAccesible(parada))
     .map((parada) => [parada, distanciaEnMetros(punto, parada)])
     .sort((a, b) => a[1] - b[1]);
   let elegidas = cercanas.filter(([, metros]) => metros <= RADIO_ESTACIONES_CERCA).slice(0, MAXIMO_ESTACIONES_CERCA);
@@ -86,14 +89,17 @@ async function estacionesConPaseo(extremo) {
   if (elegidas.length === 0 && paradasBus.length === 0) elegidas = cercanas.slice(0, 3);
   elegidas = [...elegidas, ...paradasBus];
   const accesos = await cargarAccesos();
-  const ahora = ahoraEnMadrid().segundos;
+  const ahora = segundosDeSalida();
   return Promise.all(
     elegidas.map(async ([parada, metros]) => {
       // Abierto cuando llegas andando, no ahora. Hacia el destino se mira
       // también con la hora de ahora: la de llegada no se sabe hasta tener la
       // ruta (ponytail: un acceso que cierra mientras viajas no se ve).
       const llegas = ahora + (metros * RODEO_CALLEJERO / VELOCIDAD_ANDANDO) * 3600;
-      const paseo = await caminoAndando(punto, entradaMasCercana(punto, parada, accesos, llegas));
+      // Qué boca tiene el ascensor no viene en los datos, así que con el
+      // filtro se va al centro de la estación en vez de elegir una al azar.
+      const entrada = soloAccesibles ? parada : entradaMasCercana(punto, parada, accesos, llegas);
+      const paseo = await caminoAndando(punto, entrada);
       // Al minuto y hacia arriba: varios paseos exactos juntos dirían dónde
       // estás con unos metros de error, y la posición no sale del móvil
       // (privacidad.html). Hacia arriba porque es mejor llegar con margen.
@@ -102,6 +108,55 @@ async function estacionesConPaseo(extremo) {
     })
   ).then((paseos) => paseos.filter(({ segundos }) => segundos <= PASEO_MAXIMO));
 }
+
+// --- OTRA HORA ---
+//
+// Un datetime-local no lleva zona horaria: lo que se elige es la hora del
+// reloj de Madrid, y así se manda. Por eso todo aquí son textos
+// «AAAA-MM-DDTHH:MM» y nunca un Date, que la leería en la zona del móvil.
+function limitesDeHora() {
+  const { fecha, segundos } = ahoraEnMadrid();
+  const dosCifras = (n) => String(Math.floor(n)).padStart(2, "0");
+  // A mediodía en UTC, sumar un día no tropieza con ningún cambio de hora.
+  const manana = new Date(Date.parse(`${fecha}T12:00:00Z`) + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return {
+    desde: `${fecha}T${dosCifras(segundos / 3600)}:${dosCifras((segundos / 60) % 60)}`,
+    hasta: `${manana}T23:59`,
+  };
+}
+
+// La hora elegida, o null si se sale ahora. Fuera de hoy y mañana se lleva al
+// límite más cercano: escribiéndola a mano, min y max no la frenan.
+function horaElegida() {
+  if (selectorModoHora.value === "ahora") return null;
+  const { desde, hasta } = limitesDeHora();
+  const elegida = inputHoraRuta.value;
+  const valida = !elegida || elegida < desde ? desde : elegida > hasta ? hasta : elegida;
+  if (valida !== elegida) inputHoraRuta.value = valida;
+  return valida;
+}
+
+function segundosDeSalida() {
+  const elegida = horaElegida();
+  if (!elegida) return ahoraEnMadrid().segundos;
+  const [horas, minutosElegidos] = elegida.slice(11).split(":").map(Number);
+  return horas * 3600 + minutosElegidos * 60;
+}
+
+selectorModoHora.addEventListener("change", () => {
+  const { desde, hasta } = limitesDeHora();
+  inputHoraRuta.min = desde;
+  inputHoraRuta.max = hasta;
+  inputHoraRuta.hidden = selectorModoHora.value === "ahora";
+  calcularRutaMetro();
+});
+inputHoraRuta.addEventListener("change", calcularRutaMetro);
+
+// El filtro de accesibles del mapa también manda aquí (decisión de Abril,
+// 2026-12-23). app.js ya ha cambiado soloAccesibles: su escucha va antes.
+botonAccesibles.addEventListener("click", () => {
+  if (planificadorVisible) calcularRutaMetro();
+});
 
 function pedirUbicacionParaRuta() {
   if (!navigator.geolocation) {
@@ -215,6 +270,52 @@ function rellenarEstacionesRuta() {
     });
 }
 
+const ESPERA_DE_CORTES = 3000;
+
+function cortesDeEstaRuta() {
+  return cortesDelDia((horaElegida() ?? ahoraEnMadrid().fecha).slice(0, 10));
+}
+
+// Encima de las rutas: qué tramo se ha evitado, hasta cuándo, el aviso oficial
+// y cómo usarlo igualmente. Solo si cambia ESTA ruta, o si la persona lo ha
+// reabierto: entonces tiene que ver que va contra el aviso.
+function pintarCortes() {
+  cortesDeEstaRuta().forEach((aviso) => {
+    const clave = claveDeCorte(aviso);
+    const reabierto = estadoRuta.reabiertos.has(clave);
+    if (!reabierto && !estadoRuta.tramosEvitados.includes(clave)) return;
+
+    const caja = elemento("div", "ruta-corte");
+    const titulo = elemento("p", "ruta-corte-titulo");
+    const linea = LINEAS_POR_ID.get(aviso.corte.linea);
+    if (linea) titulo.appendChild(chipDeRuta(linea));
+    const nombre = (id) => PARADAS_POR_ID.get(id)?.nombre ?? id;
+    titulo.appendChild(elemento("span", "", `${nombre(aviso.corte.desde)} – ${nombre(aviso.corte.hasta)}`));
+    caja.appendChild(titulo);
+    caja.appendChild(elemento("p", "", t(reabierto ? "corte.usado" : "corte.evitado")));
+    if (aviso.empieza && aviso.termina) {
+      const fecha = (dia) => dia.split("-").map(Number).reverse().join("/");
+      caja.appendChild(elemento("p", "", `${fecha(aviso.empieza)} – ${fecha(aviso.termina)}`));
+    }
+
+    const boton = elemento("button", "ruta-corte-boton", t(reabierto ? "corte.evitar" : "corte.usar"));
+    boton.type = "button";
+    boton.addEventListener("click", () => {
+      reabierto ? estadoRuta.reabiertos.delete(clave) : estadoRuta.reabiertos.add(clave);
+      calcularRutaMetro();
+    });
+    caja.appendChild(boton);
+    if (aviso.masInfo) {
+      const enlace = elemento("a", "", t("avisos.verWeb"));
+      enlace.href = aviso.masInfo;
+      enlace.target = "_blank";
+      enlace.rel = "noopener noreferrer";
+      caja.appendChild(enlace);
+    }
+    resultadoRuta.appendChild(caja);
+  });
+}
+
 async function calcularRutaMetro() {
   // El número sube ANTES de cualquier salida temprana: si no, un cálculo que
   // termina sin pedir nada (falta un extremo) dejaba viva la respuesta del
@@ -246,8 +347,20 @@ async function calcularRutaMetro() {
   // llegues a la estación no te sirve. Las celdas de calles se piden del
   // propio sitio y la posición no sale del dispositivo: a /ruta solo van
   // estaciones y segundos.
-  const [salidas, llegadas] = await Promise.all([estacionesConPaseo(origen), estacionesConPaseo(destino)]);
+  // Y los cortes: al abrir un enlace a una ruta aún no han llegado. Con tope,
+  // que la web del CRTM puede tardar; si llegan después, se recalcula.
+  let cortesATiempo = false;
+  const [salidas, llegadas] = await Promise.all([
+    estacionesConPaseo(origen),
+    estacionesConPaseo(destino),
+    Promise.race([cortesListos.then(() => (cortesATiempo = true)), new Promise((sigue) => setTimeout(sigue, ESPERA_DE_CORTES))]),
+  ]);
   if (numero !== ultimoCalculoRuta) return;
+  if (!cortesATiempo) {
+    cortesListos.then(() => {
+      if (numero === ultimoCalculoRuta && planificadorVisible && cortesAvisados.length) calcularRutaMetro();
+    });
+  }
   if (salidas.length === 0 || llegadas.length === 0) {
     limpiarRutaEnMapa();
     pintarMensajeRuta(t("ruta.sinCamino"));
@@ -263,7 +376,15 @@ async function calcularRutaMetro() {
     segundos: String(segundos),
     modo_tachadas: casillaPaso.checked ? "paso" : "corte",
   });
+  if (soloAccesibles) parametros.set("accesible", "true");
+  const para = horaElegida();
+  if (para) {
+    parametros.set("para", para);
+    parametros.set("llegar", String(selectorModoHora.value === "llegar"));
+  }
   if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
+  const tramos = cortesDeEstaRuta().map(claveDeCorte).filter((clave) => !estadoRuta.reabiertos.has(clave));
+  if (tramos.length) parametros.set("tramos", tramos.join(","));
   if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
 
   let datos;
@@ -304,6 +425,7 @@ function recibirRutas(datos) {
   estadoRuta.ahora = datos.ahora;
   estadoRuta.pendientes = datos.pendientes;
   estadoRuta.cercanias = datos.cercanias;
+  estadoRuta.tramosEvitados = datos.tramosEvitados ?? [];
 
   const claves = datos.rutas.map(claveDeRuta);
   if (!estadoRuta.elegidaPorTi || !claves.includes(estadoRuta.abierta)) {
@@ -379,6 +501,11 @@ function estadoDePaso(paso) {
 function pintarRutas() {
   resultadoRuta.innerHTML = "";
   const { rutas } = estadoRuta;
+  pintarCortes();
+
+  if (soloAccesibles) {
+    resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.soloAccesibles")));
+  }
 
   if (!estadoRuta.cercanias) {
     resultadoRuta.appendChild(elemento("p", "ruta-nota", t("ruta.sinCercanias")));
@@ -388,7 +515,7 @@ function pintarRutas() {
     limpiarRutaEnMapa();
     const cortes = estadoRuta.cerradas.size + estadoRuta.tachadas.size;
     resultadoRuta.appendChild(
-      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : "ruta.sinCamino"))
+      elemento("p", "ruta-mensaje", t(cortes > 0 ? "ruta.sinCaminoConCortes" : soloAccesibles ? "ruta.sinCaminoAccesible" : horaElegida() ? "ruta.sinCaminoEntonces" : "ruta.sinCamino"))
     );
     return;
   }

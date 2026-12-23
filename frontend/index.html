@@ -290,6 +290,18 @@
       <ul id="ruta-sugerencias" class="ruta-sugerencias" role="listbox" hidden></ul>
       <datalist id="ruta-estaciones"></datalist>
 
+      <!-- Cuándo (decisión de Abril, 2026-12-23): una línea de texto y no dos
+           botones, para no estorbar a quien sale ya. Los dos controles son
+           los nativos: en el móvil abren sus ruedas de siempre. -->
+      <div class="ruta-cuando">
+        <select id="ruta-modo-hora" aria-label="Día y hora" data-t-aria-label="ruta.cuando">
+          <option value="ahora" data-t="ruta.salirAhora">Salir ahora</option>
+          <option value="salir" data-t="ruta.salirALas">Salir a las…</option>
+          <option value="llegar" data-t="ruta.llegarAntes">Llegar antes de…</option>
+        </select>
+        <input id="ruta-hora" type="datetime-local" hidden aria-label="Día y hora" data-t-aria-label="ruta.cuando" />
+      </div>
+
       <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por
            debajo del pliegue, que es lo que se ha venido a ver. Abril
            (2026-12-08): poder cerrar una línea o unas estaciones es esencial
@@ -371,6 +383,9 @@
             </select>
           </label>
         </li>
+        <!-- Solo se ven si hay algo que borrar. -->
+        <li hidden><button id="borrar-casa" class="ajuste" type="button" data-t="sitio.borrarCasa">Borrar casa</button></li>
+        <li hidden><button id="borrar-trabajo" class="ajuste" type="button" data-t="sitio.borrarTrabajo">Borrar trabajo</button></li>
         <li><button id="boton-informacion" class="ajuste" type="button"><span data-t="pie.planos">Planos y tarifas</span><span class="ajuste-flecha" aria-hidden="true">›</span></button></li>
         <li><a href="privacidad.html" id="enlace-privacidad" class="ajuste"><span data-t="pie.privacidad.titulo">Privacidad y condiciones de uso</span><span class="ajuste-flecha" aria-hidden="true">›</span></a></li>
       </ul>
