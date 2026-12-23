@@ -1126,6 +1126,24 @@ botonIrDesde.addEventListener("click", () => {
   abrirRutaMetro({ origen: estacion ? { tipo: "estacion", parada: estacion } : null });
 });
 
+// La dirección de la página ya es la de la parada (#/parada/72). Con el menú
+// del sistema donde lo hay (móviles, Safari); si no, al portapapeles.
+botonCompartir.addEventListener("click", async () => {
+  const url = location.href;
+  const title = nombreParadaActual.textContent;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    botonCompartir.textContent = t("compartir.copiado");
+  } catch (error) {
+    // Cerrar el menú sin elegir también llega aquí, y no es un fallo.
+    if (error.name !== "AbortError") console.error("No se pudo compartir la parada:", error);
+  }
+});
+
 botonVolverRuta.addEventListener("click", () => {
   // Desde la ruta sobre el mapa, Volver es un paso atrás: a la lista de
   // rutas, no fuera del planificador (decisión de Abril, 2026-12-11).

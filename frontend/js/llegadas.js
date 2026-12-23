@@ -379,6 +379,7 @@ function pintarCabeceraParada(parada) {
   }
 
   botonIrDesde.hidden = !esPlanificable(parada);
+  botonCompartir.textContent = t("compartir");
 
   // NO se pone aquí lo que se sabe de las paradas de la EMT —flota con rampa
   // y código NaviLens— aunque sea cierto y esté verificado. Es idéntico en

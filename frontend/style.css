@@ -3176,7 +3176,8 @@ body {
 /* En la ficha de una estación de Metro. Secundario a propósito: lo que se
    viene a ver ahí son los trenes, así que es texto de acento y no un botón
    relleno que compita con ellos. */
-#boton-ir-desde {
+#boton-ir-desde,
+#boton-compartir {
   min-height: 44px;
   margin: 0 16px 8px;
   align-self: flex-start;
@@ -3190,7 +3191,8 @@ body {
   text-align: start;
 }
 
-#boton-ir-desde:hover {
+#boton-ir-desde:hover,
+#boton-compartir:hover {
   text-decoration: underline;
 }
 
