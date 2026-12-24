@@ -467,7 +467,9 @@ GET /ruta?origen=est_90_58&destino=cer_98305&fecha=2026-12-08&segundos=66900
 - **Metro Ligero no usa tiempos en vivo**: su horario ya es exacto, y no
   está comprobado si lo que da la API en vivo es más que ese horario.
 - Dentro de un patrón se supone que **ningún tren adelanta a otro**. Es lo
-  normal en una vía.
+  normal en una vía. En los autobuses con horario sí pasa: esos patrones van
+  marcados «adelantan» y se miran todos sus viajes (2026-12-24). Se coge el
+  primero que pasa, aunque otro que salga después llegue antes.
 - Origen y destino son estaciones; «desde donde estoy» vendrá con la
   interfaz (RAPTOR ya admite varios orígenes con su paseo sumado).
 - Los pasillos ya usan una **rejilla** (2026-12-09): cada estación solo se
