@@ -83,3 +83,21 @@ def test_se_puede_escribir_la_hora_sin_que_el_campo_se_corrija_a_medias(render):
         responder({ enElMomento, escribiendo, alSalir: inputHoraRuta.value === limitesDeHora().desde });
     """)
     assert resultado == {"enElMomento": 0, "escribiendo": True, "alSalir": True}
+
+
+def test_en_el_movil_el_planificador_lleva_su_boton_de_accesibles(render):
+    resultado = render(ELEGIR_RUTA + """
+        const boton = document.getElementById("ruta-accesibles");
+        const caja = boton.getBoundingClientRect();
+        const encima = document.elementFromPoint(caja.x + caja.width / 2, caja.y + caja.height / 2);
+        const sePulsa = boton.contains(encima);
+        const mapaALaVista = botonAccesibles.getBoundingClientRect().height > 0;
+        boton.click();
+        await esperarA(() => pedidas().some((u) => u.searchParams.get("accesible") === "true"));
+        const estados = [boton, botonAccesibles].map((b) => b.getAttribute("aria-pressed"));
+        boton.click();
+        responder({ sePulsa, alto: caja.height, mapaALaVista, estados, apagado: botonAccesibles.getAttribute("aria-pressed") });
+    """)
+    assert resultado == {
+        "sePulsa": True, "alto": 44, "mapaALaVista": False, "estados": ["true", "true"], "apagado": "false",
+    }
