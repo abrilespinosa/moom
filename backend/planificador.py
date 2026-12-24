@@ -284,6 +284,9 @@ def _primera_subida(patron, i, listo):
                 return salida - desfase, None
         return None
     viajes = patron["viajes"]
+    if patron.get("adelantan"):
+        viaje = min((v for v in viajes if v[i] >= listo), key=lambda v: v[i], default=None)
+        return viaje and (None, viaje)
     j = bisect.bisect_left(viajes, listo, key=lambda viaje: viaje[i])
     return (None, viajes[j]) if j < len(viajes) else None
 
@@ -610,7 +613,16 @@ def patrones_crtm(datos, fecha, medianoche):
                 })
                 destino["viajes"].extend(viajes)
     for patron in patrones.values():
-        patron["viajes"].sort()
+        viajes = patron["viajes"]
+        viajes.sort()
+        # Aquí sí hay autobuses que se adelantan (69 de 1.425 patrones y 15 de
+        # los 289 urbanos el 22-12-2026), así que su columna de horas en una
+        # parada no está en orden y la bisección se saltaba el primero: 3 min
+        # de más de mediana y hasta 35 en 1 de cada 300 consultas. En esos se
+        # miran todos los viajes. Partirlos en grupos sin adelantos no vale:
+        # al afinar en vivo solo se vería el siguiente del mismo grupo.
+        if any(b < a for antes, luego in zip(viajes, viajes[1:]) for a, b in zip(antes, luego)):
+            patron["adelantan"] = True
     return patrones
 
 
@@ -831,10 +843,13 @@ def _subida_con_retrasos(patron, i, j, listo, retrasos):
     """
     ids = patron.get("ids")
     mejor = None
-    inicio = bisect.bisect_left(patron["viajes"], listo - MAXIMO_RETRASO, key=lambda v: v[i])
+    desordenados = patron.get("adelantan")
+    inicio = 0 if desordenados else bisect.bisect_left(
+        patron["viajes"], listo - MAXIMO_RETRASO, key=lambda v: v[i]
+    )
     for k in range(inicio, len(patron["viajes"])):
         viaje = patron["viajes"][k]
-        if mejor and viaje[i] - MAXIMO_RETRASO > mejor[0]:
+        if mejor and not desordenados and viaje[i] - MAXIMO_RETRASO > mejor[0]:
             break  # ni con el máximo retraso adelantaría al que ya tenemos
         id_ = ids[k] if ids else None
         conocido = id_ in retrasos

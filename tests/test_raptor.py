@@ -14,6 +14,8 @@ pensada para que cada test distinga una regla concreta:
 Horas en segundos desde medianoche. Se sale de A a las 900.
 """
 
+import datetime
+
 from backend.planificador import CAMBIO_DE_ANDEN, raptor
 
 PATRONES = {
@@ -213,3 +215,23 @@ def test_emt_cierra_la_red_entera():
         "c": {"linea": "METRO-4__1___", "paradas": ["X", "Y"]},
     }
     assert list(cortes(patrones, cerradas=["EMT"])) == ["c"]
+
+
+def test_si_un_autobus_adelanta_a_otro_se_coge_el_primero_que_pasa():
+    """El B sale después de la cabecera y pasa antes por la parada 1: con la bisección salía el C."""
+    from backend.planificador import _primera_subida, _subida_con_retrasos, patrones_crtm
+
+    datos = {
+        "servicios": {"L": {"dias": list(range(7)), "desde": "20260101", "hasta": "20271231"}},
+        "excepciones": {}, "nombres_servicio": ["L"],
+        "patrones": [{"linea": "CRTM-X", "paradas": ["a", "b", "c"],
+                      "perfiles": [[0, 3000, 3600], [0, 600, 900]],
+                      # A (lento), B, C y D
+                      "viajes": [[0, 0, 0], [600, 1, 0], [1200, 1, 0], [6000, 1, 0]]}],
+    }
+    patron = next(iter(patrones_crtm(datos, datetime.date(2026, 12, 22), 0).values()))
+    for listo in range(0, 6600, 100):
+        primero = min(v[1] for v in patron["viajes"] if v[1] >= listo)
+        assert _primera_subida(patron, 1, listo)[1][1] == primero
+        assert _subida_con_retrasos(patron, 1, 2, listo, {})[0] == primero
+    assert _primera_subida(patron, 1, 6601) is None
