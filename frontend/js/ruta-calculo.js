@@ -276,7 +276,7 @@ async function calcularRutaMetro() {
   if (numero !== ultimoCalculoRuta) return;
   if (!cortesATiempo) {
     cortesListos.then(() => {
-      if (numero === ultimoCalculoRuta && planificadorVisible && cortesAvisados.length) calcularRutaMetro();
+      if (numero === ultimoCalculoRuta && planificadorVisible && (cortesAvisados.length || avisosEmt.length)) calcularRutaMetro();
     });
   }
   if (salidas.length === 0 || llegadas.length === 0) {
@@ -303,6 +303,9 @@ async function calcularRutaMetro() {
   if (estadoRuta.cerradas.size) parametros.set("cerradas", [...estadoRuta.cerradas].join(","));
   const tramos = cortesDeEstaRuta().map(claveDeCorte).filter((clave) => !estadoRuta.reabiertos.has(clave));
   if (tramos.length) parametros.set("tramos", tramos.join(","));
+  const ahoraMismo = new Date().toLocaleString("sv", { timeZone: "Europe/Madrid" }).slice(0, 16);
+  const suprimidas = paradasSuprimidasA(para ? para.replace("T", " ") : ahoraMismo);
+  if (suprimidas.length) parametros.set("sin_parada", suprimidas.join(","));
   if (estadoRuta.tachadas.size) parametros.set("tachadas", [...estadoRuta.tachadas].join(","));
 
   let datos;

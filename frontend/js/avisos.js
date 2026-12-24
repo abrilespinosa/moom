@@ -81,7 +81,8 @@ function pintarIncidencias(datos) {
       const cuando = document.createElement("span");
       cuando.className = "incidencia-fechas";
       // Solo día y hora: el año sobra para algo que dura unas horas.
-      cuando.textContent = `${incidencia.desde.slice(0, 5)} · ${incidencia.desde.slice(11, 16)}–${incidencia.hasta.slice(11, 16)}`;
+      const [desde, hasta] = [incidencia.desde, incidencia.hasta].map(fechaDeEmt);
+      cuando.textContent = `${incidencia.desde.slice(0, 5)} · ${desde.slice(11)}–${hasta.slice(11)}`;
       cabecera.appendChild(cuando);
     }
 
@@ -146,6 +147,47 @@ function paradasDelAviso(aviso) {
   if (aviso.red) return new Set();
   const texto = `${aviso.titulo}. ${aviso.descripcion}`;
   return new Set([...texto.matchAll(/parada\s+(\d+)/g)].map((m) => m[1]));
+}
+
+// «7/12/2026 9:00:00» -> «2026-12-07 09:00», que se compara como texto. La EMT
+// no pone cero delante de la hora. "" si no se entiende.
+function fechaDeEmt(texto) {
+  const [, dia, mes, ano, hora, minuto] = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/.exec(texto ?? "") ?? [];
+  const dos = (n) => n.padStart(2, "0");
+  return ano ? `${ano}-${dos(mes)}-${dos(dia)} ${dos(hora)}:${minuto}` : "";
+}
+
+// Los avisos de la EMT que valen a una hora de Madrid («2026-12-07 09:00»).
+// Sin fechas no se sabe, así que esos no entran.
+let avisosEmt = [];
+function avisosEmtA(momento) {
+  return avisosEmt.filter((aviso) => {
+    const desde = fechaDeEmt(aviso.desde), hasta = fechaDeEmt(aviso.hasta);
+    return desde && hasta && desde <= momento && momento <= hasta;
+  });
+}
+
+function avisosDeLineaEmt(numero, epoch) {
+  const momento = new Date(epoch * 1000).toLocaleString("sv", { timeZone: "Europe/Madrid" }).slice(0, 16);
+  return avisosEmtA(momento).filter(
+    (aviso) => /todas las l[íi]neas/i.test(`${aviso.titulo} ${aviso.descripcion}`) || lineasDelAviso(aviso).has(numero)
+  );
+}
+
+// Las paradas que una línea se salta, como «EMT-037:1381». Es lo único de los
+// avisos de la EMT que se puede quitar de las rutas: de los 34 del 24-12-2026,
+// dos suprimen una parada, y los desvíos solo nombran calles, sin decir qué
+// paradas pierden. Los traslados no cuentan: la parada sigue al lado. Y si un
+// aviso suprime más de una, no se sabe qué línea pierde cuál.
+function paradasSuprimidasA(momento) {
+  return avisosEmtA(momento).flatMap((aviso) => {
+    const paradas = [...aviso.descripcion.matchAll(/suprimen?\s+(?:provisionalmente\s+)?la\s+parada\s+(\d+)/g)];
+    if (paradas.length !== 1) return [];
+    return [...lineasDelAviso(aviso)]
+      .map((numero) => idDeLineaDeBus("EMT", numero))
+      .filter(Boolean)
+      .map((linea) => `${linea}:${paradas[0][1]}`);
+  });
 }
 
 // Los números de las líneas de una red que te importan: las favoritas y las
@@ -220,16 +262,19 @@ const ORDEN_DE_ESTADO = { en_curso: 0, programada: 1, desconocida: 2, terminada:
 //
 // Los avisos del CRTM que cortan un tramo de Metro traen `corte`, y los de
 // Renfe, `cortes`, uno por línea (los saca el backend, y solo si los entiende
-// del todo). El planificador los quita de la red. `cortesListos` son las dos
-// peticiones, para no calcular una ruta sin saberlos.
+// del todo). El planificador los quita de la red. `cortesListos` son las tres
+// peticiones (con la EMT, por sus paradas suprimidas), para no calcular una
+// ruta sin saberlos.
 let cortesAvisados = [];
 let cortesListos = Promise.resolve();
 
 function cargarCortes() {
   const crtm = pedirJson(`${URL_BACKEND}/crtm/avisos`);
   const renfe = pedirJson(`${URL_BACKEND}/cercanias/avisos`);
+  const emt = pedirJson(`${URL_BACKEND}/incidencias`);
   // Sin avisos se planifica como siempre; el error ya lo cuenta quien llama.
-  cortesListos = Promise.allSettled([crtm, renfe]).then(([metro, cercanias]) => {
+  cortesListos = Promise.allSettled([crtm, renfe, emt]).then(([metro, cercanias, bus]) => {
+    avisosEmt = bus.value?.incidencias ?? [];
     // Renfe da segundos y el CRTM días; «sv» escribe AAAA-MM-DD.
     const dia = (epoch) => epoch && new Date(epoch * 1000).toLocaleDateString("sv", { timeZone: "Europe/Madrid" });
     cortesAvisados = [
@@ -243,7 +288,7 @@ function cargarCortes() {
     // La ficha puede haberse pintado antes de saberlos.
     ponerCortesDeMetro();
   });
-  return { crtm, renfe };
+  return { crtm, renfe, emt };
 }
 
 function claveDeCorte({ corte }) {
@@ -283,7 +328,7 @@ async function cargarIncidencias() {
   // Por separado: que falle una fuente no esconde los avisos de la otra.
   const cortes = cargarCortes();
   const [emt, renfe, crtm] = await Promise.allSettled([
-    pedirJson(`${URL_BACKEND}/incidencias`),
+    cortes.emt,
     cortes.renfe,
     cortes.crtm,
   ]);

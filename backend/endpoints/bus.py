@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Response
 
 from backend.comun import (
+    reloj_de_madrid,
     agrupar_llegadas,
     en_paralelo,
     PARADAS_POR_ID,
@@ -146,7 +147,9 @@ def listar_incidencias(respuesta: Response):
         _cache_incidencias = crudas
         _incidencias_pedidas_en = time.time()
 
-    ahora = datetime.datetime.now()
+    # Las fechas de la EMT son hora de Madrid. Con datetime.now(), que en Vercel
+    # es UTC, los avisos empezaban y acababan una o dos horas tarde.
+    ahora = reloj_de_madrid(time.time())
     orden = {"en_curso": 0, "programada": 1, "desconocida": 2, "terminada": 3}
 
     incidencias = [
@@ -168,7 +171,8 @@ def listar_incidencias(respuesta: Response):
 
     # Nada de CACHE_DATOS_ESTATICOS: un aviso de servicio no es el volcado
     # GTFS. Cinco minutos en el navegador, que es menos que su propio caché.
-    respuesta.headers["Cache-Control"] = "public, max-age=300"
+    # También en el CDN: el planificador espera a esta respuesta.
+    respuesta.headers["Cache-Control"] = "public, max-age=300, s-maxage=300"
 
     # Los dos por separado, no sumados aquí: el panel los cuenta juntos para
     # decidir si enseña el botón, pero los distingue al escribir el título, y

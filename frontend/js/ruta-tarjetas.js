@@ -225,6 +225,9 @@ function espinaDeRuta(ruta) {
       );
       if (paso.estimada) detalle.appendChild(document.createTextNode(` · ${t("ruta.estimado")}`));
       texto.appendChild(detalle);
+      if (paso.linea.fuente === "EMT") {
+        avisosDeLineaEmt(paso.linea.numero, paso.salida).forEach((aviso) => texto.appendChild(avisoDeLineaEnRuta(aviso)));
+      }
       return;
     }
 
@@ -252,6 +255,21 @@ function espinaDeRuta(ruta) {
   }
 
   return pasos;
+}
+
+// Un desvío no se puede quitar de la ruta (ver paradasSuprimidasA), pero sí
+// decirlo. En español como lo publica la EMT, igual que en la vista de avisos.
+function avisoDeLineaEnRuta(aviso) {
+  const titulo = `EMT: ${aviso.titulo.replace(/\.?\s*Afectadas?\b.*$/, "")}`;
+  const nodo = elemento(aviso.masInfo ? "a" : "span", "ruta-aviso-linea", titulo);
+  nodo.lang = "es";
+  nodo.dir = "auto";
+  if (aviso.masInfo) {
+    nodo.href = aviso.masInfo;
+    nodo.target = "_blank";
+    nodo.rel = "noopener noreferrer";
+  }
+  return nodo;
 }
 
 // «N paradas», que se despliega con las intermedias (pedido por Abril el

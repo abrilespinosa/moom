@@ -890,7 +890,14 @@ del corte y dejar usar el tramo a mano, por si el aviso está mal.
   tramo sin parar en él. Probado con el único corte de Madrid de ese día, la C9
   (Cercedilla – Los Cotos): Renfe lo daba por suspendido y su horario seguía
   trayendo 10 viajes al día. El resto de redacciones de los tests son supuestas.
-- **Límites**: ni autobuses, ni los autobuses sustitutivos (la S10 de Metro, el
+- **EMT** (`feat/avoid-closed-emt-stops`, 2026-12-24): sus avisos no dan tramos
+  cortados. De los 34 de ese día, 2 suprimen una parada, 1 la traslada, 1 la
+  recupera, 1 cambia horarios y los demás son «retenciones y modificaciones» en
+  unas calles, sin decir qué paradas pierden. Así que solo se quita la parada
+  suprimida, para sus líneas y en sus horas (`sin_parada`, `saltar_paradas()`).
+  Lo demás se dice: el paso en autobús enlaza los avisos que tiene su línea a
+  esa hora. Los interurbanos solo publican un título y no dan para nada.
+- **Límites**: ni los desvíos de autobuses, ni los autobuses sustitutivos (la S10 de Metro, el
   de la C9), que no están en los datos. En los de Renfe se enseña el texto del
   aviso, que es donde se explican. Sin fecha de fin, un corte vale también para
   mañana mientras Renfe lo publique.

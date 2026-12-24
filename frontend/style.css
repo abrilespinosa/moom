@@ -3919,6 +3919,20 @@ a.ajuste:active,
   font-weight: 600;
 }
 
+/* El aviso de la EMT que afecta a la línea de un paso. */
+.ruta-aviso-linea {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radio-pequeno);
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font-size: var(--texto-s);
+  line-height: 1.4;
+}
+
 /* --- LÍNEA FAVORITA DENTRO DE UNA PARADA ---
    La estrella va al final de la tarjeta, centrada en alto. Cuando la tarjeta
    es un botón (autobús) no tiene relleno propio, así que el botón tiene que
