@@ -226,6 +226,7 @@ TEXTOS.pl = {
   "ruta.error": "Nie udało się wyznaczyć trasy. Sprawdź połączenie i spróbuj ponownie.",
   "ruta.sinCamino": "Obecnie nie ma połączenia kolejowego między tymi stacjami.",
   "corte.evitado": "Odcinek nieczynny według CRTM. Trasy go omijają.",
+  "corte.ficha": "Odcinek nieczynny według CRTM. Pokazane tu pociągi mogą po nim nie kursować.",
   "corte.evitadoRenfe": "Odcinek nieczynny według Renfe. Trasy go omijają.",
   "corte.usado": "Odcinek nieczynny według CRTM. Mimo to z niego korzystasz.",
   "corte.usadoRenfe": "Odcinek nieczynny według Renfe. Mimo to z niego korzystasz.",

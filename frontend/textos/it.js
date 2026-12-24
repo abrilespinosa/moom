@@ -226,6 +226,7 @@ TEXTOS.it = {
   "ruta.error": "Impossibile calcolare il percorso. Controlla la connessione e riprova.",
   "ruta.sinCamino": "Al momento non c’è un collegamento in treno tra queste due stazioni.",
   "corte.evitado": "Tratta senza servizio, secondo il CRTM. I percorsi la evitano.",
+  "corte.ficha": "Tratta senza servizio, secondo il CRTM. I treni mostrati qui potrebbero non percorrerla.",
   "corte.evitadoRenfe": "Tratta senza servizio, secondo Renfe. I percorsi la evitano.",
   "corte.usado": "Tratta senza servizio, secondo il CRTM. La stai usando comunque.",
   "corte.usadoRenfe": "Tratta senza servizio, secondo Renfe. La stai usando comunque.",

@@ -226,6 +226,7 @@ TEXTOS.fi = {
   "ruta.error": "Reittiä ei voitu laskea. Tarkista yhteys ja yritä uudelleen.",
   "ruta.sinCamino": "Näiden kahden aseman välillä ei pääse juuri nyt junalla.",
   "corte.evitado": "Ei liikennettä tällä osuudella CRTM:n mukaan. Reitit välttävät sen.",
+  "corte.ficha": "Ei liikennettä tällä osuudella CRTM:n mukaan. Tässä näkyvät junat eivät ehkä kulje sillä.",
   "corte.evitadoRenfe": "Ei liikennettä tällä osuudella Renfen mukaan. Reitit välttävät sen.",
   "corte.usado": "Ei liikennettä tällä osuudella CRTM:n mukaan. Käytät sitä silti.",
   "corte.usadoRenfe": "Ei liikennettä tällä osuudella Renfen mukaan. Käytät sitä silti.",

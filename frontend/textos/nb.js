@@ -226,6 +226,7 @@ TEXTOS.nb = {
   "ruta.error": "Ruten kunne ikke beregnes. Sjekk tilkoblingen og prøv igjen.",
   "ruta.sinCamino": "Akkurat nå går det ikke an å ta tog mellom disse to stasjonene.",
   "corte.evitado": "Ingen trafikk på strekningen, ifølge CRTM. Rutene unngår den.",
+  "corte.ficha": "Ingen trafikk på strekningen, ifølge CRTM. Togene som vises her, går kanskje ikke på den.",
   "corte.evitadoRenfe": "Ingen trafikk på strekningen, ifølge Renfe. Rutene unngår den.",
   "corte.usado": "Ingen trafikk på strekningen, ifølge CRTM. Du bruker den likevel.",
   "corte.usadoRenfe": "Ingen trafikk på strekningen, ifølge Renfe. Du bruker den likevel.",

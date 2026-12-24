@@ -226,6 +226,7 @@ TEXTOS.tr = {
   "ruta.error": "Rota hesaplanamadı. Bağlantıyı kontrol edip tekrar deneyin.",
   "ruta.sinCamino": "Şu anda bu iki istasyon arasında trenle ulaşım yok.",
   "corte.evitado": "CRTM’ye göre bu kesimde sefer yok. Rotalar burayı kullanmıyor.",
+  "corte.ficha": "CRTM’ye göre bu kesimde sefer yok. Burada gösterilen trenler bu kesimde çalışmayabilir.",
   "corte.evitadoRenfe": "Renfe’ye göre bu kesimde sefer yok. Rotalar burayı kullanmıyor.",
   "corte.usado": "CRTM’ye göre bu kesimde sefer yok. Yine de kullanıyorsunuz.",
   "corte.usadoRenfe": "Renfe’ye göre bu kesimde sefer yok. Yine de kullanıyorsunuz.",

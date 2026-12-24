@@ -244,6 +244,7 @@ TEXTOS.fil = {
   "ruta.error": "Hindi makalkula ang ruta. Tingnan ang iyong koneksyon at subukan ulit.",
   "ruta.sinCamino": "Walang koneksyon ng tren sa pagitan ng dalawang istasyong ito ngayon.",
   "corte.evitado": "Walang biyahe sa bahaging ito, ayon sa CRTM. Iniiwasan ito ng mga ruta.",
+  "corte.ficha": "Walang biyahe sa bahaging ito, ayon sa CRTM. Maaaring hindi bumiyahe sa bahaging iyon ang mga tren na ipinapakita dito.",
   "corte.evitadoRenfe": "Walang biyahe sa bahaging ito, ayon sa Renfe. Iniiwasan ito ng mga ruta.",
   "corte.usado": "Walang biyahe sa bahaging ito, ayon sa CRTM. Ginagamit mo pa rin ito.",
   "corte.usadoRenfe": "Walang biyahe sa bahaging ito, ayon sa Renfe. Ginagamit mo pa rin ito.",

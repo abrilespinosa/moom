@@ -83,3 +83,28 @@ def test_un_corte_de_renfe_tambien_y_con_su_texto(render):
     assert resultado["enlace"] is False
     # 2026-01-01 00:00 en Madrid, que en UTC es todavía 2025.
     assert resultado["empieza"] == "2026-01-01"
+
+
+def test_la_ficha_de_una_estacion_del_tramo_lo_avisa_una_sola_vez(render):
+    resultado = render(AVISO + """
+        aviso.corte.estaciones = ["est_4_323", "cer_18001"];
+        await cargarCortes();
+        await cortesListos;
+        seleccionarParada(PARADAS_POR_ID.get("est_4_323"));
+        const avisos = () => [...document.querySelectorAll("#lista-llegadas .aviso-corte")];
+        await esperarA(() => avisos().length === 1 && document.querySelector(".tarjeta-bus"));
+        await actualizarTiemposMetro();
+        const texto = avisos().map((a) => a.textContent);
+        const primero = document.querySelector("#lista-llegadas").firstElementChild === avisos()[0];
+        const trenes = document.querySelectorAll(".tarjeta-bus").length;
+        aviso.corte.estaciones = ["cer_18001"];
+        await cargarCortes();
+        await cortesListos;
+        responder({ texto, primero, trenes, fuera: avisos().length });
+    """)
+
+    assert len(resultado["texto"]) == 1
+    assert "según el CRTM" in resultado["texto"][0] and "Alsacia" in resultado["texto"][0]
+    assert resultado["primero"] is True
+    assert resultado["trenes"] > 0
+    assert resultado["fuera"] == 0

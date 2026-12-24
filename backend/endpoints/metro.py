@@ -356,7 +356,8 @@ def _nombres_de(estacion):
 
 def corte_de_metro(aviso):
     """
-    El tramo sin servicio de un aviso ({linea, desde, hasta} con ids), o None.
+    El tramo sin servicio de un aviso ({linea, desde, hasta, estaciones} con
+    ids; las estaciones, extremos incluidos), o None.
 
     Solo si se entiende del todo: habla de suspender, de una sola línea y de
     justo dos de sus estaciones. En la duda no se corta nada, que el aviso se
@@ -378,5 +379,13 @@ def corte_de_metro(aviso):
         citadas = estaciones_citadas(texto, nombres)
         if len(citadas) == 2:
             desde, hasta = citadas
-            return {"linea": linea["id"], "desde": desde, "hasta": hasta}
+            # El camino más corto entre las dos: las circulares tienen dos.
+            tramos = [
+                s["paradas"][min(i, j):max(i, j) + 1]
+                for s in linea["sentidos"]
+                for i, a in enumerate(s["paradas"]) if a == desde
+                for j, b in enumerate(s["paradas"]) if b == hasta
+            ]
+            return {"linea": linea["id"], "desde": desde, "hasta": hasta,
+                    "estaciones": min(tramos, key=len, default=[desde, hasta])}
     return None

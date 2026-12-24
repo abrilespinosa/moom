@@ -244,6 +244,7 @@ TEXTOS.de = {
   "ruta.error": "Die Route konnte nicht berechnet werden. Prüfe die Verbindung und versuch es erneut.",
   "ruta.sinCamino": "Zwischen diesen Stationen gibt es gerade keine Zugverbindung.",
   "corte.evitado": "Laut CRTM kein Betrieb auf diesem Abschnitt. Die Routen meiden ihn.",
+  "corte.ficha": "Laut CRTM kein Betrieb auf diesem Abschnitt. Hier angezeigte Züge fahren dort möglicherweise nicht.",
   "corte.evitadoRenfe": "Laut Renfe kein Betrieb auf diesem Abschnitt. Die Routen meiden ihn.",
   "corte.usado": "Laut CRTM kein Betrieb auf diesem Abschnitt. Du nutzt ihn trotzdem.",
   "corte.usadoRenfe": "Laut Renfe kein Betrieb auf diesem Abschnitt. Du nutzt ihn trotzdem.",
