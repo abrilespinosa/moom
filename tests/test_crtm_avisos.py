@@ -62,7 +62,8 @@ def test_el_detalle_da_el_texto_y_el_ultimo_dia():
     assert aviso["texto"].startswith("Desde el 28 de marzo") and "Más información" not in aviso["texto"]
     # El título no nombra las estaciones: salen del «entre … y …» del texto,
     # sin que la tercera (donde no paran) confunda.
-    assert corte_de_metro(aviso) == {"linea": "METRO-4__10___", "desde": "est_4_191", "hasta": "est_90_71"}
+    assert corte_de_metro(aviso) == {"linea": "METRO-4__10___", "desde": "est_4_191", "hasta": "est_90_71",
+                                     "estaciones": ["est_4_191", "est_4_192", "est_90_71"]}
 
     pasado = completar_con_detalle(avisos, DETALLE, datetime.date(2027, 1, 12))[0]
     assert pasado["estado"] == "terminada"

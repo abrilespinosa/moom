@@ -226,6 +226,7 @@ TEXTOS.da = {
   "ruta.error": "Ruten kunne ikke beregnes. Tjek forbindelsen, og prøv igen.",
   "ruta.sinCamino": "Lige nu kan man ikke komme med tog mellem disse to stationer.",
   "corte.evitado": "Ingen drift på strækningen ifølge CRTM. Ruterne undgår den.",
+  "corte.ficha": "Ingen drift på strækningen ifølge CRTM. Togene, der vises her, kører muligvis ikke på den.",
   "corte.evitadoRenfe": "Ingen drift på strækningen ifølge Renfe. Ruterne undgår den.",
   "corte.usado": "Ingen drift på strækningen ifølge CRTM. Du bruger den alligevel.",
   "corte.usadoRenfe": "Ingen drift på strækningen ifølge Renfe. Du bruger den alligevel.",

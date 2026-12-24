@@ -226,6 +226,7 @@ TEXTOS.ro = {
   "ruta.error": "Traseul nu a putut fi calculat. Verifică conexiunea și încearcă din nou.",
   "ruta.sinCamino": "Momentan nu există un traseu cu trenul între aceste stații.",
   "corte.evitado": "Tronson fără serviciu, conform CRTM. Traseele îl evită.",
+  "corte.ficha": "Tronson fără serviciu, conform CRTM. Este posibil ca trenurile afișate aici să nu circule pe el.",
   "corte.evitadoRenfe": "Tronson fără serviciu, conform Renfe. Traseele îl evită.",
   "corte.usado": "Tronson fără serviciu, conform CRTM. Îl folosești totuși.",
   "corte.usadoRenfe": "Tronson fără serviciu, conform Renfe. Îl folosești totuși.",

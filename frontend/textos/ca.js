@@ -226,6 +226,7 @@ TEXTOS.ca = {
   "ruta.error": "No s’ha pogut calcular la ruta. Comprova la connexió i torna-ho a provar.",
   "ruta.sinCamino": "Ara no hi ha cap ruta en tren entre aquestes estacions.",
   "corte.evitado": "Tram sense servei, segons el CRTM. Les rutes l’eviten.",
+  "corte.ficha": "Tram sense servei, segons el CRTM. És possible que els trens que surten aquí no hi circulin.",
   "corte.evitadoRenfe": "Tram sense servei, segons Renfe. Les rutes l’eviten.",
   "corte.usado": "Tram sense servei, segons el CRTM. L’estàs fent servir igualment.",
   "corte.usadoRenfe": "Tram sense servei, segons Renfe. L’estàs fent servir igualment.",

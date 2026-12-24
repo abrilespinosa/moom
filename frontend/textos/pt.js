@@ -226,6 +226,7 @@ TEXTOS.pt = {
   "ruta.error": "Não foi possível calcular o percurso. Verifica a ligação e tenta novamente.",
   "ruta.sinCamino": "De momento não há ligação de comboio entre estas duas estações.",
   "corte.evitado": "Troço sem serviço, segundo o CRTM. Os percursos evitam-no.",
+  "corte.ficha": "Troço sem serviço, segundo o CRTM. Os comboios mostrados aqui podem não circular nele.",
   "corte.evitadoRenfe": "Troço sem serviço, segundo a Renfe. Os percursos evitam-no.",
   "corte.usado": "Troço sem serviço, segundo o CRTM. Estás a usá-lo mesmo assim.",
   "corte.usadoRenfe": "Troço sem serviço, segundo a Renfe. Estás a usá-lo mesmo assim.",

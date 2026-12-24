@@ -226,6 +226,7 @@ TEXTOS.hu = {
   "ruta.error": "Nem sikerült megtervezni az útvonalat. Ellenőrizd a kapcsolatot, és próbáld újra.",
   "ruta.sinCamino": "Most nem lehet vonattal eljutni a két állomás között.",
   "corte.evitado": "A CRTM szerint ezen a szakaszon nincs forgalom. Az útvonalak elkerülik.",
+  "corte.ficha": "A CRTM szerint ezen a szakaszon nincs forgalom. Az itt látható vonatok lehet, hogy nem közlekednek rajta.",
   "corte.evitadoRenfe": "A Renfe szerint ezen a szakaszon nincs forgalom. Az útvonalak elkerülik.",
   "corte.usado": "A CRTM szerint ezen a szakaszon nincs forgalom. Te mégis használod.",
   "corte.usadoRenfe": "A Renfe szerint ezen a szakaszon nincs forgalom. Te mégis használod.",

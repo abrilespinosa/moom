@@ -239,6 +239,7 @@ TEXTOS["zh-Hans"] = {
   "ruta.error": "无法规划路线，请检查网络连接后重试。",
   "ruta.sinCamino": "目前没有可到达的铁路路线。",
   "corte.evitado": "CRTM 公告：此路段停运，路线不经过此路段。",
+  "corte.ficha": "CRTM 公告：此路段停运。这里显示的列车可能不在该路段运行。",
   "corte.evitadoRenfe": "Renfe 公告：此路段停运，路线不经过此路段。",
   "corte.usado": "CRTM 公告：此路段停运，你仍在使用。",
   "corte.usadoRenfe": "Renfe 公告：此路段停运，你仍在使用。",

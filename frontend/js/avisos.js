@@ -240,6 +240,8 @@ function cargarCortes() {
         }))
       ),
     ];
+    // La ficha puede haberse pintado antes de saberlos.
+    ponerCortesDeMetro();
   });
   return { crtm, renfe };
 }
@@ -254,6 +256,27 @@ function cortesDelDia(dia) {
   return cortesAvisados.filter(
     ({ empieza, termina }) => (!empieza || empieza <= dia) && (!termina || dia <= termina)
   );
+}
+
+// En la ficha de una estación de Metro del tramo cortado, encima de los
+// tiempos: la API del CRTM sigue dando trenes por donde su propio aviso dice
+// que no hay servicio (Cuzco hacia Puerta del Sur, visto el 23 y el 24-12-2026).
+// No se borran: no se sabe cuál de los dos acierta.
+function ponerCortesDeMetro() {
+  listaLlegadas.querySelectorAll(".aviso-corte").forEach((aviso) => aviso.remove());
+  const avisos = cortesDelDia(ahoraEnMadrid().fecha)
+    .filter(({ corte }) => corte.estaciones?.includes(STOP_ID_METRO))
+    .map(({ corte }) => {
+      const item = document.createElement("li");
+      item.className = "aviso-cercanias aviso-corte";
+      const nombre = (id) => PARADAS_POR_ID.get(id)?.nombre ?? id;
+      const numero = LINEAS_POR_ID.get(corte.linea)?.numero;
+      item.textContent = [numero && `L${numero}`, `${nombre(corte.desde)} – ${nombre(corte.hasta)}`, t("corte.ficha")]
+        .filter(Boolean)
+        .join(" · ");
+      return item;
+    });
+  listaLlegadas.prepend(...avisos);
 }
 
 async function cargarIncidencias() {

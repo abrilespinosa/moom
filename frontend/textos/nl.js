@@ -226,6 +226,7 @@ TEXTOS.nl = {
   "ruta.error": "De route kon niet worden berekend. Controleer je verbinding en probeer het opnieuw.",
   "ruta.sinCamino": "Er is nu geen treinroute tussen deze stations.",
   "corte.evitado": "Geen dienst op dit traject, volgens het CRTM. Routes vermijden het.",
+  "corte.ficha": "Geen dienst op dit traject, volgens het CRTM. De treinen die hier staan, rijden er mogelijk niet.",
   "corte.evitadoRenfe": "Geen dienst op dit traject, volgens Renfe. Routes vermijden het.",
   "corte.usado": "Geen dienst op dit traject, volgens het CRTM. Je gebruikt het toch.",
   "corte.usadoRenfe": "Geen dienst op dit traject, volgens Renfe. Je gebruikt het toch.",

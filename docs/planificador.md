@@ -902,4 +902,6 @@ del corte y dejar usar el tramo a mano, por si el aviso está mal.
 - **El CRTM se contradice** (2026-12-23, 10:19): su aviso da el tramo por
   cortado y su API en vivo sigue dando trenes de la L10 en Cuzco hacia Puerta
   del Sur y hasta en Santiago Bernabéu. Sin comprobar cuál acierta; se cree al
-  aviso, y por eso importa poder reabrir el tramo.
+  aviso, y por eso importa poder reabrir el tramo. El 2026-12-24 (11:28) seguía
+  igual. Desde `fix/l10-cut-station-notice`, las fichas de las estaciones del
+  tramo lo dicen encima de los tiempos, sin borrarlos.

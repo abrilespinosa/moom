@@ -747,6 +747,7 @@ async function actualizarTiemposMetro() {
       datos.llegadas,
       t("llegadas.sinTrenes")
     );
+    ponerCortesDeMetro();
   } catch (error) {
     console.error("Error al actualizar los tiempos de Metro:", error);
     mostrarAvisoConexion(

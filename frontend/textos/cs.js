@@ -226,6 +226,7 @@ TEXTOS.cs = {
   "ruta.error": "Trasu se nepodařilo vypočítat. Zkontrolujte připojení a zkuste to znovu.",
   "ruta.sinCamino": "Mezi těmito dvěma stanicemi se teď vlakem dojet nedá.",
   "corte.evitado": "Úsek bez provozu podle CRTM. Trasy se mu vyhýbají.",
+  "corte.ficha": "Úsek bez provozu podle CRTM. Vlaky zobrazené zde po něm nemusí jezdit.",
   "corte.evitadoRenfe": "Úsek bez provozu podle Renfe. Trasy se mu vyhýbají.",
   "corte.usado": "Úsek bez provozu podle CRTM. Přesto ho používáte.",
   "corte.usadoRenfe": "Úsek bez provozu podle Renfe. Přesto ho používáte.",

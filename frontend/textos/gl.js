@@ -226,6 +226,7 @@ TEXTOS.gl = {
   "ruta.error": "Non se puido calcular a ruta. Comproba a conexión e téntao de novo.",
   "ruta.sinCamino": "Agora non hai ningunha ruta en tren entre estas dúas estacións.",
   "corte.evitado": "Tramo sen servizo, segundo o CRTM. As rutas evítano.",
+  "corte.ficha": "Tramo sen servizo, segundo o CRTM. É posible que os trens que aparecen aquí non circulen por el.",
   "corte.evitadoRenfe": "Tramo sen servizo, segundo Renfe. As rutas evítano.",
   "corte.usado": "Tramo sen servizo, segundo o CRTM. Estalo usando igualmente.",
   "corte.usadoRenfe": "Tramo sen servizo, segundo Renfe. Estalo usando igualmente.",

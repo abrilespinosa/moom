@@ -245,6 +245,7 @@ TEXTOS.fr = {
   "ruta.error": "Impossible de calculer l’itinéraire. Vérifiez votre connexion et réessayez.",
   "ruta.sinCamino": "Aucune liaison en train entre ces deux stations pour le moment.",
   "corte.evitado": "Tronçon sans service, selon le CRTM. Les itinéraires l’évitent.",
+  "corte.ficha": "Tronçon sans service, selon le CRTM. Les trains affichés ici peuvent ne pas y circuler.",
   "corte.evitadoRenfe": "Tronçon sans service, selon Renfe. Les itinéraires l’évitent.",
   "corte.usado": "Tronçon sans service, selon le CRTM. Vous l’utilisez quand même.",
   "corte.usadoRenfe": "Tronçon sans service, selon Renfe. Vous l’utilisez quand même.",

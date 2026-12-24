@@ -226,6 +226,7 @@ TEXTOS.sv = {
   "ruta.error": "Rutten kunde inte beräknas. Kontrollera anslutningen och försök igen.",
   "ruta.sinCamino": "Just nu går det inte att resa med tåg mellan de här två stationerna.",
   "corte.evitado": "Ingen trafik på sträckan, enligt CRTM. Resvägarna undviker den.",
+  "corte.ficha": "Ingen trafik på sträckan, enligt CRTM. Tågen som visas här kanske inte går där.",
   "corte.evitadoRenfe": "Ingen trafik på sträckan, enligt Renfe. Resvägarna undviker den.",
   "corte.usado": "Ingen trafik på sträckan, enligt CRTM. Du använder den ändå.",
   "corte.usadoRenfe": "Ingen trafik på sträckan, enligt Renfe. Du använder den ändå.",

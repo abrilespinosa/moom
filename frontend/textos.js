@@ -278,6 +278,7 @@ const TEXTOS = {
       "No se ha podido calcular la ruta. Comprueba la conexión y vuelve a intentarlo.",
     "ruta.sinCamino": "Ahora no hay forma de llegar en tren entre estas dos estaciones.",
     "corte.evitado": "Tramo sin servicio, según el CRTM. Las rutas lo evitan.",
+    "corte.ficha": "Tramo sin servicio, según el CRTM. Los trenes que aparecen aquí pueden no circular por él.",
     "corte.evitadoRenfe": "Tramo sin servicio, según Renfe. Las rutas lo evitan.",
     "corte.usado": "Tramo sin servicio, según el CRTM. Lo estás usando igualmente.",
     "corte.usadoRenfe": "Tramo sin servicio, según Renfe. Lo estás usando igualmente.",

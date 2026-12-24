@@ -245,6 +245,7 @@ TEXTOS.en = {
   "ruta.error": "Couldn't calculate the route. Check your connection and try again.",
   "ruta.sinCamino": "There's no train connection between these two stations right now.",
   "corte.evitado": "No service on this section, according to the CRTM. Routes avoid it.",
+  "corte.ficha": "No service on this section, according to the CRTM. Trains shown here may not run on it.",
   "corte.evitadoRenfe": "No service on this section, according to Renfe. Routes avoid it.",
   "corte.usado": "No service on this section, according to the CRTM. You are using it anyway.",
   "corte.usadoRenfe": "No service on this section, according to Renfe. You are using it anyway.",

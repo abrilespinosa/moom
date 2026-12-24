@@ -226,6 +226,7 @@ TEXTOS.eu = {
   "ruta.error": "Ezin izan da ibilbidea kalkulatu. Egiaztatu konexioa eta saiatu berriro.",
   "ruta.sinCamino": "Une honetan ez dago bi geltoki horien arteko tren-ibilbiderik.",
   "corte.evitado": "Zerbitzurik gabeko tartea, CRTMren arabera. Ibilbideek saihesten dute.",
+  "corte.ficha": "Zerbitzurik gabeko tartea, CRTMren arabera. Baliteke hemen agertzen diren trenak bertatik ez ibiltzea.",
   "corte.evitadoRenfe": "Zerbitzurik gabeko tartea, Renferen arabera. Ibilbideek saihesten dute.",
   "corte.usado": "Zerbitzurik gabeko tartea, CRTMren arabera. Hala ere erabiltzen ari zara.",
   "corte.usadoRenfe": "Zerbitzurik gabeko tartea, Renferen arabera. Hala ere erabiltzen ari zara.",
