@@ -62,8 +62,7 @@ def listar_estaciones_bicimad(respuesta: Response):
 
     # Un JSON que no es GBFS (sin "data", o un error con forma de JSON) es un
     # fallo del proveedor como un timeout: 503 y no el 500 de un KeyError.
-    # El no-JSON ya llega como 503, porque el JSONDecodeError de requests es
-    # un RequestException.
+    # El no-JSON ya llega como 503: json_acotado() lanza RequestException.
     try:
         estaciones = estaciones_bicimad(
             catalogo["data"]["stations"], disponibilidad["data"]["stations"]

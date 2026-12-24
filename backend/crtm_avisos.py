@@ -20,6 +20,7 @@ from urllib.parse import urljoin
 
 import requests
 
+from backend.comun import reloj_de_madrid
 from backend.http_acotado import leer_acotado
 
 URL = "https://www.crtm.es/comunicacion/actualidad-del-servicio/avisos/informacion-actualizada"
@@ -120,7 +121,8 @@ def _pagina(url):
 def obtener_avisos():
     global _cache
     if _cache is None or time.time() - _cache[0] > SEGUNDOS_VALIDEZ:
-        hoy = datetime.date.today()
+        # date.today() en Vercel es UTC: de madrugada, el día de ayer.
+        hoy = reloj_de_madrid(time.time()).date()
         try:
             avisos = leer_avisos(_pagina(URL), hoy)
         except ValueError as error:

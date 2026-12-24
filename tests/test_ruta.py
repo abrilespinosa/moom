@@ -691,6 +691,15 @@ def test_un_corte_de_otra_punta_no_se_menciona(sin_red):
     assert datos["rutas"] and datos["tramosEvitados"] == []
 
 
+def test_un_corte_de_un_interurbano_no_revienta(sin_red):
+    """Los ids de sus patrones ya llevan «~», que es lo que añade cada recorte."""
+    paradas = next(l for l in ruta.LINEAS if l["id"] == "CRTM-8__191___")["sentidos"][0]["paradas"]
+    pedir = lambda **mas: _planificar(origen=paradas[0], destino=paradas[-1], para="2026-12-09T18:00", **mas)
+    assert any(l == "CRTM-8__191___" for l, _ in _lineas_y_tramos(pedir().json())), "si no, esto no prueba nada"
+    tramo = f"CRTM-8__191___:{paradas[0]}:{paradas[3]}"
+    assert pedir(tramos=tramo).json()["tramosEvitados"] == [tramo]
+
+
 def test_tramos_mal_escritos_se_rechazan(sin_red):
     fecha, segundos = _ahora_en_madrid()
     r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_90_58", "fecha": fecha,

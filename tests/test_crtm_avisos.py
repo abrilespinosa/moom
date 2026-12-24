@@ -4,6 +4,7 @@ import datetime
 
 import pytest
 
+from backend import crtm_avisos
 from backend.crtm_avisos import completar_con_detalle, leer_avisos
 from backend.endpoints.metro import corte_de_metro
 
@@ -83,3 +84,15 @@ def test_solo_se_corta_lo_que_se_entiende_del_todo(titulo, tramo):
     aviso = leer_avisos(_seccion("Metro", ("28_03_2026 x", "/m/", titulo)), HOY)[0]
     corte = corte_de_metro(aviso)
     assert (corte and (corte["desde"], corte["hasta"])) == tramo
+
+
+def test_el_dia_de_los_avisos_es_el_de_madrid(monkeypatch):
+    """A las 0:30 de Madrid en UTC aún es ayer, y el aviso que empieza hoy salía «programada»."""
+    pagina = _seccion("Metro", ("24_12_2026 x", "/m/", "Obras L1"))
+    monkeypatch.setattr(crtm_avisos, "_pagina", lambda url: pagina)
+    monkeypatch.setattr(crtm_avisos, "_cache", None)
+    media_noche_y_media = datetime.datetime(2026, 12, 23, 23, 30, tzinfo=datetime.timezone.utc).timestamp()
+    monkeypatch.setattr(crtm_avisos.time, "time", lambda: media_noche_y_media)
+    # Lo que diría un servidor en UTC, esté donde esté quien lance el test.
+    monkeypatch.setattr(crtm_avisos.datetime, "date", type("Dia", (datetime.date,), {"today": classmethod(lambda c: c(2026, 12, 23))}))
+    assert crtm_avisos.obtener_avisos()[0]["estado"] == "en_curso"

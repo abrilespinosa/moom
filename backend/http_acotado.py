@@ -56,7 +56,18 @@ def leer_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
 
 
 def json_acotado(respuesta, segundos, maximo_bytes=MAXIMO_BYTES):
-    """El JSON de la respuesta, con los topes de leer_acotado()."""
+    """El JSON de la respuesta, con los topes de leer_acotado().
+
+    Si no es JSON (una página de error servida con un 200) también lanza
+    RequestException: el proveedor ha fallado igual que con un timeout. Un
+    ValueError pelado se saltaba el 503 de main.py y tumbaba /ruta entera,
+    que sin Cercanías puede seguir (auditoría del 2026-12-24).
+    """
     cuerpo = leer_acotado(respuesta, segundos, maximo_bytes)
     # Como requests: con charset declarado se usa; sin él, json detecta UTF-8.
-    return json.loads(cuerpo.decode(respuesta.encoding) if respuesta.encoding else cuerpo)
+    try:
+        return json.loads(cuerpo.decode(respuesta.encoding) if respuesta.encoding else cuerpo)
+    except (ValueError, LookupError) as error:  # LookupError: un charset que no existe
+        raise requests.RequestException(
+            f"{respuesta.url.split('?')[0]}: no ha respondido con JSON", response=respuesta
+        ) from error

@@ -119,3 +119,63 @@ def test_volver_de_ajustes_y_planos_conserva_la_direccion_de_la_parada(render):
     assert resultado["deLaParada"].startswith("#/parada/")
     assert resultado["trasPlanos"] == "#/ajustes"
     assert resultado["alVolver"] == resultado["deLaParada"]
+
+
+# Como llegan los datos con la red lenta: primero las paradas de alrededor
+# (o ninguna), y al rato el resto. `faltan` es lo que tarda; `enlace`, lo que
+# se abre mientras. Devuelve también si la vista se abrió antes de tiempo.
+CON_DATOS_LENTOS = """
+    await esperarA(() => callejeroCompleto && LINEAS_POR_ID.size > 0 && incidenciasCargadas);
+    const errores = [];
+    addEventListener("unhandledrejection", (e) => errores.push(String(e.reason)));
+    const [paradas, lineas, avisos] = [PARADAS_POR_ID, LINEAS_POR_ID, incidenciasCargadas];
+    PARADAS_POR_ID = new Map([["est_4_323", paradas.get("est_4_323")]]);
+    callejeroCompleto = false;
+    LINEAS_POR_ID = new Map();
+    incidenciasCargadas = null;
+    const llegaTodo = () => {
+      [PARADAS_POR_ID, LINEAS_POR_ID, incidenciasCargadas] = [paradas, lineas, avisos];
+      callejeroCompleto = true;
+    };
+    const pausa = (ms) => new Promise((listo) => setTimeout(listo, ms));
+"""
+
+
+@pytest.mark.parametrize("enlace, vista", [
+    ("#/parada/72", "vista-llegadas"), ("#/linea/EMT-027", "vista-linea"), ("#/avisos", "vista-incidencias"),
+])
+def test_un_enlace_espera_a_sus_datos(render, enlace, vista):
+    """Con los datos a medias se rendía y abría el buscador."""
+    resultado = render(CON_DATOS_LENTOS + f"""
+        location.hash = "{enlace}";
+        await pausa(1000);
+        llegaTodo();
+        await esperarA(() => vistaVisible() === "{vista}", 3000);
+        responder({{ vista: vistaVisible(), errores }});
+    """)
+    assert resultado == {"vista": vista, "errores": []}
+
+
+def test_si_te_vas_mientras_carga_el_enlace_ya_no_manda(render):
+    resultado = render(CON_DATOS_LENTOS + """
+        location.hash = "#/parada/72";
+        await pausa(500);
+        location.hash = "#/ajustes";
+        await pausa(500);
+        llegaTodo();
+        await pausa(1000);
+        responder(vistaVisible());
+    """)
+    assert resultado == "vista-ajustes"
+
+
+def test_un_enlace_mal_codificado_abre_el_buscador(render):
+    resultado = render(CON_DATOS_LENTOS + """
+        llegaTodo();
+        location.hash = "#/ajustes";
+        await esperarA(() => vistaVisible() === "vista-ajustes");
+        location.hash = "#/parada/%E0%A4%A";
+        await esperarA(() => vistaVisible() === "vista-busqueda", 3000);
+        responder({ vista: vistaVisible(), errores });
+    """)
+    assert resultado == {"vista": "vista-busqueda", "errores": []}
