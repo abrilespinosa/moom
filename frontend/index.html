@@ -303,6 +303,20 @@
           <option value="llegar" data-t="ruta.llegarAntes">Llegar antes de…</option>
         </select>
         <input id="ruta-hora" type="datetime-local" hidden aria-label="Día y hora" data-t-aria-label="ruta.cuando" />
+        <!-- El mismo interruptor que #filtro-accesibles: en el móvil el
+             planificador tapa el mapa y con él sus botones. Solo se ve ahí. -->
+        <button id="ruta-accesibles" type="button" aria-pressed="false"
+                aria-label="Ver solo estaciones de Metro y Cercanías accesibles" data-t-aria-label="accesibles.aria"
+                title="Solo estaciones de Metro y Cercanías accesibles" data-t-title="accesibles.titulo">
+          <svg viewBox="0 0 24 24" aria-hidden="true" width="19" height="19"
+               fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13" cy="4" r="1.6" />
+            <path d="M11.5 8v5h5" />
+            <path d="M16.5 13l2 5" />
+            <path d="M15.5 15.5a5 5 0 1 1-5.5-4" />
+          </svg>
+        </button>
       </div>
 
       <!-- Plegado: casi nunca hace falta, y desplegado empujaría la ruta por

@@ -3491,6 +3491,28 @@ a.ajuste:active,
   display: none;
 }
 
+/* Solo en el móvil (bloque del planificador a pantalla completa): en
+   escritorio el botón del mapa está a la vista. */
+#ruta-accesibles {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gris-superficie);
+  color: var(--texto);
+  cursor: pointer;
+}
+
+#ruta-accesibles.activo {
+  background: var(--verde-suave);
+  color: var(--verde-texto);
+  box-shadow: inset 0 0 0 2px var(--verde-texto);
+}
+
 #ruta-ajustes {
   margin-top: 12px;
   font-size: var(--texto-m);
@@ -4052,6 +4074,10 @@ a.ajuste:active,
 
   body[data-vista="rutaMetro"]:not(.ruta-en-mapa) #controles-mapa {
     display: none;
+  }
+
+  #ruta-accesibles {
+    display: flex;
   }
 
   body.ruta-en-mapa .ruta-extremos,

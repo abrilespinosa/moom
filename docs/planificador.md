@@ -864,7 +864,8 @@ Tres ramas encadenadas: `feat/choose-departure-time`, `feat/step-free-routes` y
   transbordar en las estaciones de Metro y Cercanías que no lo son, y la bici.
   Lo enciende el botón de accesibles del mapa, y la ruta lo dice. Límites: no
   hay datos de las paradas de autobús ni del estado de los ascensores. En el
-  móvil ese botón no se ve con el planificador abierto: se enciende antes.
+  móvil el planificador tapa ese botón, así que lleva el suyo junto a la hora
+  (`fix/accessible-toggle-in-planner`, 2026-12-24).
 - **Casa y Trabajo** (`moom:sitios`): lo primero en las sugerencias de los dos
   campos. Aquí sí se guarda el portal, porque lo pide la persona; las rutas
   recientes siguen sin guardarlo. Se borran en Ajustes.

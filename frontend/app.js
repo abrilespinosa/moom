@@ -503,6 +503,9 @@ const subtituloHeader = document.getElementById("subtitulo-header");
 const avisoConexion = document.getElementById("aviso-conexion");
 const botonesFiltro = document.querySelectorAll(".filtro-boton");
 const botonAccesibles = document.getElementById("filtro-accesibles");
+// Su doble dentro del planificador, para el móvil: solo reenvía la pulsación.
+const botonAccesiblesRuta = document.getElementById("ruta-accesibles");
+botonAccesiblesRuta.addEventListener("click", () => botonAccesibles.click());
 
 const notaAccesibles = document.getElementById("nota-accesibles");
 // Lo justo para leer tres líneas sin prisa.
@@ -516,8 +519,10 @@ notaAccesibles.addEventListener("click", () => {
 botonAccesibles.addEventListener("click", () => {
   soloAccesibles = !soloAccesibles;
 
-  botonAccesibles.classList.toggle("activo", soloAccesibles);
-  botonAccesibles.setAttribute("aria-pressed", String(soloAccesibles));
+  [botonAccesibles, botonAccesiblesRuta].forEach((boton) => {
+    boton.classList.toggle("activo", soloAccesibles);
+    boton.setAttribute("aria-pressed", String(soloAccesibles));
+  });
 
   // La nota aparece al encender el filtro, que es cuando desaparecen los
   // autobuses y hace falta decir por qué. Pero solo un rato: es un globo
