@@ -619,7 +619,11 @@ def ruta(
                     continue
                 # El patrón entero, no el recortado por los ajustes: a ese le
                 # pueden faltar paradas y sus vías no casarían.
-                entero = enteros[p["patron"].split("~")[0]]
+                # Cada recorte añade «~n» al id, y los del CRTM ya llevan uno.
+                id_ = p["patron"]
+                while id_ not in enteros:
+                    id_ = id_.rpartition("~")[0]
+                entero = enteros[id_]
                 paradas = entero["paradas"]
                 i = paradas.index(p["desde"])
                 recorrido = paradas[i:paradas.index(p["hasta"], i) + 1]

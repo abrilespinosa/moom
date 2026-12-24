@@ -8,6 +8,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
+import requests
 from fastapi import APIRouter, HTTPException, Response
 
 from backend.comun import (
@@ -143,7 +144,12 @@ def listar_incidencias(respuesta: Response):
         _cache_incidencias is None
         or time.time() - _incidencias_pedidas_en > SEGUNDOS_CACHE_INCIDENCIAS
     ):
-        crudas = incidencias_de(obtener_llegadas_parada(PARADA_PARA_INCIDENCIAS))
+        llegadas = obtener_llegadas_parada(PARADA_PARA_INCIDENCIAS)
+        # Sin "data" la EMT no ha dicho que no haya avisos: ha fallado con un
+        # 200. Guardarlo escondería los de verdad media hora.
+        if not (isinstance(llegadas, dict) and llegadas.get("data")):
+            raise requests.RequestException("la EMT ha respondido sin datos al pedir los avisos")
+        crudas = incidencias_de(llegadas)
         _cache_incidencias = crudas
         _incidencias_pedidas_en = time.time()
 

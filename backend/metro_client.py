@@ -104,6 +104,12 @@ _sesion.mount("https://", HTTPAdapter(max_retries=_reintentos))
 # no llegamos a saludar, no vamos a llegar.
 TIMEOUT_SEGUNDOS = (5, 10)
 
+# Lo que salta al leer un campo de una respuesta con otra forma: que no esté,
+# o que sea null o una lista donde se esperaba un objeto. Se convierte en
+# RequestException porque es un fallo del CRTM, como un timeout, y main.py ya
+# da un 503 con esa familia.
+FORMA_INESPERADA = (KeyError, TypeError, AttributeError)
+
 # --- Caché en memoria ---
 # Mismo patrón que en emt_client.py: variables a nivel de módulo, que viven
 # mientras el servidor esté corriendo.
@@ -233,9 +239,9 @@ def obtener_info_estacion(cod_stop):
 
     try:
         estacion = datos["stops"]["Stop"]
-    except KeyError:
+    except FORMA_INESPERADA as error:
         _avisar_respuesta_inesperada("info de estación", datos)
-        raise
+        raise requests.RequestException("respuesta inesperada del CRTM") from error
 
     # Misma rareza que en obtener_tiempos_espera y obtener_posicion_trenes:
     # cuando solo hay UN elemento, la API lo devuelve suelto en vez de dentro
@@ -299,9 +305,9 @@ def obtener_info_linea(cod_line):
 
     try:
         info = datos["lines"]["LineInformation"]
-    except KeyError:
+    except FORMA_INESPERADA as error:
         _avisar_respuesta_inesperada("info de línea", datos)
-        raise
+        raise requests.RequestException("respuesta inesperada del CRTM") from error
 
     # La misma rareza que en las otras tres funciones de este archivo: cuando
     # solo hay UN elemento, la API lo devuelve suelto en vez de dentro de una
@@ -373,9 +379,9 @@ def obtener_tiempos_espera(cod_stop, stop_type=TIPO_PARADA_POR_DEFECTO):
 
     try:
         trenes = datos["stopTimes"]["times"].get("Time", [])
-    except KeyError:
+    except FORMA_INESPERADA as error:
         _avisar_respuesta_inesperada("tiempos de espera", datos)
-        raise
+        raise requests.RequestException("respuesta inesperada del CRTM") from error
 
     # La API a veces devuelve un solo resultado como diccionario suelto
     # en vez de una lista de un elemento. Lo normalizamos siempre a lista
@@ -423,9 +429,9 @@ def obtener_posicion_trenes(mode_cod, cod_itinerary, cod_line, cod_stop, directi
 
     try:
         vehiculos = datos["vehiclesLocation"].get("VehicleLocation", [])
-    except KeyError:
+    except FORMA_INESPERADA as error:
         _avisar_respuesta_inesperada("posición de trenes", datos)
-        raise
+        raise requests.RequestException("respuesta inesperada del CRTM") from error
 
     if isinstance(vehiculos, dict):
         vehiculos = [vehiculos]

@@ -388,7 +388,9 @@ def afluencia_linea(cod_linea: str, fecha: str, respuesta: Response):
 
     try:
         dia = datetime.date.fromisoformat(fecha)
-    except ValueError:
+        # Dentro del try: el 1 de enero del año 1 no tiene día anterior.
+        ayer = dia - datetime.timedelta(days=1)
+    except (ValueError, OverflowError):
         raise HTTPException(status_code=400, detail="Fecha no válida (AAAA-MM-DD)")
 
     datos = _afluencia_de(cod_linea)
@@ -397,7 +399,7 @@ def afluencia_linea(cod_linea: str, fecha: str, respuesta: Response):
         return {"disponible": False}
 
     horas, perfil, evento = _perfil_del_dia(datos, dia)
-    anterior, _, _ = _perfil_del_dia(datos, dia - datetime.timedelta(days=1))
+    anterior, _, _ = _perfil_del_dia(datos, ayer)
 
     if evento:
         evento = {**evento, "cortes": evento["clave"] in CALENDARIO_AFLUENCIA.get("conCortes", [])}

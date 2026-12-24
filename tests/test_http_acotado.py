@@ -30,3 +30,11 @@ def test_una_respuesta_descomunal_se_corta_sin_leerla_entera():
         json_acotado(_respuesta(cuerpo), 5, maximo_bytes=100_000)
     # El mensaje no arrastra la consulta: puede llevar lo que alguien buscó.
     assert "secreto" not in str(error.value)
+
+
+@pytest.mark.parametrize("cuerpo, charset", [(b"<html>En obras</html>", None), (b"", None), (b"\xff{}", "utf-8"), (b"{}", "no-existe")])
+def test_lo_que_no_es_json_es_un_fallo_del_proveedor(cuerpo, charset):
+    """Con ValueError, una página de error con un 200 daba un 500 y dejaba /ruta sin contestar."""
+    with pytest.raises(requests.RequestException) as error:
+        json_acotado(_respuesta(cuerpo, charset), 5)
+    assert "secreto" not in str(error.value)

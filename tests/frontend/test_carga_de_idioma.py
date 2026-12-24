@@ -10,6 +10,8 @@ import pytest
 
 from conftest import DIRECTORIO_FRONTEND
 
+pytestmark = pytest.mark.navegador
+
 
 @pytest.mark.parametrize(
     "idioma, archivos, buscador, ubicacion",

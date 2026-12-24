@@ -64,23 +64,32 @@ function escribirRuta(ruta) {
 
 function leerRuta() {
   const partes = location.hash.replace(/^#\/?/, "").split("/");
-  return {
-    tipo: partes[0] ?? "",
-    id: partes[1] ? decodeURIComponent(partes[1]) : null,
-    // Solo la usa como-llegar, que lleva origen y destino.
-    otroId: partes[2] ? decodeURIComponent(partes[2]) : null,
-    enMapa: partes[3] === "mapa",
-  };
+  try {
+    return {
+      tipo: partes[0] ?? "",
+      id: partes[1] ? decodeURIComponent(partes[1]) : null,
+      // Solo la usa como-llegar, que lleva origen y destino.
+      otroId: partes[2] ? decodeURIComponent(partes[2]) : null,
+      enMapa: partes[3] === "mapa",
+    };
+  } catch {
+    return { tipo: "" }; // un «%» suelto en el enlace: al buscador
+  }
 }
 
 async function irADondeDigaLaRuta() {
   const { tipo, id, otroId, enMapa } = leerRuta();
+  // Si mientras se espera a los datos la persona se va a otra vista, el enlace
+  // ya no manda.
+  const pedida = location.hash;
 
   if (tipo === "parada" && id) {
     // Hay que esperar a que estén las paradas: PARADAS_POR_ID se rellena de
     // forma asíncrona, así que leer la URL y buscar el id de inmediato daría
-    // "no existe" en cada recarga.
-    await esperarAQueCarguenLasParadas();
+    // "no existe" en cada recarga. A esa o a todas: con la ubicación concedida
+    // llegan antes las 100 de alrededor (dibujarParadasCercanas).
+    await esperarHasta(() => PARADAS_POR_ID.has(id) || callejeroCompleto);
+    if (location.hash !== pedida) return;
 
     const parada = PARADAS_POR_ID.get(id);
 
@@ -94,7 +103,8 @@ async function irADondeDigaLaRuta() {
   }
 
   if (tipo === "linea" && id) {
-    await esperarAQueCarguenLasParadas();
+    await esperarHasta(() => callejeroCompleto && LINEAS_POR_ID.size > 0);
+    if (location.hash !== pedida) return;
     const linea = LINEAS_POR_ID.get(id);
 
     if (linea) {
@@ -103,12 +113,17 @@ async function irADondeDigaLaRuta() {
     }
   }
 
-  if (tipo === "avisos" && incidenciasCargadas) {
-    vistaAntesDeIncidencias = "busqueda";
-    pintarIncidencias(incidenciasCargadas);
-    mostrarVista("incidencias");
-    subtituloHeader.textContent = t("subtitulo.avisos");
-    return;
+  if (tipo === "avisos") {
+    await esperarHasta(() => incidenciasCargadas);
+    if (location.hash !== pedida) return;
+
+    if (incidenciasCargadas) {
+      vistaAntesDeIncidencias = "busqueda";
+      pintarIncidencias(incidenciasCargadas);
+      mostrarVista("incidencias");
+      subtituloHeader.textContent = t("subtitulo.avisos");
+      return;
+    }
   }
 
   if (tipo === "como-llegar") {
@@ -126,6 +141,7 @@ async function irADondeDigaLaRuta() {
     }
     await esperarAQueCarguenLasParadas();
     const [origen, destino] = await Promise.all([extremoDeClave(id), extremoDeClave(otroId)]);
+    if (location.hash !== pedida) return;
     abrirRutaMetro({ origen, destino });
     return;
   }
@@ -149,22 +165,28 @@ async function irADondeDigaLaRuta() {
   soltarLaParadaYVolver("busqueda");
 }
 
+// Todas, no las 100 de alrededor: el planificador busca entre las estaciones.
 function esperarAQueCarguenLasParadas() {
-  if (PARADAS_POR_ID.size > 0) {
+  return esperarHasta(() => callejeroCompleto);
+}
+
+function esperarHasta(condicion) {
+  if (condicion()) {
     return Promise.resolve();
   }
 
   return new Promise((listo) => {
     const revisar = setInterval(() => {
-      if (PARADAS_POR_ID.size > 0) {
+      if (condicion()) {
         clearInterval(revisar);
+        clearTimeout(limite);
         listo();
       }
     }, 100);
 
-    // Si el callejero no llega nunca, se sigue adelante: el aviso de conexión
+    // Si los datos no llegan nunca, se sigue adelante: el aviso de conexión
     // ya explica lo que pasa, y quedarse esperando para siempre es peor.
-    setTimeout(() => {
+    const limite = setTimeout(() => {
       clearInterval(revisar);
       listo();
     }, 10000);
