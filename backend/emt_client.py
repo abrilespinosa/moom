@@ -1,20 +1,12 @@
 """
 emt_client.py
 
-Primer paso de conexión con la API de EMT Madrid (Mobility Labs).
+Cliente de la API de la EMT (Mobility Labs): login y llegadas a una parada,
+que traen también los avisos de toda la red.
 
-Qué hace este script:
-1. Lee las credenciales (email y password de tu cuenta de Mobility Labs) desde el archivo .env
-2. Hace login contra la API de EMT
-3. Imprime el token de acceso que nos devuelven, para confirmar que la conexión funciona
-
-Nota: la API de EMT cambió su sistema de autenticación. Ya no se usa el
-X-ClientId/passKey de una "aplicación" registrada, sino el email y la
-contraseña de tu cuenta de usuario de Mobility Labs, enviados en las
-cabeceras "email" y "password".
-
-Más adelante este token se usará en otras llamadas para pedir la posición
-en tiempo real de los autobuses.
+Se entra con el email y la contraseña de la cuenta de Mobility Labs (.env),
+en las cabeceras "email" y "password". El X-ClientId/passKey de una
+"aplicación" registrada ya no se usa. El login da un token de ~24 h.
 """
 
 import os
@@ -23,6 +15,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from dotenv import load_dotenv
+from backend.cache import guardar_en_cache
 from backend.http_acotado import json_acotado
 
 load_dotenv()
@@ -89,30 +82,6 @@ MARGEN_SEGURIDAD_SEGUNDOS = 60 * 60
 _token_cacheado = None
 _token_obtenido_en = None
 _cache_paradas = {}
-
-# Tope de entradas de _cache_paradas, por el mismo motivo y con la misma
-# política tosca que en metro_client.py: guarda una entrada por parada
-# consultada y no se podaba nunca, así que en un proceso de larga vida crece
-# sin techo (hay 4.894 paradas de EMT que alcanzar). En Vercel da igual
-# porque las instancias se reciclan, pero un uvicorn de días sí lo acumula.
-#
-# Aquí las entradas caducan a los 30s, así que las viejas ya no se devuelven;
-# lo que sobra es la memoria que ocupan, no el riesgo de servir algo rancio.
-MAXIMO_ENTRADAS_CACHE = 500
-
-
-def _guardar_en_cache(cache, clave, valor):
-    """
-    Guarda una entrada sin dejar que el diccionario crezca sin límite.
-
-    Desaloja la más antigua por orden de inserción: los diccionarios de
-    Python lo conservan, y reasignar una clave existente no la mueve al
-    final.
-    """
-    if clave not in cache and len(cache) >= MAXIMO_ENTRADAS_CACHE:
-        del cache[next(iter(cache))]
-
-    cache[clave] = valor
 
 def _sin_redirecciones(respuesta):
     """Un 3xx de EMT es un fallo, no un sitio al que ir.
@@ -260,9 +229,14 @@ def obtener_llegadas_parada(stop_id):
     
     datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
     
-    _guardar_en_cache(_cache_paradas, stop_id, (datos, time.time()))
+    guardar_en_cache(_cache_paradas, stop_id, (datos, time.time()))
 
     return datos
+
+def consultada_en(stop_id):
+    """Cuándo contestó la EMT lo que hay guardado de esa parada (epoch); ahora, si no hay nada."""
+    return _cache_paradas.get(stop_id, (None, time.time()))[1]
+
 
 def incidencias_de(respuesta_de_llegadas):
     """

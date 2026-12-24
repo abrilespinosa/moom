@@ -50,6 +50,7 @@ import time
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+from backend.cache import guardar_en_cache
 from backend.http_acotado import json_acotado
 
 BASE_URL = "https://www.crtm.es/widgets/api"
@@ -150,26 +151,6 @@ _cache_info_linea = {}
 # Duración de la validez del caché, en segundos.
 SEGUNDOS_VALIDEZ_CACHE = 20
 
-# Tope de entradas por caché.
-#
-# Los tres diccionarios de arriba no se podaban nunca: guardan una entrada por
-# id distinto consultado, y dos de ellos (info de estación e info de línea) no
-# caducan, así que en un proceso de larga vida crecen sin techo. En el
-# despliegue actual apenas importa —en Vercel las instancias se reciclan
-# solas—, pero un uvicorn levantado durante días sí lo acumula, y hay 13.533
-# paradas que alcanzar.
-#
-# 500 sobra de largo para el uso real: una sesión mira unas pocas paradas, y
-# aun con varias personas a la vez no se acerca. Se desaloja la entrada más
-# ANTIGUA, no la menos usada: los diccionarios de Python conservan el orden de
-# inserción, así que la primera clave es la que lleva más tiempo dentro.
-# Reasignar una clave existente no la mueve al final, o sea que refrescar unos
-# tiempos de espera no la rejuvenece. Es una poda tosca a propósito: aquí lo
-# que importa es que el diccionario no crezca sin fin, no acertar con la
-# política de desalojo.
-MAXIMO_ENTRADAS_CACHE = 500
-
-
 def _avisar_respuesta_inesperada(que, datos):
     """Qué consulta falló y qué claves traía, sin volcar el JSON entero.
 
@@ -179,16 +160,6 @@ def _avisar_respuesta_inesperada(que, datos):
     """
     claves = sorted(datos) if isinstance(datos, dict) else type(datos).__name__
     print(f"Respuesta inesperada del CRTM al pedir {que}; claves: {claves}", flush=True)
-
-
-def _guardar_en_cache(cache, clave, valor):
-    """
-    Guarda una entrada sin dejar que el diccionario crezca sin límite.
-    """
-    if clave not in cache and len(cache) >= MAXIMO_ENTRADAS_CACHE:
-        del cache[next(iter(cache))]
-
-    cache[clave] = valor
 
 
 def _cache_sigue_siendo_valido(diccionario_cache, clave):
@@ -258,7 +229,7 @@ def obtener_info_estacion(cod_stop):
     if not isinstance(lineas, list):
         estacion["codLines"]["Line"] = [lineas]
 
-    _guardar_en_cache(_cache_info_estacion, cod_stop, estacion)
+    guardar_en_cache(_cache_info_estacion, cod_stop, estacion)
 
     return estacion
 
@@ -322,7 +293,7 @@ def obtener_info_linea(cod_line):
     if not isinstance(itinerarios, list):
         info["itinerary"]["Itinerary"] = [itinerarios]
 
-    _guardar_en_cache(_cache_info_linea, cod_line, info)
+    guardar_en_cache(_cache_info_linea, cod_line, info)
 
     return info
 
@@ -353,7 +324,7 @@ def obtener_tiempos_espera(cod_stop, stop_type=TIPO_PARADA_POR_DEFECTO):
     Devuelve la lista cruda de trenes tal como la da la API, cada uno con
     su "destination" (texto del destino, ej. "LAS ROSAS"), "direction"
     (1 o 2) y "time" (hora estimada de llegada). Agrupar por destino se
-    hace en el backend (main.py), no aquí: este cliente solo habla con
+    hace en backend/comun.py, no aquí: este cliente solo habla con
     la API externa.
     """
     if _cache_sigue_siendo_valido(_cache_tiempos_espera, cod_stop):
@@ -389,7 +360,7 @@ def obtener_tiempos_espera(cod_stop, stop_type=TIPO_PARADA_POR_DEFECTO):
     if isinstance(trenes, dict):
         trenes = [trenes]
 
-    _guardar_en_cache(_cache_tiempos_espera, cod_stop, (trenes, time.time()))
+    guardar_en_cache(_cache_tiempos_espera, cod_stop, (trenes, time.time()))
 
     return trenes
 

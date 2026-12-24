@@ -2,7 +2,7 @@
 //
 // Se guardan en localStorage, no en el backend: no hay usuarios ni base de
 // datos, así que son los favoritos de ESTE navegador y no viajan a otro
-// dispositivo. Cuando exista la persistencia en PostgreSQL del roadmap,
+// dispositivo. Si algún día se guardan en una base de datos,
 // este módulo es lo único que habría que cambiar: el resto de la interfaz
 // solo llama a esFavorito() y alternarFavorito().
 //
@@ -20,9 +20,6 @@ const CLAVE_FAVORITOS = "moom:favoritos";
 // en cada visita.
 const CLAVE_RECIENTES = "moom:recientes";
 
-// Tres. Es el número de paradas entre las que se mueve alguien con una rutina
-// (ida, vuelta y el trasbordo); con más, la lista deja de ser un atajo y pasa
-// a ser otra cosa que hay que leer.
 // Tres: cuántas se enseñan, y también cuántas se guardan POR RED. Es entre
 // las que se mueve alguien con una rutina; con más deja de ser un atajo.
 const MAXIMO_RECIENTES = 3;
@@ -143,19 +140,6 @@ function alternarFavorito(tipo, id) {
   return guardados.has(id);
 }
 
-// La estrella va en SVG y no como carácter (★/☆) para que herede el color
-// del CSS y pueda pasar de contorno a relleno con una clase, sin cambiar el
-// texto del botón.
-// Los colores de línea se interpolan dentro de un atributo style de una
-// plantilla que acaba en innerHTML. Un valor con una comilla dentro cerraría
-// el atributo y permitiría añadir otros — por ejemplo un onerror — así que
-// se comprueba que sea exactamente lo que dice ser: seis dígitos
-// hexadecimales, que es como el GTFS escribe los colores (sin la almohadilla).
-//
-// Hoy esos valores salen del GTFS y de la API del CRTM, o sea que no los
-// controla nadie de fuera; esto es para que siga siendo verdad si mañana
-// cambia la procedencia. Ante cualquier cosa rara devuelve null, y quien
-// llama ya sabe caer al color por defecto.
 // Texto que viene de fuera (las APIs de EMT y CRTM, o el volcado GTFS) y que
 // se mete en una plantilla que acaba en innerHTML. Sin escapar, un «<» en un
 // destino o en un nombre de parada se interpretaría como marcado: hoy no
@@ -170,10 +154,23 @@ function escaparHTML(texto) {
     .replace(/'/g, "&#39;");
 }
 
+// Los colores de línea se interpolan dentro de un atributo style de una
+// plantilla que acaba en innerHTML. Un valor con una comilla dentro cerraría
+// el atributo y permitiría añadir otros — por ejemplo un onerror — así que
+// se comprueba que sea exactamente lo que dice ser: seis dígitos
+// hexadecimales, que es como el GTFS escribe los colores (sin la almohadilla).
+//
+// Hoy esos valores salen del GTFS y de la API del CRTM, o sea que no los
+// controla nadie de fuera; esto es para que siga siendo verdad si mañana
+// cambia la procedencia. Ante cualquier cosa rara devuelve null, y quien
+// llama ya sabe caer al color por defecto.
 function colorSeguro(valor) {
   return /^[0-9A-Fa-f]{6}$/.test(valor ?? "") ? valor : null;
 }
 
+// La estrella va en SVG y no como carácter (★/☆) para que herede el color
+// del CSS y pueda pasar de contorno a relleno con una clase, sin cambiar el
+// texto del botón.
 const ESTRELLA_SVG = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 3.6l2.6 5.28 5.83.85-4.22 4.11.997 5.8L12 16.9l-5.21 2.74.996-5.8-4.22-4.11 5.83-.85z" />
@@ -693,7 +690,7 @@ async function proximaLlegadaDe(parada) {
 
   const candidatas = datos.llegadas
     ? datos.llegadas.map((grupo) => ({
-        segundos: Math.min(...grupo.tiempos.map(minutosHastaLlegada)),
+        segundos: Math.min(...grupo.tiempos.map(segundosHastaLlegada)),
         linea: grupo.linea,
         destino: grupo.destino,
       }))

@@ -8,12 +8,10 @@ Commons No Comercial: si Moom llegara a tener uso comercial, esto tendría que
 salir o negociarse con la EMT. Investigación completa en docs/bicimad.md.
 """
 
-import time
-
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from backend.http_acotado import json_acotado
+from backend.cache import json_con_cache
 
 URL_CATALOGO = "https://madrid.publicbikesystem.net/customer/gbfs/v2/es/station_information"
 URL_DISPONIBILIDAD = "https://madrid.publicbikesystem.net/customer/gbfs/v2/es/station_status"
@@ -40,15 +38,7 @@ _cache = {}  # url -> (instante, datos)
 
 
 def _pedir(url, validez):
-    guardado = _cache.get(url)
-    if guardado and time.time() - guardado[0] < validez:
-        return guardado[1]
-
-    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS, stream=True)
-    respuesta.raise_for_status()
-    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS))
-    _cache[url] = (time.time(), datos)
-    return datos
+    return json_con_cache(_sesion, _cache, url, validez, TIMEOUT_SEGUNDOS)
 
 
 def obtener_catalogo():

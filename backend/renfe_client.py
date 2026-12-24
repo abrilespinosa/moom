@@ -27,12 +27,11 @@ donde lo deja cada madrugada GitHub Actions: ver la cabecera de
 scripts/precalcular_cercanias.py para el porqué.
 """
 
-import time
-
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from backend.http_acotado import MAXIMO_BYTES, json_acotado
+from backend.cache import json_con_cache
+from backend.http_acotado import MAXIMO_BYTES
 
 URL_ACTUALIZACIONES = "https://gtfsrt.renfe.com/trip_updates.json"
 URL_POSICIONES = "https://gtfsrt.renfe.com/vehicle_positions.json"
@@ -74,18 +73,10 @@ _cache = {}  # url -> (instante, datos)
 
 
 def _pedir(url, validez):
-    guardado = _cache.get(url)
-    if guardado and time.time() - guardado[0] < validez:
-        return guardado[1]
-
-    respuesta = _sesion.get(url, timeout=TIMEOUT_SEGUNDOS, stream=True)
-    respuesta.raise_for_status()
     # El horario (1,5 MB el 2026-12-10) crece con los trenes del día: más
     # margen que el resto, que ronda los 150 KB.
     maximo = 20 * 1024 * 1024 if url == URL_HORARIO else MAXIMO_BYTES
-    datos = json_acotado(respuesta, sum(TIMEOUT_SEGUNDOS), maximo)
-    _cache[url] = (time.time(), datos)
-    return datos
+    return json_con_cache(_sesion, _cache, url, validez, TIMEOUT_SEGUNDOS, maximo)
 
 
 def obtener_actualizaciones():

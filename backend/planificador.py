@@ -1,10 +1,10 @@
 """
-Planificador multimodal: Metro, Metro Ligero y Cercanías.
+Planificador multimodal: Metro, Metro Ligero, Cercanías, autobuses y BiciMAD.
 
-Sustituirá a planificador_metro.py, que solo conoce Metro. Se construye por
-partes: los pasillos entre redes, el algoritmo (RAPTOR) y los adaptadores
-que convierten los datos de cada red en patrones. Falta exponerlo en un
-endpoint. Explicación completa, para leer sin código: docs/planificador.md.
+Tiene tres partes: los pasillos entre redes, el algoritmo (RAPTOR) y los
+adaptadores que convierten los datos de cada red en patrones. Lo sirve
+backend/endpoints/ruta.py. Explicación completa, para leer sin código:
+docs/planificador.md.
 
 PASILLOS. Cada red tiene sus propios ids de estación: Sol es una estación de
 Metro (est_90_58) y otra de Cercanías (cer_18101), y para el planificador son
