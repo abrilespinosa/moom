@@ -122,7 +122,7 @@ pierden algunos de los scripts que la página pide a la vez. Abre
   API se sirve bajo `/api` en el mismo dominio. Los cambios en `main`
   despliegan a producción y las ramas generan vistas previas.
 - `.github/workflows/` — Las pruebas, el horario diario de Cercanías y una
-  comprobación de producción cada hora, que falla si cae una fuente de datos.
+  comprobación de producción cada media hora, que falla si cae una fuente de datos.
 
 ## Datos precalculados
 

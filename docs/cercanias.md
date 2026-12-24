@@ -54,7 +54,7 @@ Desde julio de 2026, la app oficial de Cercanías muestra la estación más cerc
 ## Cómo funciona
 
 1. **Estaciones y líneas:** `python -m scripts.precalcular_cercanias [--zip RUTA]` genera `backend/data/precalculado/cercanias.json`, que se versiona. Se regenera a mano cuando cambia la red.
-2. **Horario diario:** `.github/workflows/horario-cercanias.yml` se ejecuta a las 03:30 UTC. Genera el horario de hoy y de los dos días siguientes, en horas absolutas, y lo publica como único commit de la rama `datos`. Vercel no despliega esa rama.
+2. **Horario diario:** `.github/workflows/horario-cercanias.yml` se intenta varias veces cada noche, porque GitHub retrasa las tareas programadas. Genera el horario de hoy y de los dos días siguientes, en horas absolutas, y lo publica como único commit de la rama `datos`. Vercel no despliega esa rama.
 3. **Backend:** `backend/renfe_client.py` lee el horario de `raw.githubusercontent.com` con una caché de 1 h y el directo con una caché de 15 s. `GET /cercanias/estacion/{id}` devuelve los próximos trenes con estado, hora programada, hora estimada, retraso y posición.
 4. **Frontend:** muestra la hora prevista tachada en rojo, la hora nueva y debajo «Retraso de N min». Los trenes sin dato llevan «Programado · sin confirmar». Los cancelados y las paradas suprimidas aparecen tachados con «Cancelado» o «No para aquí». La lista se refresca cada 20 s.
 

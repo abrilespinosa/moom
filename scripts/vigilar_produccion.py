@@ -3,7 +3,7 @@ Comprueba que producción contesta bien, fuente por fuente.
 
     python -m scripts.vigilar_produccion
 
-Lo lanza cada hora .github/workflows/vigilancia.yml. Si algo falla sale con
+Lo lanza cada media hora .github/workflows/vigilancia.yml. Si algo falla sale con
 código 1, la tarea queda en rojo y GitHub manda un correo a la autora. Antes
 la única forma de enterarse de una caída era abrir la página.
 

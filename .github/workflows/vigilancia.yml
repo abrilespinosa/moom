@@ -1,15 +1,17 @@
 name: vigilancia
 
-# Cada hora, de 6 a 23 en Madrid (una hora menos en invierno), si producción
+# Dos intentos por hora, de 6 a 23 en Madrid (una hora menos en invierno), si producción
 # contesta. Si no, la tarea falla y GitHub manda un correo. No hace falta más:
 # sin servicio externo ni secretos. Qué se mira: scripts/vigilar_produccion.py.
 #
-# Mientras dure una caída llega un correo por hora. Y como toda tarea
+# Mientras dure una caída llegan hasta dos correos por hora. Y como toda tarea
 # programada, GitHub la apaga tras 60 días sin actividad en el repositorio.
 on:
   schedule:
-    # Al minuto 17: en punto es cuando más se retrasan las tareas de GitHub.
-    - cron: "17 4-21 * * *"
+    # Lejos de la hora en punto, que es cuando más se retrasan las tareas de
+    # GitHub. Dos por hora porque se salta muchas: con una, el 24-12-2026 no
+    # había salido ninguna a las 10:50 UTC.
+    - cron: "17,47 4-21 * * *"
   workflow_dispatch:
 
 permissions:

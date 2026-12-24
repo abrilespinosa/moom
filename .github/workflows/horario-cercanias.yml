@@ -16,10 +16,18 @@ name: horario-cercanias
 # reactivarla en la pestaña Actions.
 on:
   schedule:
-    # 03:30 UTC: 04:30 en invierno y 05:30 en verano. Renfe deja el volcado
-    # nuevo hacia las 04:15 hora de Madrid, y el primer tren sale pasadas las 5.
-    - cron: "30 3 * * *"
+    # Renfe deja el volcado nuevo hacia las 04:15 hora de Madrid, y el primer
+    # tren sale pasadas las 5. Varios intentos porque GitHub no garantiza la
+    # hora: el de las 03:30 UTC salió entre las 09:32 y las 11:01 UTC ocho días
+    # seguidos (17 a 24-12-2026). Los de la noche anterior están por eso: con
+    # ese mismo retraso caen de madrugada. Repetir no estorba: cada uno baja el
+    # volcado de ese momento y cubre también los dos días siguientes.
+    - cron: "17 1,3,4,5,21,23 * * *"
   workflow_dispatch:
+
+# De uno en uno: dos retrasados a la vez publicarían en la misma rama.
+concurrency:
+  group: horario-cercanias
 
 permissions:
   contents: write
