@@ -97,7 +97,7 @@ def test_en_el_movil_el_planificador_lleva_su_boton_de_accesibles(render):
         const estados = [boton, botonAccesibles].map((b) => b.getAttribute("aria-pressed"));
         boton.click();
         responder({ sePulsa, alto: caja.height, mapaALaVista, estados, apagado: botonAccesibles.getAttribute("aria-pressed") });
-    """)
+    """, ventana=(500, 800))
     assert resultado == {
         "sePulsa": True, "alto": 44, "mapaALaVista": False, "estados": ["true", "true"], "apagado": "false",
     }
