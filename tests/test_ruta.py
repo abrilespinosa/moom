@@ -739,3 +739,41 @@ def test_un_corte_de_cercanias_llega_a_la_ruta(sin_red, monkeypatch):
     cortada = pedir(tramos=corte)
     assert not en_tren(cortada)
     assert cortada["tramosEvitados"] == [corte]
+
+
+def test_una_linea_no_se_coge_en_la_parada_que_tiene_suprimida(sin_red, monkeypatch):
+    """Aviso real de la EMT (4-12-2026): la línea 37 suprime la parada 1381."""
+    recorrido = next(s["paradas"] for s in ruta.LINEAS_POR_ID["EMT-037"]["sentidos"] if "1381" in s["paradas"])
+    dia = datetime.date(2027, 1, 12)
+    ahora = ruta._medianoche_de_madrid(dia) + 10 * 3600
+    monkeypatch.setattr(ruta, "time", types.SimpleNamespace(time=lambda: ahora))
+
+    def donde_se_coge_la_37(**mas):
+        # Sin Metro, que ahí gana casi siempre y taparía el autobús.
+        datos = cliente.get("/ruta", params={
+            "origen": "1381", "destino": recorrido[recorrido.index("1381") + 10], "cerradas": "METRO",
+            "fecha": str(dia), "segundos": 10 * 3600, **mas}).json()
+        return {p["desde"]["id"] for r in datos["rutas"] for p in r["pasos"]
+                if p["tipo"] == "tren" and p["linea"]["id"] == "EMT-037"}
+
+    assert "1381" in donde_se_coge_la_37(), "sin el aviso se coge ahí: si no, esto no prueba nada"
+    # Se sigue usando la línea, pero desde otra parada.
+    sin_ella = donde_se_coge_la_37(sin_parada="EMT-037:1381")
+    assert sin_ella and "1381" not in sin_ella
+    # La de otra línea no le quita la suya.
+    assert "1381" in donde_se_coge_la_37(sin_parada="EMT-149:1381")
+
+
+def test_sin_parada_mal_escrito_se_rechaza(sin_red):
+    fecha, segundos = _ahora_en_madrid()
+    r = cliente.get("/ruta", params={"origen": "est_4_323", "destino": "est_90_58", "fecha": fecha,
+                                     "segundos": segundos, "sin_parada": "1381"})
+    assert r.status_code == 422
+
+
+def test_el_reloj_de_madrid_no_depende_de_la_zona_del_servidor():
+    from backend.comun import reloj_de_madrid
+    for texto, utc in (("2026-12-24 00:30", "2026-12-23 23:30"), ("2026-07-01 01:15", "2026-06-30 23:15"),
+                       ("2026-12-24 20:30", "2026-12-24 19:30")):
+        epoch = datetime.datetime.fromisoformat(utc + "+00:00").timestamp()
+        assert reloj_de_madrid(epoch) == datetime.datetime.fromisoformat(texto)

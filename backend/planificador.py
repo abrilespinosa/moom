@@ -958,6 +958,19 @@ def aplicar_cortes(patrones, cerradas=(), tachadas=(), modo="corte"):
     return resultado
 
 
+def saltar_paradas(patrones, saltos):
+    """
+    Una copia de `patrones` en la que cada línea de `saltos` ({línea:
+    {paradas}}) pasa sin parar por esas paradas. Solo ella: en la misma parada
+    pueden seguir parando otras.
+    """
+    resultado = {}
+    for id_, patron in patrones.items():
+        quitadas = saltos.get(patron["linea"])
+        resultado.update(aplicar_cortes({id_: patron}, (), quitadas, "paso") if quitadas else {id_: patron})
+    return resultado
+
+
 def _partir(id_, patron, trozos):
     """Un patrón por cada trozo (lista de índices) con al menos dos paradas."""
     partes = {}

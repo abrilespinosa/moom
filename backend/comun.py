@@ -230,6 +230,19 @@ def medianoche_de_madrid(dia):
 CACHE_DATOS_ESTATICOS = "public, max-age=3600, s-maxage=86400"
 
 
+def reloj_de_madrid(ahora):
+    """La hora de pared de Madrid (datetime sin zona) en el epoch `ahora`.
+
+    datetime.now() no sirve: en Vercel el reloj va en UTC.
+    ponytail: las dos madrugadas del cambio de hora, desviado una hora desde
+    la 01:00 UTC hasta medianoche, igual que los horarios del planificador.
+    """
+    dia = datetime.datetime.fromtimestamp(ahora, datetime.timezone.utc).date() + datetime.timedelta(days=1)
+    if medianoche_de_madrid(dia) > ahora:
+        dia -= datetime.timedelta(days=1)
+    return datetime.datetime.combine(dia, datetime.time()) + datetime.timedelta(seconds=ahora - medianoche_de_madrid(dia))
+
+
 def plano(texto):
     """En minúsculas, sin tildes ni signos: para comparar nombres."""
     texto = unicodedata.normalize("NFD", texto.lower())

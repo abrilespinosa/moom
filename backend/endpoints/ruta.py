@@ -45,6 +45,7 @@ from backend.planificador import (
     UN_DIA,
     raptor,
     red_de,
+    saltar_paradas,
 )
 from backend.renfe_client import obtener_actualizaciones, obtener_horario
 
@@ -441,6 +442,7 @@ def ruta(
     llegar: bool = False,
     accesible: bool = False,
     tramos: str = "",
+    sin_parada: str = "",
 ):
     """
     Rutas entre estaciones de Metro, Metro Ligero o Cercanías, saliendo
@@ -490,6 +492,10 @@ def ruta(
               respuesta son los que han cambiado algo: por los que pasaría
               alguna ruta si no estuvieran cortados.
 
+    sin_parada: paradas que una línea tiene suprimidas, "linea:parada"
+              separadas por comas ("EMT-037:1381"). También del navegador, de
+              los avisos de /incidencias.
+
     "ahora" en la respuesta es la hora desde la que cuenta la ruta: la de
     verdad, la elegida o, con `llegar`, a la que hay que salir.
 
@@ -529,6 +535,14 @@ def ruta(
     if len(tramos_cortados) > 20 or any(len(tramo) != 3 for tramo in tramos_cortados):
         raise HTTPException(status_code=422, detail="tramos debe ser linea:estacion:estacion, 20 como mucho")
 
+    suprimidas = [tuple(par.split(":")) for par in sin_parada.split(",") if par]
+    # En los avisos de la EMT, una supresión lleva como mucho unas decenas de líneas.
+    if len(suprimidas) > 200 or any(len(par) != 2 for par in suprimidas):
+        raise HTTPException(status_code=422, detail="sin_parada debe ser linea:parada, 200 como mucho")
+    saltos = {}
+    for linea, parada in suprimidas:
+        saltos.setdefault(linea, set()).add(parada)
+
     ahora = int(time.time())
     # La medianoche sale de la fecha, no del reloj del navegador. Antes era
     # round((ahora - segundos) / 3600) * 3600, y la fecha y esa medianoche
@@ -565,6 +579,7 @@ def ruta(
     def con_ajustes(patrones):
         patrones = aplicar_cortes(patrones, lineas_cerradas, estaciones_tachadas, modo_tachadas)
         patrones = aplicar_cortes(patrones, (), cerradas_ese_dia, "paso")
+        patrones = saltar_paradas(patrones, saltos)
         # «paso»: el tren cruza la estación igual, solo que ahí no se puede
         # subir ni bajar.
         return aplicar_cortes(patrones, (), ESTACIONES_NO_ACCESIBLES, "paso") if accesible else patrones
