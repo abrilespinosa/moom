@@ -7,6 +7,9 @@ Cercanías, y sin filtrar el frontend acabaría pidiendo trenes de Cercanías
 al endpoint de Metro.
 """
 
+import threading
+
+from backend.endpoints import metro
 from backend.endpoints.metro import lineas_de_metro_de
 
 
@@ -42,3 +45,19 @@ def test_se_filtra_contra_routes_txt_no_por_el_prefijo():
 
 def test_sin_lineas_devuelve_lista_vacia():
     assert lineas_de_metro_de(estacion()) == []
+
+
+def test_los_trenes_de_los_dos_sentidos_se_piden_a_la_vez(monkeypatch):
+    """Uno detrás de otro, el mapa esperaba la suma de dos respuestas del CRTM (0,1-4,5 s cada una)."""
+    juntos = threading.Barrier(2, timeout=5)
+    itinerario = lambda n: {"codItinerary": f"it{n}", "direction": n, "stops": {"StopInformation": [{"codStop": "4_1"}]}}
+    monkeypatch.setattr(metro, "obtener_info_linea", lambda _: {
+        "codMode": 4, "description": "L2", "itinerary": {"Itinerary": [itinerario(1), itinerario(2)]}})
+
+    def posicion(direction, **_):
+        juntos.wait()  # si van en serie, el primero espera solo y revienta
+        return [{"codVehicle": direction}]
+
+    monkeypatch.setattr(metro, "obtener_posicion_trenes", posicion)
+    datos = metro.vehiculos_linea_metro("4__2___")
+    assert [v["codVehicle"] for v in datos["vehiculos"]] == [1, 2]

@@ -239,7 +239,7 @@ def cargar_paradas_metro(carpeta="backend/data/metro"):
 # metro de precisión en Madrid, de sobra para clavar una marquesina.
 #
 # Los GTFS traen 13 decimales de mediana, que es precisión de nanómetro y
-# solo sirve para engordar la respuesta: son 13.533 paradas con dos
+# solo sirve para engordar la respuesta: son miles de paradas con dos
 # coordenadas cada una, y recortarlas quita el 25% del peso que viaja por la
 # red (330 KB -> 247 KB ya comprimido).
 DECIMALES_COORDENADAS = 5

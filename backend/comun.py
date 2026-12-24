@@ -48,7 +48,7 @@ for _parada in PARADAS:
         _parada["accesibilidad"] = _grado
 
 # Diccionario id -> parada, para búsquedas rápidas por id en vez de
-# recorrer las 13.533 paradas cada vez que el endpoint de Metro necesita
+# recorrer todas las paradas cada vez que el endpoint de Metro necesita
 # encontrar el codAnden de una estación.
 PARADAS_POR_ID = {parada["id"]: parada for parada in PARADAS}
 
@@ -102,6 +102,12 @@ def en_paralelo(*funciones):
         return [futuro.result() for futuro in futuros]
 
 
+def plano(texto):
+    """En minúsculas, sin tildes ni signos: para comparar nombres."""
+    texto = unicodedata.normalize("NFD", texto.lower())
+    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in texto if not unicodedata.combining(c))).strip()
+
+
 # --- NOMBRES QUE LLEGAN DE LAS APIS EN VIVO ---
 #
 # Arreglar el GTFS no bastó, y conviene entender por qué: los destinos y el
@@ -110,7 +116,7 @@ def en_paralelo(*funciones):
 # {"estacion": "ALSACIA", "destino": "CUATRO CAMINOS"} y "ARTURO SORIA".
 #
 # Se arregla aquí y no en los clientes porque esto es presentación, que es lo
-# que le toca a main.py.
+# que les toca a los endpoints.
 #
 # Además de bajar las mayúsculas se intenta recuperar la ortografía buena
 # buscando el nombre entre las paradas que ya tenemos, donde las tildes de
@@ -132,7 +138,7 @@ def _indice_de_nombres():
     candidatas = {}
 
     for parada in PARADAS:
-        clave = _sin_tildes(parada["nombre"])
+        clave = plano(parada["nombre"])
         candidatas.setdefault(clave, {"METRO": set(), "otras": set()})
         grupo = "METRO" if parada["fuente"] == "METRO" else "otras"
         candidatas[clave][grupo].add(parada["nombre"])
@@ -148,12 +154,6 @@ def _indice_de_nombres():
     return indice
 
 
-def _sin_tildes(texto):
-    descompuesto = unicodedata.normalize("NFD", texto.lower())
-    sin_marcas = "".join(c for c in descompuesto if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]+", " ", sin_marcas).strip()
-
-
 # Se construye una sola vez, en el import, como el resto de los datos.
 NOMBRES_CONOCIDOS = _indice_de_nombres()
 
@@ -163,7 +163,7 @@ def presentar_nombre(texto):
     if not texto:
         return texto
 
-    return NOMBRES_CONOCIDOS.get(_sin_tildes(texto)) or titular(texto)
+    return NOMBRES_CONOCIDOS.get(plano(texto)) or titular(texto)
 
 
 def agrupar_llegadas(llegadas):
@@ -230,6 +230,12 @@ def medianoche_de_madrid(dia):
 CACHE_DATOS_ESTATICOS = "public, max-age=3600, s-maxage=86400"
 
 
+def dia_de_madrid(ahora):
+    """La fecha en Madrid en el epoch `ahora`: el último día que ya ha empezado allí."""
+    dia = datetime.datetime.fromtimestamp(ahora, datetime.timezone.utc).date() + datetime.timedelta(days=1)
+    return dia - datetime.timedelta(days=1) if medianoche_de_madrid(dia) > ahora else dia
+
+
 def reloj_de_madrid(ahora):
     """La hora de pared de Madrid (datetime sin zona) en el epoch `ahora`.
 
@@ -237,16 +243,8 @@ def reloj_de_madrid(ahora):
     ponytail: las dos madrugadas del cambio de hora, desviado una hora desde
     la 01:00 UTC hasta medianoche, igual que los horarios del planificador.
     """
-    dia = datetime.datetime.fromtimestamp(ahora, datetime.timezone.utc).date() + datetime.timedelta(days=1)
-    if medianoche_de_madrid(dia) > ahora:
-        dia -= datetime.timedelta(days=1)
+    dia = dia_de_madrid(ahora)
     return datetime.datetime.combine(dia, datetime.time()) + datetime.timedelta(seconds=ahora - medianoche_de_madrid(dia))
-
-
-def plano(texto):
-    """En minúsculas, sin tildes ni signos: para comparar nombres."""
-    texto = unicodedata.normalize("NFD", texto.lower())
-    return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in texto if not unicodedata.combining(c))).strip()
 
 
 def estaciones_citadas(texto, nombres):

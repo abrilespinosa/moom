@@ -1,7 +1,7 @@
 // --- CERCANÍAS ---
 //
 // Una sola petición trae los trenes del panel y su posición para el mapa (ver
-// /cercanias/estacion en main.py). A diferencia de Metro y bus, se enseñan
+// /cercanias/estacion en backend/endpoints/cercanias.py). A diferencia de Metro y bus, se enseñan
 // HORAS y no cuenta atrás: es lo que se eligió para poder tachar la hora del
 // horario y poner al lado la nueva, que es como se lee un retraso en los
 // paneles de las estaciones.

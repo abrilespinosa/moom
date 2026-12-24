@@ -5,13 +5,14 @@ Metro y Metro Ligero en vivo: llegadas, líneas de una estación, trenes y color
 import datetime
 import re
 import time
-from functools import lru_cache
+from functools import lru_cache, partial
 
 from fastapi import APIRouter, HTTPException, Response
 
 from backend.comun import (
     agrupar_llegadas,
     CACHE_DATOS_ESTATICOS,
+    dia_de_madrid,
     en_paralelo,
     estaciones_citadas,
     LINEAS,
@@ -57,14 +58,9 @@ def completar_con_horario(estacion, trenes, ahora):
     sentidos de LINEAS_CON_HUECOS que el CRTM no trae en `trenes`. En cuanto
     trae uno, manda el CRTM: no se mezclan los dos en un mismo sentido.
     """
-    # El día de Madrid sin tzdata: el último que ya ha empezado allí.
-    hoy = datetime.datetime.fromtimestamp(ahora, datetime.timezone.utc).date() + datetime.timedelta(days=1)
-    if medianoche_de_madrid(hoy) > ahora:
-        hoy -= datetime.timedelta(days=1)
-
     con_dato = {(t["line"]["codLine"], (t.get("destinationStop") or {}).get("codStop")) for t in trenes}
     salidas = {}
-    for patron in _patrones_con_huecos(hoy):
+    for patron in _patrones_con_huecos(dia_de_madrid(ahora)):
         paradas = patron["paradas"]
         # En la última no se sube nadie.
         if estacion not in paradas[:-1]:
@@ -263,7 +259,7 @@ def vehiculos_linea_metro(cod_line: str, cod_stop: str | None = None):
     info_linea = obtener_info_linea(cod_line)
     itinerarios = info_linea["itinerary"]["Itinerary"]
 
-    vehiculos_totales = []
+    consultas = []
     for itinerario in itinerarios:
         paradas_itinerario = itinerario["stops"].get("StopInformation", [])
         if isinstance(paradas_itinerario, dict):
@@ -284,14 +280,17 @@ def vehiculos_linea_metro(cod_line: str, cod_stop: str | None = None):
             else paradas_itinerario[0]["codStop"]
         )
 
-        vehiculos = obtener_posicion_trenes(
+        consultas.append(partial(
+            obtener_posicion_trenes,
             mode_cod=info_linea["codMode"],
             cod_itinerary=itinerario["codItinerary"],
             cod_line=cod_line,
             cod_stop=parada_de_referencia,
             direction=itinerario["direction"],
-        )
-        vehiculos_totales.extend(vehiculos)
+        ))
+
+    # Los dos sentidos a la vez: el CRTM tarda de 0,1 a 4,5 s en cada uno.
+    vehiculos_totales = [v for vehiculos in en_paralelo(*consultas) for v in vehiculos] if consultas else []
 
     # Ya está garantizado que existe: se comprobó al entrar, antes de gastar
     # ninguna llamada al CRTM.

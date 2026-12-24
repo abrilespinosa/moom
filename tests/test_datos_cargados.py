@@ -63,7 +63,7 @@ def test_los_ids_repetidos_describen_el_mismo_sitio():
     Hay 9 ids que salen dos veces, una en el GTFS del CRTM y otra en el de
     Metro: son los grandes intercambiadores (Méndez Álvaro, Moncloa, Plaza
     de Castilla, Aeropuerto...), que efectivamente pertenecen a las dos
-    redes. main.py monta un diccionario id -> parada, así que una tapa a la
+    redes. comun.py monta un diccionario id -> parada, así que una tapa a la
     otra; gana Metro, por ser la última que se concatena.
 
     Que se tapen no rompe nada MIENTRAS describan el mismo punto, y por eso
@@ -86,7 +86,7 @@ def test_la_version_que_prevalece_de_un_intercambiador_sirve_para_metro():
     el orden de concatenación cambiara y ganase el del CRTM, esas nueve
     estaciones se quedarían sin tiempos en vivo.
     """
-    # El mismo diccionario que monta main.py: la última gana.
+    # El mismo diccionario que monta comun.py: la última gana.
     por_id = {parada["id"]: parada for parada in PARADAS}
     repetidos = [
         id_parada

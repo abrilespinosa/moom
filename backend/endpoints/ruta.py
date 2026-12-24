@@ -228,7 +228,7 @@ def _salidas_emt_en_vivo(parada):
         return []
     # estimateArrive cuenta desde que se consultó, y la respuesta puede venir
     # de la caché de 30 s del cliente: se suma a esa hora, no a la de ahora.
-    consultada = emt_client._cache_paradas.get(parada, (None, time.time()))[1]
+    consultada = emt_client.consultada_en(parada)
     salidas = []
     try:
         llegadas = datos["data"][0].get("Arrive") or []

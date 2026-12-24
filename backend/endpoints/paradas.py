@@ -48,7 +48,7 @@ def _distancia_aproximada(lat1, lon1, lat2, lon2):
 
     Aquí NO hace falta la distancia real: solo hay que ORDENAR, y la raíz
     cuadrada es monótona, así que ordenar por el cuadrado da el mismo orden y
-    se ahorra 13.533 raíces por petición.
+    se ahorra miles de raíces por petición.
 
     El coseno de la latitud corrige que un grado de longitud en Madrid mide
     unos 0,76 de lo que mide uno de latitud; sin él, "lo más cercano" saldría
@@ -71,7 +71,7 @@ def paradas_cerca(respuesta: Response, lat: float, lon: float, limite: int = PAR
     Ejemplo de uso: GET /paradas/cerca?lat=40.4168&lon=-3.7038
 
     Existe por quien abre esto de pie en una parada. /paradas devuelve las
-    13.533 de las tres redes, que son 254 KB comprimidos, y hasta que no
+    de todas las redes, que son unos 260 KB comprimidos, y hasta que no
     llegan no hay ni buscador ni marcadores. Con buena cobertura no se nota;
     con la de una marquesina bajo un edificio, es la diferencia entre útil e
     inservible.
@@ -103,12 +103,12 @@ def paradas_cerca(respuesta: Response, lat: float, lon: float, limite: int = PAR
 @router.get("/lineas")
 def listar_lineas(respuesta: Response):
     """
-    Devuelve todas las líneas de las tres redes, SIN su recorrido.
+    Devuelve todas las líneas de todas las redes, SIN su recorrido.
 
     Ejemplo de uso: GET /lineas
 
     El recorrido se deja fuera a propósito: son casi 30.000 identificadores
-    de parada entre las 603 líneas, y el buscador solo necesita el número,
+    de parada entre todas las líneas, y el buscador solo necesita el número,
     el nombre y el color para filtrar mientras se escribe. Las paradas se
     piden aparte, ya en /linea/{id}, cuando se elige una concreta.
 

@@ -284,7 +284,7 @@ def llegadas_parada(stop_id: str):
     # salir de la caché de 30 s: sin descontar lo que lleva guardada, un
     # autobús a 90 s se anunciaba a 2 min, el error que hace perderlo. Es lo
     # mismo que ya corregía el planificador (_salidas_emt_en_vivo, en ruta.py).
-    consultada = emt_client._cache_paradas.get(stop_id, (None, time.time()))[1]
+    consultada = emt_client.consultada_en(stop_id)
     antiguedad = max(0, int(time.time() - consultada))
     if isinstance(primero.get("Arrive"), list):
         primero["Arrive"] = [

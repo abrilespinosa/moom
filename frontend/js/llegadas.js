@@ -51,17 +51,6 @@ function pintarFrescura() {
   }
 }
 
-// Construye una tarjeta de llegada, la misma para autobuses y para trenes:
-// distintivo de línea a la izquierda y, a su derecha, el destino con el
-// tiempo más próximo debajo en grande.
-//
-//   etiqueta    lo que va dentro del distintivo ("27", "10", "R")
-//   destino     hacia dónde va
-//   tiempos     segundos que faltan, YA ordenados de menor a mayor
-//   color       fondo del distintivo en hexadecimal sin "#", opcional:
-//               si no se pasa, se queda el azul de la EMT que define el CSS
-//   colorTexto  color del número, para que se lea sobre ese fondo
-//   programado  los tiempos son del horario, no de la red en vivo: se dice
 // --- LÍNEAS FAVORITAS DENTRO DE UNA PARADA ---
 //
 // La estrella de cada tarjeta de llegada. En una parada por la que pasan
@@ -93,6 +82,17 @@ function subirLineasFavoritas() {
   listaLlegadas.prepend(...favoritas);
 }
 
+// Construye una tarjeta de llegada, la misma para autobuses y para trenes:
+// distintivo de línea a la izquierda y, a su derecha, el destino con el
+// tiempo más próximo debajo en grande.
+//
+//   etiqueta    lo que va dentro del distintivo ("27", "10", "R")
+//   destino     hacia dónde va
+//   tiempos     segundos que faltan, YA ordenados de menor a mayor
+//   color       fondo del distintivo en hexadecimal sin "#", opcional:
+//               si no se pasa, se queda el azul de la EMT que define el CSS
+//   colorTexto  color del número, para que se lea sobre ese fondo
+//   programado  los tiempos son del horario, no de la red en vivo: se dice
 function crearTarjetaLlegada({
   etiqueta,
   destino,
@@ -294,8 +294,8 @@ async function alternarRutaDeLlegada(idLinea, destino, color, boton) {
 }
 
 // Verde corporativo de los autobuses interurbanos. Va aquí como constante y
-// no en un diccionario como los de Metro porque las 354 líneas del GTFS del
-// CRTM comparten exactamente este color, igual que las 236 de la EMT
+// no en un diccionario como los de Metro porque todas las líneas del GTFS del
+// CRTM comparten exactamente este color, igual que las de la EMT
 // comparten su azul (ese vive en el CSS, como valor por defecto).
 const COLOR_LINEA_INTERURBANA = { color: "8EBF42", colorTexto: "FFFFFF" };
 
@@ -311,7 +311,7 @@ function pintarLlegadasAgrupadas(grupos, mensajeVacio, colorPorDefecto) {
   // segundos restantes contra el reloj del navegador y ordenamos.
   const tarjetas = grupos.map((grupo) => ({
     ...grupo,
-    tiempos: grupo.tiempos.map(minutosHastaLlegada).sort((a, b) => a - b),
+    tiempos: grupo.tiempos.map(segundosHastaLlegada).sort((a, b) => a - b),
   }));
 
   tarjetas.sort((a, b) => a.tiempos[0] - b.tiempos[0]);
@@ -675,7 +675,7 @@ async function actualizarAutobuses() {
     }
 
     tarjetas.forEach((tarjeta) => {
-      // Sin color: las 236 líneas de la EMT comparten el mismo azul, que ya
+      // Sin color: todas las líneas de la EMT comparten el mismo azul, que ya
       // viene puesto por defecto en .tarjeta-linea.
       listaLlegadas.appendChild(
         crearTarjetaLlegada({
@@ -697,10 +697,10 @@ async function actualizarAutobuses() {
 
 
 // Convierte una hora ISO absoluta (ej. "2026-06-21T16:43:51+02:00") en
-// minutos restantes desde ahora. A diferencia de bus (que da segundos
+// segundos restantes desde ahora. A diferencia de bus (que da segundos
 // restantes directamente), Metro da la hora exacta de llegada, así que
 // calculamos la diferencia contra el reloj del navegador.
-function minutosHastaLlegada(horaISO) {
+function segundosHastaLlegada(horaISO) {
   const ahora = new Date();
   const llegada = new Date(horaISO);
   const segundosRestantes = (llegada - ahora) / 1000;
