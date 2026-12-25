@@ -11,7 +11,7 @@ def test_elegir_oscuro_cambia_colores_y_mapa_y_se_recuerda(render):
         const elegir = (valor) => {
           selectorTema.value = valor;
           selectorTema.dispatchEvent(new Event("change"));
-          return { fondo: fondo(), mapa: teselasDelMapa._url.match(/rastertiles\\/(\\w+)/)[1],
+          return { fondo: fondo(), mapa: teselasDelMapa[0]._url.match(/rastertiles\\/(\\w+)/)[1],
             guardado: localStorage.getItem("moom:tema") };
         };
         const alAbrir = selectorTema.value;

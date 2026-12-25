@@ -61,6 +61,11 @@
      los filtros y las píldoras de tiempo. #69707e da 4,61 ahí, 4,98 sobre
      blanco y 4,67 sobre crema, y a la vista es el mismo gris. */
   --texto: #1f2937;
+
+  /* Provincias sin abrir, su linde y lo que no es España (js/provincias.js). */
+  --mapa-cerrada: #d3d7dd;
+  --mapa-linde: #ffffff;
+  --mapa-fuera: #eceef1;
   --texto-suave: #69707e;
 
   /* --- COLORES CON SIGNIFICADO ---
@@ -1655,6 +1660,65 @@ body {
   position: relative;
 }
 
+/* El hueco de la derecha lo aparta de la esquina redonda del mapa, que en
+   escritorio se comía la última letra. */
+.leaflet-container .leaflet-control-attribution {
+  padding: 2px 14px 3px 8px;
+  border-radius: 8px;
+}
+
+/* --- LAS PROVINCIAS QUE AÚN NO ESTÁN (js/provincias.js) ---
+   Leaflet pone los colores como atributos del SVG, y el CSS les gana. */
+.provincia-fuera {
+  fill: var(--mapa-fuera);
+  fill-opacity: 1;
+  stroke: none;
+}
+
+.provincia-cerrada {
+  fill: var(--mapa-cerrada);
+  fill-opacity: 1;
+  stroke: var(--mapa-linde);
+  stroke-opacity: 1;
+}
+
+.provincia-abierta {
+  fill: var(--acento);
+  fill-opacity: 0;
+  stroke: var(--acento);
+  stroke-opacity: 1;
+}
+
+.provincias-lisas .provincia-abierta {
+  fill-opacity: 1;
+}
+
+/* El punto del marcador mide 0×0: el texto se centra solo sobre él. */
+.nombre-mapa span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  color: var(--texto);
+  /* Halo del color del fondo: el nombre cruza carreteras y lindes. */
+  text-shadow: 0 0 2px var(--superficie), 0 0 2px var(--superficie), 0 0 4px var(--superficie), 0 0 4px var(--superficie);
+}
+
+.nombre-mapa.capital span {
+  font-size: var(--texto-l);
+}
+
+.nombre-mapa.etiqueta span {
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: var(--texto-s);
+  background: var(--superficie);
+  box-shadow: var(--sombra-flotante);
+  text-shadow: none;
+}
+
 .punto-ubicacion {
   width: 16px;
   height: 16px;
@@ -2921,6 +2985,47 @@ a.ajuste:active,
   font: inherit;
   font-size: var(--texto-campo);
   cursor: pointer;
+}
+
+/* La lista la pinta la página y no el sistema: en el ordenador, con la hoja
+   desplegada, la del sistema salía lejos de su botón (visto el 2026-12-25).
+   Donde el navegador no lo admite se queda la suya, como la rueda del iPhone. */
+@supports (appearance: base-select) {
+  .ajuste select,
+  .ajuste select::picker(select) {
+    appearance: base-select;
+  }
+
+  .ajuste select {
+    align-items: center;
+  }
+
+  .ajuste select::picker(select) {
+    box-sizing: border-box;
+    max-height: min(320px, 50vh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+    color: var(--texto);
+    box-shadow: var(--sombra-flotante);
+  }
+
+  .ajuste option {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+  }
+
+  .ajuste option:is(:hover, :focus-visible) {
+    background: var(--gris-superficie);
+  }
+
+  .ajuste option:checked {
+    background: var(--acento-suave);
+    font-weight: 600;
+  }
 }
 
 .ajuste-flecha {

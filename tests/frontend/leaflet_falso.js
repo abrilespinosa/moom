@@ -90,6 +90,7 @@ window.L = (function () {
           mapa._capas.delete(capa);
           return mapa;
         },
+        attributionControl: { setPrefix() {} },
         invalidateSize() {
           return mapa;
         },
@@ -106,6 +107,9 @@ window.L = (function () {
         },
         on() {
           return mapa;
+        },
+        createPane() {
+          return document.createElement("div");
         },
       };
       return mapa;
@@ -127,6 +131,21 @@ window.L = (function () {
         return linea;
       };
       return linea;
+    },
+    // El gris de las provincias sin abrir (js/provincias.js).
+    polygon(puntos, opciones) {
+      const p = capa();
+      p._puntos = puntos;
+      p._opciones = opciones;
+      return p;
+    },
+    layerGroup(capas) {
+      const grupo = capa();
+      grupo._dentro = capas;
+      return grupo;
+    },
+    svg(opciones) {
+      return opciones;
     },
     // Los nodos de origen, transbordo y destino de la ruta de Metro.
     circleMarker(pos, opciones) {

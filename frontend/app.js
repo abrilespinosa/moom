@@ -89,9 +89,16 @@ let soloAccesibles = false;
 // hasta aquí: Leaflet mueve el mapa por JS, y todo desplazamiento animado
 // (setView, fitBounds, teclado) acaba pasando por panBy.
 const MENOS_MOVIMIENTO = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const mapa = L.map("mapa", MENOS_MOVIMIENTO
-  ? { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false }
-  : {});
+const mapa = L.map("mapa", {
+  // España entera; más lejos no hay nada que ver (js/provincias.js).
+  minZoom: 5,
+  ...(MENOS_MOVIMIENTO
+    ? { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false }
+    : {}),
+});
+// Sin el «Leaflet» y su bandera: su licencia (BSD) no pide enseñarlo, y va en
+// assets/leaflet/LICENSE.txt. Las citas de los datos del mapa sí se quedan.
+mapa.attributionControl.setPrefix(false);
 if (MENOS_MOVIMIENTO) {
   const panBy = mapa.panBy;
   mapa.panBy = (salto, opciones) => panBy.call(mapa, salto, { ...opciones, animate: false });
@@ -122,17 +129,25 @@ document.getElementById("controles-mapa").addEventListener("touchstart", () => {
 // aceptan sin rechistar y devuelven el tile marcado igual que sin clave.
 const CLAVE_CARTO = "cb1_2nzp_1_af682cf3cc1f5e7888bc6f0c";
 
-const urlDeTeselas = () =>
-  `https://{s}.basemaps.cartocdn.com/rastertiles/${enOscuro() ? "dark_all" : "voyager"}/{z}/{x}/{y}{r}.png?key=${CLAVE_CARTO}`;
+const urlDeTeselas = (estilo) =>
+  `https://{s}.basemaps.cartocdn.com/rastertiles/${estilo}/{z}/{x}/{y}{r}.png?key=${CLAVE_CARTO}`;
 
-const teselasDelMapa = L.tileLayer(
-  urlDeTeselas(),
-  {
+// Hasta este zoom se ven en gris las provincias que faltan, y las teselas van
+// sin letras porque el gris las cortaría (js/provincias.js).
+const ZOOM_PROVINCIAS = 9;
+
+const teselasDelMapa = [
+  { claro: "voyager", oscuro: "dark_all", zooms: { minZoom: ZOOM_PROVINCIAS + 1 } },
+  { claro: "voyager_nolabels", oscuro: "dark_nolabels", zooms: { maxZoom: ZOOM_PROVINCIAS } },
+].map(({ claro, oscuro, zooms }) => {
+  const url = () => urlDeTeselas(enOscuro() ? oscuro : claro);
+  const capa = L.tileLayer(url(), {
     attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-  }
-).addTo(mapa);
-
-document.addEventListener("cambiodetema", () => teselasDelMapa.setUrl(urlDeTeselas()));
+    ...zooms,
+  }).addTo(mapa);
+  document.addEventListener("cambiodetema", () => capa.setUrl(url()));
+  return capa;
+});
 
 // Nivel de zoom a partir del cual se muestran las paradas. Por debajo
 // de este nivel, Madrid entera tendría miles de puntos superpuestos,
