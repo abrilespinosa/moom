@@ -27,6 +27,7 @@ TERCEROS_PERMITIDOS = {
     "www.openstreetmap.org": "atribución de la cartografía",
     "carto.com": "atribución de la cartografía",
     "www.emtmadrid.es": "enlace al canal oficial",
+    "emtf.es": "atribución de los datos de los urbanos de Fuenlabrada",
     "www.metromadrid.es": "enlace al canal oficial",
     # Dos cosas a la vez: el enlace a su canal oficial y, desde que se
     # muestran los horarios, las hojas oficiales de cada línea. Es el propio

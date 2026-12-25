@@ -11,10 +11,11 @@ from functools import lru_cache
 import requests
 from fastapi import APIRouter, HTTPException, Response
 
-from backend import bicimad_client, emt_client
-from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID
+from backend import bicimad_client, emt_client, fuenlabrada
+from backend.comun import LINEAS, LINEAS_POR_ID, PARADAS, PARADAS_POR_ID, en_paralelo
 from backend.comun import medianoche_de_madrid as _medianoche_de_madrid
 from backend.endpoints.cercanias import retraso_de
+from backend.fuenlabrada import es_de_fuenlabrada
 from backend.metro_client import obtener_tiempos_espera
 from backend.planificador import (
     cargar_bicimad,
@@ -196,6 +197,8 @@ def _salidas_crtm(parada):
     salidas = []
     for llegada in llegadas:
         try:
+            if es_de_fuenlabrada(llegada["line"]["codLine"]):
+                continue  # las suyas, del directo de la EMTF
             salidas.append((
                 f"CRTM-{llegada['line']['codLine']}",
                 {f"par_{llegada['destinationStop']['codStop']}"},
@@ -564,12 +567,19 @@ def ruta(
 
     # Sin el horario de Cercanías se planifica igual con Metro y Metro
     # Ligero, y se dice: mejor una ruta sin Cercanías que ninguna.
-    try:
-        horario = obtener_horario()
-        cercanias = momento <= horario.get("hasta", 0)
-    except requests.RequestException:
-        horario, cercanias = None, False
-    patrones = {**_patrones_fijos(dia, medianoche), **(_patrones_de_cercanias(horario) if cercanias else {})}
+    def horario_o_nada():
+        try:
+            return obtener_horario()
+        except requests.RequestException:
+            return {}
+
+    horario, de_fuenlabrada = en_paralelo(horario_o_nada, lambda: fuenlabrada.patrones_o_nada(dia))
+    cercanias = momento <= horario.get("hasta", 0)
+    patrones = {
+        **_patrones_fijos(dia, medianoche),
+        **de_fuenlabrada,
+        **(_patrones_de_cercanias(horario) if cercanias else {}),
+    }
 
     cerradas_ese_dia = [e for e, ultimo in ESTACIONES_CERRADAS.items() if dia <= ultimo]
 
@@ -669,7 +679,10 @@ def ruta(
     # Dónde se sube a algo por frecuencia: a Metro se le pregunta al CRTM y a
     # la EMT, a la EMT (sus paradas no tienen codAnden).
     def subidas(prefijo):
-        return sorted({p["desde"] for p in trenes if patrones[p["patron"]]["linea"].startswith(prefijo)})
+        return sorted({
+            p["desde"] for p in trenes
+            if patrones[p["patron"]]["linea"].startswith(prefijo) and not es_de_fuenlabrada(patrones[p["patron"]]["linea"])
+        })
 
     consultas = [(e, _salidas_metro_en_vivo) for e in subidas("METRO-")]
     consultas += [(e, _salidas_emt_en_vivo) for e in subidas("EMT-")]
@@ -678,6 +691,8 @@ def ruta(
     tareas = [lambda e=e, f=f: f(e) for e, f in consultas]
     if hay_cercanias:
         tareas.append(_retrasos_cercanias)
+    if any(es_de_fuenlabrada(patrones[p["patron"]]["linea"]) for p in trenes):
+        tareas.append(lambda: fuenlabrada.retrasos(de_fuenlabrada))
     # BiciMAD va en el mismo lote y con el mismo plazo: antes se pedía después
     # y sin plazo, así que si tardaba, tardaba toda la ruta aunque no llevase
     # bici (auditoría de seguridad, hallazgo 21). Si no llega, esta respuesta
@@ -687,7 +702,10 @@ def ruta(
     resultados, pendientes = _en_vivo_con_plazo(tareas, None if completa else PLAZO_EN_VIVO)
     bici = {} if accesible else resultados.pop() or {}
     en_vivo = {e: r for (e, _), r in zip(consultas, resultados) if r}
-    retrasos = (resultados[-1] or {}) if hay_cercanias else {}
+    # Los ids de viaje de Renfe y de la EMTF no se parecen: caben juntos.
+    retrasos = {}
+    for r in resultados[len(consultas):]:
+        retrasos.update(r or {})
 
     rutas = ordenar(afinar_todas(rutas, patrones, ahora, en_vivo, retrasos))
 

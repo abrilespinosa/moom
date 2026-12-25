@@ -583,6 +583,22 @@ def patrones_emt(datos, fecha, medianoche):
     return patrones
 
 
+def ordenar_viajes(patron):
+    """Los viajes de un patrón de autobús por hora de salida, con sus "ids" si los lleva."""
+    if "ids" in patron:
+        orden = sorted(range(len(patron["viajes"])), key=lambda k: patron["viajes"][k])
+        patron["ids"] = [patron["ids"][k] for k in orden]
+    viajes = patron["viajes"] = sorted(patron["viajes"])
+    # Aquí sí hay autobuses que se adelantan (69 de 1.425 patrones y 15 de
+    # los 289 urbanos el 22-12-2026), así que su columna de horas en una
+    # parada no está en orden y la bisección se saltaba el primero: 3 min
+    # de más de mediana y hasta 35 en 1 de cada 300 consultas. En esos se
+    # miran todos los viajes. Partirlos en grupos sin adelantos no vale:
+    # al afinar en vivo solo se vería el siguiente del mismo grupo.
+    if any(b < a for antes, luego in zip(viajes, viajes[1:]) for a, b in zip(antes, luego)):
+        patron["adelantan"] = True
+
+
 def patrones_crtm(datos, fecha, medianoche):
     """
     Los autobuses interurbanos, con su horario real (decisión de Abril,
@@ -613,16 +629,7 @@ def patrones_crtm(datos, fecha, medianoche):
                 })
                 destino["viajes"].extend(viajes)
     for patron in patrones.values():
-        viajes = patron["viajes"]
-        viajes.sort()
-        # Aquí sí hay autobuses que se adelantan (69 de 1.425 patrones y 15 de
-        # los 289 urbanos el 22-12-2026), así que su columna de horas en una
-        # parada no está en orden y la bisección se saltaba el primero: 3 min
-        # de más de mediana y hasta 35 en 1 de cada 300 consultas. En esos se
-        # miran todos los viajes. Partirlos en grupos sin adelantos no vale:
-        # al afinar en vivo solo se vería el siguiente del mismo grupo.
-        if any(b < a for antes, luego in zip(viajes, viajes[1:]) for a, b in zip(antes, luego)):
-            patron["adelantan"] = True
+        ordenar_viajes(patron)
     return patrones
 
 
@@ -839,7 +846,8 @@ def _subida_con_retrasos(patron, i, j, listo, retrasos):
     (salida, llegada, en_vivo) del primer tren con horario que te sirve,
     contando retrasos y cancelaciones; None si no queda ninguno.
 
-    retrasos: {trip_id: segundos, o None si está cancelado}.
+    retrasos: {trip_id: segundos, o None si está cancelado}. En Fuenlabrada,
+    una lista: el retraso en cada columna del viaje entero ("columnas").
     """
     ids = patron.get("ids")
     mejor = None
@@ -856,9 +864,12 @@ def _subida_con_retrasos(patron, i, j, listo, retrasos):
         retraso = retrasos.get(id_, 0)
         if conocido and retraso is None:
             continue  # cancelado
-        salida = viaje[i] + retraso
+        al_subir = al_bajar = retraso
+        if isinstance(retraso, list):
+            al_subir, al_bajar = (retraso[patron["columnas"][k]] for k in (i, j))
+        salida = viaje[i] + al_subir
         if salida >= listo and (mejor is None or salida < mejor[0]):
-            mejor = (salida, viaje[j] + retraso, conocido)
+            mejor = (salida, viaje[j] + al_bajar, conocido)
     return mejor
 
 
@@ -995,6 +1006,8 @@ def _partir(id_, patron, trozos):
             nuevo["acumulado"] = [patron["acumulado"][i] for i in trozo]
         else:
             nuevo["viajes"] = [[viaje[i] for i in trozo] for viaje in patron["viajes"]]
+        if "columnas" in patron:
+            nuevo["columnas"] = [patron["columnas"][i] for i in trozo]
         partes[f"{id_}~{n}"] = nuevo
     return partes
 

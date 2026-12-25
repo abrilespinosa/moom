@@ -407,8 +407,18 @@ def _urbanos():
     llegadas en ellas. Lo que las distingue es "municipio", que el frontend
     enseña en vez de «Bus interurbano». Solo trae las pocas paradas que el
     volcado del interurbano no tiene.
+
+    Y los de Fuenlabrada, que los publica su propia empresa
+    (scripts/precalcular_fuenlabrada.py), con el mismo formato.
     """
-    return _leer_precalculado("urbanos.json") or {"paradas": [], "lineas": [], "formas": {}, "horarios": {}}
+    vacio = {"paradas": [], "lineas": [], "formas": {}, "horarios": {}}
+    crtm, emtf = (_leer_precalculado(nombre) or vacio for nombre in ("urbanos.json", "fuenlabrada.json"))
+    return {
+        "paradas": crtm["paradas"] + emtf["paradas"],
+        "lineas": crtm["lineas"] + emtf["lineas"],
+        "formas": {**crtm["formas"], **emtf["formas"]},
+        "horarios": {**crtm["horarios"], **emtf["horarios"]},
+    }
 
 
 def cargar_todas_las_paradas():

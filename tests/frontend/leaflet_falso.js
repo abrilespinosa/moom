@@ -135,9 +135,10 @@ window.L = (function () {
       m._opciones = opciones;
       return m;
     },
-    marker(pos) {
+    marker(pos, opciones) {
       const m = capa();
       m._pos = pos;
+      m._icono = opciones?.icon;
       return m;
     },
     icon(opciones) {
