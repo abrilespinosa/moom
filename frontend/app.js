@@ -96,6 +96,9 @@ const mapa = L.map("mapa", {
     ? { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, inertia: false }
     : {}),
 });
+// Sin el «Leaflet» y su bandera: su licencia (BSD) no pide enseñarlo, y va en
+// assets/leaflet/LICENSE.txt. Las citas de los datos del mapa sí se quedan.
+mapa.attributionControl.setPrefix(false);
 if (MENOS_MOVIMIENTO) {
   const panBy = mapa.panBy;
   mapa.panBy = (salto, opciones) => panBy.call(mapa, salto, { ...opciones, animate: false });

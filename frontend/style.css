@@ -1660,6 +1660,13 @@ body {
   position: relative;
 }
 
+/* El hueco de la derecha lo aparta de la esquina redonda del mapa, que en
+   escritorio se comía la última letra. */
+.leaflet-container .leaflet-control-attribution {
+  padding: 2px 14px 3px 8px;
+  border-radius: 8px;
+}
+
 /* --- LAS PROVINCIAS QUE AÚN NO ESTÁN (js/provincias.js) ---
    Leaflet pone los colores como atributos del SVG, y el CSS les gana. */
 .provincia-fuera {

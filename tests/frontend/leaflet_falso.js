@@ -90,6 +90,7 @@ window.L = (function () {
           mapa._capas.delete(capa);
           return mapa;
         },
+        attributionControl: { setPrefix() {} },
         invalidateSize() {
           return mapa;
         },
