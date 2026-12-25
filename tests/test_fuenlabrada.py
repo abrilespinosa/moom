@@ -128,6 +128,16 @@ def test_si_el_directo_cambia_el_id_se_casa_por_la_hora_de_salida(emtf):
     assert datetime.datetime.fromisoformat(grupo["tiempos"][0]).timestamp() == AHORA + 180
 
 
+def test_la_posicion_llega_sin_fecha_ni_hora_de_salida(emtf):
+    """Así viene de verdad: solo el id, la línea y el sentido. La fecha va al final del id."""
+    id_ = "L4_1_08:01_NAN_2026-12-25"
+    emtf["gtfs"] = _gtfs([(id_, "hoy", "4", OCHO + 60, (A, B, C))])
+    emtf["trip-updates"] = _directo(AHORA, [(_viaje(id_, OCHO + 60), [(A, 120)])])
+    emtf["vehicle-positions"] = _directo(AHORA, posiciones=[(_campo(1, id_) + _campo(5, "4"), 40.29, -3.8)])
+    _, (autobus,) = fuenlabrada.llegadas(A, AHORA)
+    assert (autobus["lat"], autobus["lon"]) == (40.29, -3.8)
+
+
 def test_cancelado_no_sale_y_sin_directo_se_dice_que_es_horario(emtf):
     emtf["gtfs"] = _gtfs([("v1", "hoy", "4", OCHO + 60, (A, B, C))])
     (grupo,), autobuses = fuenlabrada.llegadas(A, AHORA)

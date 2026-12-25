@@ -21,6 +21,7 @@ se descartan: estos son mejores.
 import csv
 import datetime
 import io
+import re
 import struct
 import time
 import zipfile
@@ -221,10 +222,14 @@ def patrones_o_nada(dia):
 def _viaje_de(cuerpo):
     """TripDescriptor -> dict."""
     c = dict(leer_protobuf(cuerpo))
+    id_ = c.get(1, b"").decode()
+    # Las posiciones no traen fecha ni hora de salida; el id acaba en la fecha
+    # («L3_1_12:30_NAN_2026-12-25»). Visto en los 16 autobuses del 2026-12-25.
+    al_final = re.search(r"_(\d{4})-(\d\d)-(\d\d)$", id_)
     return {
-        "id": c.get(1, b"").decode(),
+        "id": id_,
         "salida": c.get(2, b"").decode(),
-        "fecha": c.get(3, b"").decode(),
+        "fecha": c.get(3, b"").decode() or ("".join(al_final.groups()) if al_final else ""),
         "cancelado": c.get(4) == 3,
         "ruta": c.get(5, b"").decode(),
         "sentido": c.get(6, 0),
