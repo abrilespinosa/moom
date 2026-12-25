@@ -907,6 +907,9 @@ del corte y dejar usar el tramo a mano, por si el aviso está mal.
   suprimida, para sus líneas y en sus horas (`sin_parada`, `saltar_paradas()`).
   Lo demás se dice: el paso en autobús enlaza los avisos que tiene su línea a
   esa hora. Los interurbanos solo publican un título y no dan para nada.
+  Desde el 2026-12-25, `/incidencias` junta dos canales de la EMT: el que viene
+  con las llegadas y su GTFS-RT (`backend/emt_avisos.py`). Ese día el segundo
+  añadía 7 avisos en curso, casi todos traslados de parada.
 - **Límites**: ni los desvíos de autobuses, ni los autobuses sustitutivos (la S10 de Metro, el
   de la C9), que no están en los datos. En los de Renfe se enseña el texto del
   aviso, que es donde se explican. Sin fecha de fin, un corte vale también para

@@ -19,7 +19,7 @@ from backend.comun import (
     PARADAS_POR_ID,
     presentar_nombre,
 )
-from backend import emt_client, fuenlabrada
+from backend import emt_avisos, emt_client, fuenlabrada
 from backend.emt_client import incidencias_de, obtener_llegadas_parada
 from backend.metro_client import obtener_info_estacion, obtener_tiempos_espera
 
@@ -42,8 +42,49 @@ PARADA_PARA_INCIDENCIAS = "72"
 # la cuota de EMT en cada visita sin retrasar nada que importe.
 SEGUNDOS_CACHE_INCIDENCIAS = 1800
 
+# Si uno de los dos canales falla se enseña el otro, pero se vuelve a probar
+# pronto: guardar media lista media hora escondería la otra media.
+SEGUNDOS_CACHE_INCIDENCIAS_A_MEDIAS = 60
+
 _cache_incidencias = None
 _incidencias_pedidas_en = 0.0
+
+
+def _avisos_con_las_llegadas():
+    llegadas = obtener_llegadas_parada(PARADA_PARA_INCIDENCIAS)
+    # Sin "data" la EMT no ha dicho que no haya avisos: ha fallado con un
+    # 200. Guardarlo escondería los de verdad media hora.
+    if not (isinstance(llegadas, dict) and llegadas.get("data")):
+        raise requests.RequestException("la EMT ha respondido sin datos al pedir los avisos")
+    return incidencias_de(llegadas)
+
+
+def _avisos_de_los_dos_canales():
+    """
+    (avisos, si han contestado los dos canales). El mismo aviso en los dos sale
+    una vez. RequestException si uno falla y el otro no tiene ninguno: no se
+    puede decir que no hay avisos.
+    """
+    fallos = []
+
+    def o_nada(pedir):
+        try:
+            return pedir()
+        except requests.RequestException as error:
+            fallos.append(error)
+            return []
+
+    listas = en_paralelo(
+        lambda: o_nada(_avisos_con_las_llegadas), lambda: o_nada(emt_avisos.obtener_avisos)
+    )
+    avisos = {}
+    for aviso in listas[0] + listas[1]:
+        # La fecha, leída: un canal escribe «9:00:00» y el otro «09:00:00».
+        clave = (aviso.get("title", "").strip(), _fecha_emt(aviso.get("rssFrom")))
+        avisos.setdefault(clave, aviso)
+    if fallos and not avisos:
+        raise fallos[0]
+    return list(avisos.values()), not fallos
 
 
 def _fecha_emt(texto):
@@ -145,14 +186,10 @@ def listar_incidencias(respuesta: Response):
         _cache_incidencias is None
         or time.time() - _incidencias_pedidas_en > SEGUNDOS_CACHE_INCIDENCIAS
     ):
-        llegadas = obtener_llegadas_parada(PARADA_PARA_INCIDENCIAS)
-        # Sin "data" la EMT no ha dicho que no haya avisos: ha fallado con un
-        # 200. Guardarlo escondería los de verdad media hora.
-        if not (isinstance(llegadas, dict) and llegadas.get("data")):
-            raise requests.RequestException("la EMT ha respondido sin datos al pedir los avisos")
-        crudas = incidencias_de(llegadas)
-        _cache_incidencias = crudas
+        _cache_incidencias, completas = _avisos_de_los_dos_canales()
         _incidencias_pedidas_en = time.time()
+        if not completas:
+            _incidencias_pedidas_en -= SEGUNDOS_CACHE_INCIDENCIAS - SEGUNDOS_CACHE_INCIDENCIAS_A_MEDIAS
 
     # Las fechas de la EMT son hora de Madrid. Con datetime.now(), que en Vercel
     # es UTC, los avisos empezaban y acababan una o dos horas tarde.

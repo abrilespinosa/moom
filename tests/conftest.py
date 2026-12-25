@@ -1,9 +1,14 @@
-"""Ningún test sale a la red: /ruta pide siempre el horario de Fuenlabrada."""
+"""Ningún test sale a la red: ni al horario de Fuenlabrada ni a los avisos de la EMT."""
 
 import pytest
 import requests
 
-from backend import fuenlabrada
+from backend import emt_avisos, fuenlabrada
+
+
+@pytest.fixture(autouse=True)
+def avisos_de_la_emt_sin_red(monkeypatch):
+    monkeypatch.setattr(emt_avisos, "obtener_avisos", list)
 
 
 @pytest.fixture(autouse=True)
