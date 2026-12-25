@@ -62,7 +62,7 @@
 // v30: teselas de red redibujadas; se llaman igual y los SVG van caché primero.
 // v31: los idiomas salen de textos.js a textos/<idioma>.js.
 // v32: a-pie.js se parte y salen ruta-calculo, ruta-tarjetas y ruta-vista.
-const VERSION = "moom-v32";
+const VERSION = "moom-v33";
 
 // Lo mínimo para que la aplicación se dibuje sin red.
 const CONCHA = [
@@ -91,6 +91,7 @@ const CONCHA = [
   "/js/ruta-tarjetas.js",
   "/js/ruta-vista.js",
   "/js/direcciones.js",
+  "/js/provincias.js",
   "/js/arranque.js",
   "/privacidad.html",
   "/volver.js",
