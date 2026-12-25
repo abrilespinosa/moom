@@ -15,10 +15,11 @@ from backend.comun import (
     reloj_de_madrid,
     agrupar_llegadas,
     en_paralelo,
+    LINEAS_POR_PARADA,
     PARADAS_POR_ID,
     presentar_nombre,
 )
-from backend import emt_avisos, emt_client
+from backend import emt_avisos, emt_client, fuenlabrada
 from backend.emt_client import incidencias_de, obtener_llegadas_parada
 from backend.metro_client import obtener_info_estacion, obtener_tiempos_espera
 
@@ -235,6 +236,40 @@ def _descontar(segundos, antiguedad):
     return max(0, segundos - antiguedad)
 
 
+def _con_fuenlabrada(stop_id, del_crtm):
+    """
+    Una parada por la que pasan urbanos de Fuenlabrada: los suyos, del directo
+    de la EMTF, y los interurbanos, del CRTM. Si falla uno de los dos se enseña
+    el otro (el CRTM no conoce todas estas paradas); pero si no queda nada que
+    enseñar es un fallo, no «no hay autobuses».
+    """
+    def o_error(funcion):
+        try:
+            return funcion(), None
+        except requests.RequestException as error:
+            return None, error
+
+    (crtm, fallo_crtm), (emtf, fallo_emtf) = en_paralelo(
+        lambda: o_error(del_crtm), lambda: o_error(lambda: fuenlabrada.llegadas(stop_id, int(time.time())))
+    )
+    grupos, autobuses = emtf or ([], [])
+    interurbanas = [l for l in (crtm[1] if crtm else []) if not fuenlabrada.es_de_fuenlabrada(l["line"]["codLine"])]
+    grupos = agrupar_llegadas(interurbanas) + [{**g, "destino": presentar_nombre(g["destino"])} for g in grupos]
+    # Que falle solo el CRTM en una parada sin interurbanos no es un fallo.
+    solo_emtf = all(fuenlabrada.es_de_fuenlabrada(l) for l in LINEAS_POR_PARADA[stop_id])
+    fallo = fallo_emtf or (None if solo_emtf else fallo_crtm)
+    if fallo and not grupos:
+        raise fallo
+
+    return {
+        "parada": PARADAS_POR_ID[stop_id]["nombre"],
+        "codStop": stop_id,
+        "llegadas": grupos,
+        # Con posición de verdad, al contrario que los del CRTM: al mapa.
+        "autobuses": [{**a, "destination": presentar_nombre(a["destination"])} for a in autobuses],
+    }
+
+
 @router.get("/parada/{stop_id}")
 def llegadas_parada(stop_id: str):
     """
@@ -282,10 +317,16 @@ def llegadas_parada(stop_id: str):
         # Las dos llamadas a la vez: los tiempos ya no esperan a que la
         # información de la parada llegue para saber su stopType, porque
         # la API ignora ese parámetro (ver TIPO_PARADA_POR_DEFECTO).
-        info_parada, llegadas = en_paralelo(
-            lambda: obtener_info_estacion(cod_parada),
-            lambda: obtener_tiempos_espera(cod_parada),
-        )
+        def del_crtm():
+            return en_paralelo(
+                lambda: obtener_info_estacion(cod_parada),
+                lambda: obtener_tiempos_espera(cod_parada),
+            )
+
+        if fuenlabrada.para_en(stop_id):
+            return _con_fuenlabrada(stop_id, del_crtm)
+
+        info_parada, llegadas = del_crtm()
 
         return {
             "parada": presentar_nombre(info_parada["name"]),

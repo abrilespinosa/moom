@@ -557,6 +557,24 @@ function textoDelGlobo(bus) {
   return globo;
 }
 
+// Sin colores, el azul de la EMT que pone .circulo-bus.
+function pintarAutobusEnMapa(bus, lat, lon, colores) {
+  const estilo = colores ? ` style="background-color:#${colores.color};color:#${colores.colorTexto}"` : "";
+  const iconoLinea = L.divIcon({
+    className: "icono-bus",
+    html: `<div class="circulo-bus"${estilo}>${escaparHTML(bus.line)}</div>`,
+    iconSize: [30, 30],
+  });
+
+  const marcador = L.marker([lat, lon], {
+    icon: iconoLinea,
+    zIndexOffset: Z_INDEX_VEHICULOS,
+  }).addTo(mapa);
+  marcador.bindPopup(textoDelGlobo(bus));
+
+  marcadoresActuales.push(marcador);
+}
+
 async function actualizarAutobuses() {
   if (STOP_ID === null) {
     return; // todavía no se ha seleccionado ninguna parada
@@ -582,6 +600,10 @@ async function actualizarAutobuses() {
     // metro_client.py), así que dibujarlos sería mentir.
     if (datos.llegadas) {
       limpiarMarcadoresAutobuses();
+      // La excepción son los urbanos de Fuenlabrada: su GPS sí se mueve.
+      (datos.autobuses ?? []).forEach((bus) =>
+        pintarAutobusEnMapa(bus, bus.lat, bus.lon, COLOR_LINEA_INTERURBANA)
+      );
       pintarLlegadasAgrupadas(
         datos.llegadas,
         t("llegadas.sinBuses"),
@@ -617,19 +639,7 @@ async function actualizarAutobuses() {
         return;
       }
 
-      const iconoLinea = L.divIcon({
-        className: "icono-bus",
-        html: `<div class="circulo-bus">${escaparHTML(bus.line)}</div>`,
-        iconSize: [30, 30],
-      });
-
-      const marcador = L.marker([lat, lon], {
-        icon: iconoLinea,
-        zIndexOffset: Z_INDEX_VEHICULOS,
-      }).addTo(mapa);
-      marcador.bindPopup(textoDelGlobo(bus));
-
-      marcadoresActuales.push(marcador);
+      pintarAutobusEnMapa(bus, lat, lon);
     });
 
     // --- 2. Agrupamos los buses por línea+destino para el panel ---

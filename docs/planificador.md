@@ -776,7 +776,14 @@ completas llegan antes de la siguiente comprobación de `esperarA`.
     del CRTM las afina igual: la API ya daba sus llegadas en las mismas
     paradas `par_8_`. Volcado del 05-12-2026: 1.166 viajes sin horas buenas
     van estimados a 232 s/km (más lento que el interurbano, 108). **No está
-    Fuenlabrada**: no sale en ese GTFS; sin investigar por qué.
+    Fuenlabrada**: la lleva una empresa municipal, la EMTF.
+  - **Los de Fuenlabrada** (2026-12-25, `backend/fuenlabrada.py`): su GTFS solo
+    cubre unas dos semanas, así que no se precalcula: se baja al planificar
+    (0,4 s, guardado una hora) y a la vez que el horario de Cercanías. Si falla,
+    se planifica sin ellos y no se vuelve a probar en un minuto. Su directo trae
+    el retraso **en cada parada**, no uno por viaje como Renfe: `retrasos` lleva
+    una lista y el patrón, `columnas`, para que un corte no la desplace. Aquí sí
+    se dice «en vivo».
   - **Dársenas interurbanas** en `pasillos.csv` (hecho): el GTFS del CRTM
     tiene una parada por isla, no por dársena, y se clasifica por las líneas
     que paran en cada una frente a los libros del CRTM. Dentro (6:00–24:00):

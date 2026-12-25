@@ -1,4 +1,4 @@
-"""Lo justo de protobuf para leer el GTFS-RT de la EMT."""
+"""Lo justo de protobuf para leer los GTFS-RT de la EMT y de Fuenlabrada."""
 
 import struct
 
