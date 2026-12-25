@@ -2980,6 +2980,47 @@ a.ajuste:active,
   cursor: pointer;
 }
 
+/* La lista la pinta la página y no el sistema: en el ordenador, con la hoja
+   desplegada, la del sistema salía lejos de su botón (visto el 2026-12-25).
+   Donde el navegador no lo admite se queda la suya, como la rueda del iPhone. */
+@supports (appearance: base-select) {
+  .ajuste select,
+  .ajuste select::picker(select) {
+    appearance: base-select;
+  }
+
+  .ajuste select {
+    align-items: center;
+  }
+
+  .ajuste select::picker(select) {
+    box-sizing: border-box;
+    max-height: min(320px, 50vh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+    color: var(--texto);
+    box-shadow: var(--sombra-flotante);
+  }
+
+  .ajuste option {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+  }
+
+  .ajuste option:is(:hover, :focus-visible) {
+    background: var(--gris-superficie);
+  }
+
+  .ajuste option:checked {
+    background: var(--acento-suave);
+    font-weight: 600;
+  }
+}
+
 .ajuste-flecha {
   color: var(--texto-suave);
   font-size: var(--texto-l);
