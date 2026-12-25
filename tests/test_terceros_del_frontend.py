@@ -28,6 +28,9 @@ TERCEROS_PERMITIDOS = {
     "carto.com": "atribución de la cartografía",
     "www.emtmadrid.es": "enlace al canal oficial",
     "emtf.es": "atribución de los datos de los urbanos de Fuenlabrada",
+    # La licencia del Punto de Acceso Nacional exige este texto y este enlace.
+    "www.transportes.gob.es": "atribución «Powered by MITRAMS»",
+    "nap.transportes.gob.es": "enlace a la licencia de esos datos",
     "www.metromadrid.es": "enlace al canal oficial",
     # Dos cosas a la vez: el enlace a su canal oficial y, desde que se
     # muestran los horarios, las hojas oficiales de cada línea. Es el propio
