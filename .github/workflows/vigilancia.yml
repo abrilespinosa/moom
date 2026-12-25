@@ -1,8 +1,11 @@
 name: vigilancia
 
 # Dos intentos por hora, de 6 a 23 en Madrid (una hora menos en invierno), si producción
-# contesta. Si no, la tarea falla y GitHub manda un correo. No hace falta más:
-# sin servicio externo ni secretos. Qué se mira: scripts/vigilar_produccion.py.
+# contesta. Si no, la tarea falla y GitHub manda un correo. Qué se mira:
+# scripts/vigilar_produccion.py.
+#
+# Quien la lanza a su hora es Vercel (api/lanzar.mjs). El `schedule` de aquí es
+# la reserva: si Vercel se cae o caduca el token, avisa él.
 #
 # Mientras dure una caída llegan hasta dos correos por hora. Y como toda tarea
 # programada, GitHub la apaga tras 60 días sin actividad en el repositorio.
@@ -16,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   produccion:
@@ -32,3 +36,15 @@ jobs:
       - run: pip install -r requirements.txt
 
       - run: python -m scripts.vigilar_produccion
+
+      # Solo en la reserva. 12 h porque Vercel para de 23:40 a 6:10.
+      - name: Comprobar que Vercel sigue lanzando las tareas
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ultima=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow vigilancia.yml --event workflow_dispatch --limit 1 --json createdAt --jq '.[0].createdAt // "1970-01-01"')
+          if [ $(( $(date +%s) - $(date -d "$ultima" +%s) )) -gt 43200 ]; then
+            echo "::error::Vercel no lanza las tareas desde $ultima. ¿Ha caducado TOKEN_LANZAR_TAREAS?"
+            exit 1
+          fi
