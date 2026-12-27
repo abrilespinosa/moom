@@ -8,7 +8,15 @@
   "functions": {
     "api/index.py": {
       "excludeFiles": "{venv/**,.git/**,**/__pycache__/**,.env,backend/data/emt/**,backend/data/crtm/**,backend/data/metro/**}"
+    },
+    "api/lanzar.mjs": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }
+  },
+
+  "schedules": {
+    "vigilancia": { "schedule": "10,40 6-23 * * *", "timezone": "Europe/Madrid", "function": "api/lanzar" },
+    "horario-cercanias": { "schedule": "20 4,5,6 * * *", "timezone": "Europe/Madrid", "function": "api/lanzar" }
   },
 
   "git": { "deploymentEnabled": { "datos": false } },

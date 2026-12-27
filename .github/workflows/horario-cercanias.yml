@@ -22,6 +22,8 @@ on:
     # seguidos (17 a 24-12-2026). Los de la noche anterior están por eso: con
     # ese mismo retraso caen de madrugada. Repetir no estorba: cada uno baja el
     # volcado de ese momento y cubre también los dos días siguientes.
+    # Desde el 25-12-2026 la lanza a su hora Vercel (api/lanzar.mjs) y esto es
+    # la reserva.
     - cron: "17 1,3,4,5,21,23 * * *"
   workflow_dispatch:
 
