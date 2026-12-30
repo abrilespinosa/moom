@@ -4,6 +4,7 @@ import datetime
 
 import requests
 
+from scripts import vigilar_produccion
 from scripts.vigilar_produccion import _horario_reciente, comprobar
 
 
@@ -38,3 +39,21 @@ def test_un_horario_de_hace_dos_noches_da_la_alarma():
     zona = datetime.timezone(datetime.timedelta(hours=1))
     assert _horario_reciente(datos, datetime.datetime(2026, 12, 23, 6, tzinfo=zona))
     assert not _horario_reciente(datos, datetime.datetime(2026, 12, 23, 18, tzinfo=zona))
+
+
+def _vigilar_con_caida_de(segundos, monkeypatch):
+    """Lo que devuelve main() si todo falla durante esos segundos."""
+    reloj = [0]
+    monkeypatch.setattr(vigilar_produccion.time, "sleep", lambda s: reloj.__setitem__(0, reloj[0] + s))
+    monkeypatch.setattr(
+        vigilar_produccion, "comprobar", lambda *a: "HTTP 503" if reloj[0] < segundos else None
+    )
+    return vigilar_produccion.main()
+
+
+def test_una_caida_de_cinco_minutos_no_da_la_alarma(monkeypatch):
+    assert _vigilar_con_caida_de(5 * 60, monkeypatch) == 0
+
+
+def test_una_caida_larga_si_da_la_alarma(monkeypatch):
+    assert _vigilar_con_caida_de(30 * 60, monkeypatch) == 1

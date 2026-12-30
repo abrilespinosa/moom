@@ -24,7 +24,8 @@ permissions:
 jobs:
   produccion:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 6 min de esperas más, en el peor caso, 12 de respuestas que no llegan.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
