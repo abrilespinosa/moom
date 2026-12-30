@@ -23,8 +23,12 @@ HORARIO = "https://raw.githubusercontent.com/abrilespinosa/moom/datos/cercanias/
 
 # Los proveedores tienen fallos sueltos (al CRTM se le han medido lecturas
 # caducadas): solo cuenta lo que falla las tres veces seguidas.
+#
+# Tres minutos entre uno y otro, y no 20 s: el 30-12-2026 www.crtm.es rechazó
+# conexiones y dio HTTP 500 durante al menos 75 s, los tres intentos cayeron
+# dentro y llegó un correo por algo que en la siguiente pasada ya iba bien.
 INTENTOS = 3
-ESPERA_ENTRE_INTENTOS = 20
+ESPERA_ENTRE_INTENTOS = 180
 
 # El horario se rehace cada madrugada y cubre hoy y los dos días siguientes.
 # Con 36 h ya se ha saltado una noche y queda más de un día para arreglarlo.
